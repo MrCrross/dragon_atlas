@@ -89,6 +89,7 @@ export function Building({
       data-building={info.slot}
       className={
         'map-object built ' +
+        (info.legacyPosition ? '' : 'grid-building ') +
         (farm ? 'farm' : game.habitatStyle(info.type)) +
         (origin ? ' move-origin' : '') +
         (built ? ' just-built' : '')

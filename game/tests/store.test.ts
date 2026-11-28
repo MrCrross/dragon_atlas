@@ -65,7 +65,7 @@ describe('локальное сохранение', () => {
     const store = createGameStore(storage, 100);
     const opened = store.getState().world;
     expect(opened.tutorial).toBeNull();
-    expect(opened.dragons[0]).toEqual(old.dragons[0]);
+    expect(opened.dragons[0]).toEqual({ ...old.dragons[0], settledOnce: true });
     store.getState().act((s) => game.plant(s, 3, 'grain', 100));
     expect(JSON.parse(storage.getItem('dragon-atlas.v1.previous')!)).toEqual(old);
     storage.setItem('dragon-atlas.v1', '{');

@@ -16,12 +16,14 @@ export function Modal({
   onClose,
   className,
   header,
+  footer,
   children,
 }: {
   label: string;
   onClose: () => void;
   className?: string;
   header?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const overlay = useRef<HTMLDivElement>(null);
@@ -96,6 +98,7 @@ export function Modal({
         <div className="dialog-body" tabIndex={0}>
           {children}
         </div>
+        {footer && <div className="dialog-foot">{footer}</div>}
       </section>
     </div>,
     document.getElementById('overlay-host') ?? document.body,

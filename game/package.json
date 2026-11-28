@@ -1,6 +1,6 @@
 {
   "name": "dragon-atlas-offline",
-  "version": "2.2.1",
+  "version": "2.2.7",
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -19,6 +19,7 @@
     "zustand": "^5.0.0"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "2.12.6",
     "@testing-library/react": "^16.3.0",
     "@types/node": "^24.19.4",
     "@types/react": "^19.2.0",

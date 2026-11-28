@@ -19,6 +19,91 @@ function maxTeam(state: GameState) {
   }
 }
 
+it('rewards growth by dragon level and first settlement once per individual across reloads', () => {
+  const state = establishedIsland(0);
+  state.xp = game.xpForLevel(10);
+  state.food = 1000;
+  const home = state.buildings[0];
+  const dragon = game.owned(state, 'ember')!;
+  expect(game.assignDragon(state, dragon.id, null, 0)).toMatchObject({ ok: true, xp: 0 });
+  expect(game.assignDragon(state, dragon.id, home.slot, 0)).toMatchObject({ ok: true, xp: 0 });
+  expect(game.assignDragon(state, dragon.id, home.slot, 0).ok).toBe(false);
+  for (let level = 2; level <= 5; level++)
+    expect(game.feed(state, dragon.id, 0)).toMatchObject({ ok: true, level, xp: 1 });
+  expect(game.feed(state, dragon.id, 0).ok).toBe(false);
+  expect(game.evolve(state, dragon.id, 0)).toMatchObject({ ok: true, level: 6, xp: 2 });
+  dragon.level = 39;
+  dragon.strengthenedAt = 30;
+  game.addFood(state, 'fire-adult', 242);
+  expect(game.feed(state, dragon.id, 0)).toMatchObject({ ok: true, level: 40, xp: 8 });
+  expect(game.feed(state, dragon.id, 0).ok).toBe(false);
+  expect(game.assignDragon(state, dragon.id, null, 0).ok).toBe(true);
+  const newDragon = { id: 'ember~2', species: 'ember', level: 1 };
+  state.dragons.push(newDragon);
+  expect(game.assignDragon(state, newDragon.id, home.slot, 0)).toMatchObject({ ok: true, xp: 3 });
+  expect(game.assignDragon(state, newDragon.id, null, 0).ok).toBe(true);
+  const storage = memory();
+  game.save(state, storage);
+  const loaded = game.load(storage, 0);
+  expect(game.assignDragon(loaded, newDragon.id, home.slot, 0)).toMatchObject({ ok: true, xp: 0 });
+  expect(loaded.xp - game.xpForLevel(10)).toBe(17);
+});
+
+it('compacts a v16 archipelago and preserves level progress, paid land and active farm timers', () => {
+  const state = establishedIsland(0);
+  const { x, y } = game.TERRITORIES[2];
+  const bank = memory();
+  const old = {
+    ...state,
+    version: 16,
+    xp: 300,
+    seenPlayerLevel: 7,
+    territories: 3,
+    buildings: state.buildings.map((b) => ({ ...b, ...(b.slot === 3 ? { x: 50, y: -100 } : {}) })),
+  };
+  expect(game.plant(old, 3, 'grain', 0).ok).toBe(true);
+  bank.setItem(game.SAVE_KEY, '{');
+  bank.setItem(game.SAVE_KEY + '.previous', JSON.stringify(old));
+  const restored = game.load(bank, 0);
+  const progress = game.playerProgress(restored);
+  expect(progress).toMatchObject({ level: 8, xp: 332, from: 305, to: 365 });
+  expect(restored.seenPlayerLevel).toBe(7);
+  expect(restored.gold).toBe(old.gold);
+  expect(restored.territories).toBe(3);
+  expect(restored.buildings[3]).toMatchObject({ x, y });
+  expect(game.buildingInfo(restored, 3, 0)?.readyAt).toBe(game.buildingInfo(old, 3, 0)?.readyAt);
+  expect(game.owned(restored, 'ember')?.settledOnce).toBe(true);
+  game.save(restored, bank);
+  expect(game.load(bank, 0)).toEqual(restored);
+});
+
+it('separates v17 islands and keeps buildings at their offsets on the same islands', () => {
+  const state = establishedIsland(0);
+  state.territories = 8;
+  state.clearedPlots = game.TERRITORIES.flatMap((island) => island.plots.map((plot) => plot.id));
+  const pine = game.TERRITORIES[2];
+  const sun = game.TERRITORIES[4];
+  expect(game.moveBuilding(state, 3, pine.x + 7, pine.y + 3, 0).ok).toBe(true);
+  expect(game.plant(state, 3, 'grain', 0).ok).toBe(true);
+  expect(game.moveBuilding(state, 0, sun.x - 8, sun.y + 4, 0).ok).toBe(true);
+  const old = {
+    ...state,
+    version: 17,
+    buildings: state.buildings.map((b) =>
+      b.slot === 3 ? { ...b, x: 57, y: -49 } : b.slot === 0 ? { ...b, x: -90, y: -48 } : b,
+    ),
+  };
+  const bank = memory();
+  bank.setItem(game.SAVE_KEY, JSON.stringify(old));
+  expect(game.load(bank, 0)).toEqual(state);
+  bank.setItem(game.SAVE_KEY + '.previous', JSON.stringify(old));
+  bank.setItem(game.SAVE_KEY, '{');
+  const restored = game.load(bank, 0);
+  expect(restored).toEqual(state);
+  game.save(restored, bank);
+  expect(game.load(bank, 0)).toEqual(state);
+});
+
 it('unlocks elemental plans and awards each crossed level once from gameplay', () => {
   const state = game.create(0);
   state.tutorial = null;
@@ -30,7 +115,7 @@ it('unlocks elemental plans and awards each crossed level once from gameplay', (
   if (!egg.ok) throw new Error(egg.message);
   const gold = state.gold;
   expect(game.hatch(state, egg.egg.readyAt).ok).toBe(true);
-  expect(game.playerProgress(state)).toEqual({ level: 2, xp: 30, from: 30, to: 75 });
+  expect(game.playerProgress(state)).toEqual({ level: 2, xp: 30, from: 30, to: game.xpForLevel(3) });
   expect(state.gold).toBe(gold + game.levelReward(2).gold);
   expect(game.foodAmount(state, 'water-baby')).toBe(game.levelReward(2).food);
   expect(game.build(state, 1, 'farm-water', egg.egg.readyAt).ok).toBe(true);
@@ -56,10 +141,10 @@ it('gates later farm upgrades and employs a compatible teenager without removing
   expect(game.upgradeBuilding(state, 4, 0).ok).toBe(true);
   expect(game.upgradeBuilding(state, 4, 0).ok).toBe(true);
   expect(game.upgradeBuilding(state, 4, 0).message).toContain('6');
-  state.xp = 180;
+  state.xp = game.xpForLevel(6);
   for (let level = 4; level <= 5; level++) expect(game.upgradeBuilding(state, 4, 0).ok).toBe(true);
   expect(game.upgradeBuilding(state, 4, 0).message).toContain('9');
-  state.xp = 330;
+  state.xp = game.xpForLevel(9);
   expect(game.upgradeBuilding(state, 4, 0).ok).toBe(true);
   expect(game.assignFarmWorker(state, 4, 'ember', 0).ok).toBe(false);
   game.owned(state, 'tide')!.level = 6;
@@ -76,18 +161,29 @@ it('gates later farm upgrades and employs a compatible teenager without removing
   expect(game.buildingInfo(restored, 4, deadline)?.plots[2].readyAt).toBeGreaterThan(deadline);
 });
 
-it('opens six islands in order and restores buildings and cleared plots on the new land', () => {
+it('opens eight islands in the requested order around the starter island', () => {
   const state = establishedIsland(0);
-  state.gold = 6000;
-  expect(game.TERRITORIES).toHaveLength(5);
+  state.gold = 10_000;
+  const layouts = game.TERRITORIES.map(({ x, y }) => [Math.sign(x - 50), Math.sign(y - 50)]);
+  expect(layouts).toEqual([
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]);
   const last = game.TERRITORIES.at(-1)!;
   expect(game.expandIsland(state, last.id, 0).ok).toBe(false);
   for (const island of game.TERRITORIES.slice(0, -1))
     expect(game.expandIsland(state, island.id, 0).ok).toBe(true);
-  state.xp = 1050;
-  expect(game.expandIsland(state, last.id, 0).message).toContain('19');
+  state.xp = game.xpForLevel(24);
+  expect(game.expandIsland(state, last.id, 0).message).toContain('25');
   expect(game.buildAt(state, 'water', last.x, last.y, 0).ok).toBe(false);
-  state.xp = 1160;
+  state.xp = game.xpForLevel(25);
+  expect(game.placementCheck({ ...state, buildings: [] }, 'water', 36, 43).ok).toBe(true);
   expect(game.expandIsland(state, last.id, 0).ok).toBe(true);
   const plot = last.plots[0];
   expect(game.buildAt(state, 'water', plot.x, plot.y, 0).ok).toBe(false);
@@ -96,14 +192,57 @@ it('opens six islands in order and restores buildings and cleared plots on the n
   const bank = memory();
   game.save(state, bank);
   const restored = game.load(bank, 0);
-  expect(restored.territories).toBe(5);
+  expect(restored.territories).toBe(8);
   expect(restored.clearedPlots).toContain(plot.id);
   expect(restored.buildings).toEqual(state.buildings);
 });
 
+it('moves v15 buildings to the same spots within their islands from either save slot', () => {
+  const state = establishedIsland(0);
+  const bank = memory();
+  const originalCenters = [
+    [157, 54],
+    [-58, 47],
+    [-192, 48],
+    [296, 54],
+    [466, 54],
+  ];
+  state.territories = originalCenters.length;
+  state.gold = 1000;
+  const pinePlot = game.TERRITORIES[2].plots[0];
+  state.clearedPlots = game.TERRITORIES.slice(0, state.territories).flatMap((island) =>
+    island.plots.map((plot) => plot.id),
+  );
+  const sites = originalCenters.map(([x, y], i) => {
+    const island = game.TERRITORIES[i];
+    const point = i === 2 ? pinePlot : island;
+    const result = game.buildAt(state, 'farm', point.x, point.y, 0);
+    if (!result.ok) throw new Error(result.message);
+    if (i === 2) expect(game.plant(state, result.building.slot, 'grain', 0).ok).toBe(true);
+    return { slot: result.building.slot, x: x + point.x - island.x, y: y + point.y - island.y };
+  });
+  const old = {
+    ...state,
+    version: 15,
+    clearedPlots: [pinePlot.id],
+    buildings: state.buildings.map((b) => ({ ...b, ...sites.find((site) => site.slot === b.slot) })),
+  };
+  const json = JSON.stringify(old);
+  bank.setItem(game.SAVE_KEY, json);
+  const migrated = game.load(bank, 0);
+  expect(migrated.buildings.map(({ goldSpent, legacyPosition, ...site }) => site)).toEqual(
+    state.buildings.map(({ goldSpent, legacyPosition, ...site }) => site),
+  );
+  expect(migrated.clearedPlots).toEqual([pinePlot.id]);
+  expect(migrated.territories).toBe(5);
+  expect(migrated.gold).toBe(state.gold);
+  bank.setItem(game.SAVE_KEY + '.previous', json);
+  bank.setItem(game.SAVE_KEY, '{');
+  expect(game.load(bank, 0)).toEqual(migrated);
+});
 it('preserves individuals and combines four stars with the two completed strength milestones', () => {
   const state = establishedIsland(0);
-  state.xp = 75;
+  state.xp = game.xpForLevel(3);
   state.gold = 1000;
   state.starMaterials = 6;
   const dragon = game.owned(state, 'ember')!;
@@ -112,7 +251,7 @@ it('preserves individuals and combines four stars with the two completed strengt
   dragon.level = 30;
   expect(game.upgradeStar(state, dragon.id).ok).toBe(true);
   expect(game.upgradeStar(state, dragon.id).ok).toBe(false);
-  state.xp = 950;
+  state.xp = game.xpForLevel(17);
   expect(game.upgradeStar(state, dragon.id).ok).toBe(true);
   expect(game.upgradeStar(state, dragon.id).ok).toBe(true);
   dragon.strengthenedAt = 20;
@@ -191,7 +330,7 @@ it('settles each Arena rank once, with stable previews and separate progress aft
   const state = establishedIsland(27000);
   state.xp = 0;
   expect(game.arenaBattle(state).ok).toBe(false);
-  state.xp = 275;
+  state.xp = game.xpForLevel(8);
   state.team.pop();
   expect(game.arenaBattle(state).ok).toBe(false);
   state.team.push('grove');
@@ -206,7 +345,7 @@ it('settles each Arena rank once, with stable previews and separate progress aft
   expect(state.arenaCleared).toBe(20);
   expect(state.starMaterials).toBe(before + 1);
   expect(state.cleared).toBe(0);
-  expect(state.xp).toBe(290);
+  expect(state.xp).toBe(game.xpForLevel(8) + 15);
   const bank = memory();
   game.save(state, bank);
   const restored = game.load(bank, 27000);

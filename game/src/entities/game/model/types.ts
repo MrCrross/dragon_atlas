@@ -7,6 +7,7 @@ export interface Dragon {
   species: string;
   level: number;
   stars?: number;
+  settledOnce?: true;
   strengthenedAt?: StrengthMilestone;
   awakenedAt?: StrengthMilestone;
   awakeningReadyAt?: number;
@@ -34,6 +35,8 @@ interface Site {
   x: number;
   y: number;
   level: number;
+  goldSpent: number;
+  legacyPosition?: true;
 }
 export interface Habitat extends Site {
   kind: 'habitat';
@@ -74,6 +77,7 @@ export interface GameState {
   starMaterials: number;
   territories: number;
   clearedPlots: string[];
+  demolishedLevels: Record<string, number>;
   tutorial: TutorialStep | null;
   shipArrivalAt: number;
   dragons: Dragon[];
@@ -141,6 +145,7 @@ export interface Fighter {
   level: number;
   stars?: number;
   name: string;
+  elements: string;
   hp: number;
   maxHp: number;
   attack: number;

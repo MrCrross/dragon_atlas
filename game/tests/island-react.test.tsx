@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { facilities, game } from '../src/entities/game';
 import { IslandPage } from '../src/pages/island';
-import { sampleGround, residentScale } from '../src/pages/island/model';
+import { placementGround, residentScale } from '../src/pages/island/model';
 import { renderScreen } from './atlas-react-fixture';
 
 const island = (prepare?: Parameters<typeof renderScreen>[1]) =>
@@ -25,6 +25,56 @@ it('collects directly from the island without remounting the resident and reload
   expect(coin.hidden).toBe(true);
   expect(el('[data-care-dragon="ember"]')).toBe(resident);
   expect(game.load(ui.storage).gold).toBe(gold + 6);
+});
+
+it('shows the demolition refund, supports cancelling, and saves an unhoused dragon after confirmation', () => {
+  vi.useFakeTimers();
+  const ui = island((state) => {
+    state.gold = 1000;
+    const built = game.build(state, 4, 'fire');
+    if (!built.ok) throw new Error(built.message);
+    game.upgradeBuilding(state, 4);
+    game.assignDragon(state, 'ember', 4);
+  });
+  const gold = ui.world().gold;
+  fireEvent.click(el('[data-building="4"] .structure'));
+  fireEvent.click(screen.getByRole('button', { name: 'Снести' }));
+  let dialog = screen.getByRole('dialog', { name: 'Снести постройку?' });
+  expect(within(dialog).getByText(/возврат 80%/i).textContent).toContain('84');
+  expect(within(dialog).getByText(/Мои драконы/)).toBeTruthy();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+  expect(screen.getByRole('dialog', { name: 'Огненное жилище' })).toBeTruthy();
+  expect(ui.world().gold).toBe(gold);
+  fireEvent.click(screen.getByRole('button', { name: 'Снести' }));
+  dialog = screen.getByRole('dialog', { name: 'Снести постройку?' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Снести постройку' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.querySelector('[data-building="4"]')).toBeNull();
+  const resumed = game.load(ui.storage);
+  expect(resumed.gold).toBe(gold + 84);
+  expect(game.owned(resumed, 'ember')).toBeTruthy();
+  expect(resumed.buildings.some((b) => b.kind === 'habitat' && b.residents.includes('ember'))).toBe(false);
+});
+
+it('protects eggs in the hatchery and den from demolition', () => {
+  vi.useFakeTimers();
+  const ui = island((state) => {
+    state.dragons.forEach((dragon) => (dragon.level = 6));
+    game.breed(state, 'ember', 'tide');
+    const den = facilities.building(state, 'den')!;
+    const hatchery = facilities.building(state, 'hatchery')!;
+    hatchery.eggs[0] = den.breeding;
+  });
+  for (const type of ['hatchery', 'den'] as const) {
+    const slot = facilities.building(ui.world(), type)!.slot;
+    fireEvent.click(el('[data-building="' + slot + '"] .structure'));
+    fireEvent.click(screen.getByRole('button', { name: 'Снести' }));
+    const confirm = screen.getByRole<HTMLButtonElement>('button', { name: 'Снести постройку' });
+    expect(confirm.disabled).toBe(true);
+    expect(ui.act((state) => game.demolishBuilding(state, slot)).ok).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+  }
 });
 
 it('plants, grows each crop stage and harvests food by tapping its token', () => {
@@ -101,7 +151,7 @@ it('keeps the same resident target while feeding an individual, switching stages
 it('opens building management, upgrades capacity, and relocates a resident between homes', () => {
   const ui = island((s) => {
     s.gold = 500;
-    const spot = sampleGround(s, 'fire', null, { x: 55, y: 55 }, 1).suggestion!;
+    const spot = placementGround(s, 'fire', null, { x: 55, y: 55 }, 1).suggestion!;
     game.buildAt(s, 'fire', spot.x, spot.y);
   });
   fireEvent.click(el('[data-building="4"] .structure'));
@@ -132,8 +182,9 @@ it('checks placement before building, moves the same slot at no cost, and restor
   vi.spyOn(el('.map-world'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100));
   fireEvent.click(el('.map-view'), { clientX: 0, clientY: 0 });
   expect(el('#confirm-place').disabled).toBe(true);
-  const point = sampleGround(ui.world(), added.type, added.slot, { x: 70, y: 65 }, 1).suggestion!;
-  fireEvent.click(el('.map-view'), { clientX: point.x, clientY: point.y });
+  const point = placementGround(ui.world(), added.type, null, { x: 70, y: 65 }, 1).suggestion!;
+  const depth = game.buildingFootprint(added.type, 0, 0).height / 2;
+  fireEvent.click(el('.map-view'), { clientX: point.x, clientY: point.y - depth });
   expect(el('#confirm-place').disabled).toBe(false);
   fireEvent.click(el('#confirm-place'));
   const moved = game.buildingInfo(game.load(ui.storage), added.slot);
@@ -166,7 +217,7 @@ it('unlocks islands in order and routes facilities separately', () => {
   expect(ui.go).toHaveBeenCalledWith('expeditions');
 });
 
-it('clears a marked plot on the western island and builds there after both purchases', () => {
+it('clears a marked plot on the second island and builds there after both purchases', () => {
   const ui = island((s) => {
     s.gold = 650;
   });
@@ -183,13 +234,14 @@ it('clears a marked plot on the western island and builds there after both purch
   expect(document.querySelector('[data-plot="' + plot.id + '"]')).toBeNull();
   expect(el('[data-plot="' + untouched.id + '"]')).toBeTruthy();
   expect(ui.world().gold).toBe(gold - plot.cost);
-  const spot = sampleGround(ui.world(), 'farm', null, plot, 1).suggestion!;
-  expect(spot).toEqual({ x: plot.x, y: plot.y });
+  const spot = game.placementCheck(ui.world(), 'farm', plot.x, plot.y);
+  if (!spot.ok) throw new Error(spot.message);
   fireEvent.click(el('#build-open'));
   fireEvent.click(screen.getByRole('button', { name: 'Фермы' }));
   fireEvent.click(el('[data-ip-action="place"][data-ip-key="farm"]'));
   vi.spyOn(el('.map-world'), 'getBoundingClientRect').mockReturnValue(new DOMRect(150, 0, 100, 100));
-  fireEvent.click(el('.map-view'), { clientX: 150 + spot.x, clientY: spot.y });
+  const depth = game.buildingFootprint('farm', 0, 0).height / 2;
+  fireEvent.click(el('.map-view'), { clientX: 150 + spot.x, clientY: spot.y - depth });
   fireEvent.click(el('#confirm-place'));
   const saved = game.load(ui.storage);
   expect(saved.buildings.some((b) => b.type === 'farm' && b.x === spot.x && b.y === spot.y)).toBe(true);
@@ -228,7 +280,7 @@ it('lists each unlocked plan in its section and reveals new options when the pla
   expect(dialog.queryByRole('button', { name: /Цветочная терраса/ })).toBeNull();
   act(() =>
     ui.act((state) => {
-      state.xp = 75;
+      state.xp = game.xpForLevel(3);
     }),
   );
   expect(dialog.getByRole('button', { name: /Цветочная терраса.*Купить/ })).toBeTruthy();

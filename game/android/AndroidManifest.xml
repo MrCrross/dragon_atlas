@@ -1,19 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="games.dragonatlas.offline"
-    android:versionCode="14"
-    android:versionName="2.2.1">
+    android:versionCode="20"
+    android:versionName="2.2.7">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <application
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="false"
         android:icon="@drawable/dragon_atlas"
-        android:label="Р”СЂР°РєРѕРЅРёР№ Р°С‚Р»Р°СЃ"
+        android:label="@string/app_name"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity android:name=".AtlasActivity"
             android:configChanges="keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
-            android:exported="true">
+            android:exported="true"
+            android:screenOrientation="sensorLandscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

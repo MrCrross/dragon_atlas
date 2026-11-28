@@ -4,3 +4,4 @@ export { shards } from './model/shards';
 export { tutorial, type TutorialStep } from './model/tutorial';
 export { facilities } from './model/facilities';
 export type * from './model/types';
+export type { TrainingOpponent } from './model/combat';

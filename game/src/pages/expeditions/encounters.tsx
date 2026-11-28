@@ -1,24 +1,23 @@
-import { useMemo } from 'react';
-import { DragonPortrait } from '../../entities/dragon';
-import { game, age, type GameState } from '../../entities/game';
+import { useLayoutEffect, useRef, type CSSProperties, type Ref } from 'react';
+import { game, type GameState } from '../../entities/game';
 import { Icon } from '../../shared/ui/Icon';
-import { type DisplayReward, searchText } from './playback';
+import type { DisplayReward } from './playback';
 
 const coordinates = [
-  [8, 70],
-  [18, 44],
-  [28, 67],
-  [38, 39],
-  [47, 64],
-  [56, 36],
-  [65, 61],
-  [74, 32],
+  [8, 68],
+  [18, 29],
+  [28, 64],
+  [38, 27],
+  [47, 62],
+  [56, 25],
+  [65, 59],
+  [74, 22],
   [83, 56],
-  [92, 27],
+  [92, 20],
 ];
-const route = coordinates.map((pair) => pair.join(',')).join(' ');
-const rivals = Object.values(game.SPECIES).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-const levels = Array.from({ length: game.MAX_LEVEL }, (_, i) => i + 1);
+const portraitCoordinates = coordinates.map((_, index) => [index % 2 ? 72 : 28, 8 + 9.3 * index]);
+const chapterSize = coordinates.length;
+const chapters = game.STAGES.filter(({ id }) => id % chapterSize === 0);
 
 export function stageNumber(id: number) {
   return String(id + 1).padStart(2, '0');
@@ -83,70 +82,80 @@ export function ExpeditionMap({
   selected,
   state,
   select,
+  open,
+  activePin,
 }: {
   selected: number;
   state: GameState;
   select: (stage: number) => void;
+  open: (stage: number) => void;
+  activePin: Ref<HTMLButtonElement>;
 }) {
   const chapter = game.STAGES[selected].chapter;
+  const chapterStrip = useRef<HTMLDivElement>(null);
+  const activeChapter = useRef<HTMLLabelElement>(null);
+  useLayoutEffect(() => {
+    if (!chapterStrip.current || !activeChapter.current) return;
+    const strip = chapterStrip.current;
+    const item = activeChapter.current.getBoundingClientRect();
+    const bounds = strip.getBoundingClientRect();
+    if (item.left < bounds.left) strip.scrollLeft -= bounds.left - item.left + 4;
+    else if (item.right > bounds.right) strip.scrollLeft += item.right - bounds.right + 4;
+  }, [chapter]);
   return (
-    <>
-      <label className="ex-chapter">
-        Глава
-        <select
-          value={chapter}
-          onChange={(event) => {
-            const first = Number(event.target.value) * 10;
-            const current = Math.max(first, Math.min(state.cleared, first + 9));
-            select(
-              game.STAGES.slice(first, current + 1).find((stage) => !game.expeditionWon(state, stage.id))
-                ?.id ?? current,
-            );
-          }}
-        >
-          {game.STAGES.filter((stage) => stage.id % 10 === 0).map((stage) => (
-            <option key={stage.chapter} value={stage.chapter}>
-              {stage.chapter + 1}. {stage.region}
-            </option>
+    <div className="ex-map" role="group" aria-label="Острова экспедиции">
+      <div className="ex-chapters" role="radiogroup" aria-label="Главы экспедиции" ref={chapterStrip}>
+        {chapters
+          .filter(({ id }) => id <= state.cleared)
+          .map(({ id, chapter: index, region }) => (
+            <label key={id} ref={index === chapter ? activeChapter : undefined}>
+              <input
+                type="radio"
+                name="expedition-chapter"
+                checked={index === chapter}
+                onChange={() => {
+                  const last = Math.min(state.cleared, id + chapterSize - 1);
+                  select(
+                    game.STAGES.slice(id, last + 1).find((stage) => !game.expeditionWon(state, stage.id))
+                      ?.id ?? last,
+                  );
+                }}
+              />
+              <span>
+                {index + 1}. {region}
+              </span>
+            </label>
           ))}
-        </select>
-      </label>
-      <div className="ex-map" role="group" aria-label="Острова экспедиции">
-        <svg className="ex-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <polyline
-            points={route}
-            fill="none"
-            stroke="rgba(246,232,185,.9)"
-            strokeWidth="4"
-            vectorEffect="non-scaling-stroke"
-          />
-          <polyline
-            points={route}
-            fill="none"
-            stroke="#795b36"
-            strokeWidth="2"
-            strokeDasharray="4 5"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        {game.STAGES.slice(chapter * 10, chapter * 10 + 10).map((stage) => {
-          const [x, y] = coordinates[stage.id % 10];
+      </div>
+      <div className="ex-map-track">
+        <RouteLine points={coordinates} />
+        <RouteLine points={portraitCoordinates} portrait />
+        {game.STAGES.slice(chapter * chapterSize, (chapter + 1) * chapterSize).map((stage, index) => {
+          const [x, y] = coordinates[index];
+          const [portraitX, portraitY] = portraitCoordinates[index];
           const locked = stage.id > state.cleared;
           const won = game.expeditionWon(state, stage.id);
           const css = locked ? 'ex-locked' : won ? 'ex-cleared' : 'ex-open';
+          const style = {
+            '--map-x': x + '%',
+            '--map-y': y + '%',
+            '--portrait-x': portraitX + '%',
+            '--portrait-y': portraitY + '%',
+          } as CSSProperties;
           return (
             <button
               key={stage.id}
               type="button"
               className={'ex-pin ' + css}
               data-stage={stage.id}
-              style={{ left: x + '%', top: y + '%' }}
-              aria-pressed={selected === stage.id}
-              title={stage.name}
+              style={style}
+              ref={selected === stage.id ? activePin : undefined}
+              aria-current={selected === stage.id ? 'step' : undefined}
+              aria-haspopup="dialog"
               aria-label={[stageNumber(stage.id), stage.name, stageStatus(stage.id, state)].join('. ')}
-              onClick={() => select(stage.id)}
+              onClick={() => open(stage.id)}
             >
-              <span>
+              <span className="ex-pin-icon" aria-hidden="true">
                 {locked ? (
                   <Icon name="lock" size={16} />
                 ) : won ? (
@@ -155,247 +164,42 @@ export function ExpeditionMap({
                   stageNumber(stage.id)
                 )}
               </span>
+              <span className="ex-pin-name">{stage.name.split(' · ').at(-1)}</span>
             </button>
           );
         })}
       </div>
-    </>
+      <span className="ex-progress">
+        Пройдено {state.expeditionWins.length} из {game.STAGES.length}
+      </span>
+    </div>
   );
 }
 
-export function ExpeditionDetails({
-  selected,
-  state,
-  start,
-}: {
-  selected: number;
-  state: GameState;
-  start: () => void;
-}) {
-  const stage = game.STAGES[selected];
-  const locked = selected > state.cleared;
-  const completed = game.expeditionWon(state, selected);
+function RouteLine({ points, portrait }: { points: number[][]; portrait?: boolean }) {
+  const route = points.map((pair) => pair.join(',')).join(' ');
   return (
-    <>
-      <div className="ex-section-head">
-        <div>
-          <span className="eyebrow">Этап {stageNumber(selected)}</span>
-          <h2>{stage.name}</h2>
-        </div>
-        <span className="ex-stage-status">
-          {(locked || completed) && <Icon name={locked ? 'lock' : 'check'} size={15} />}
-          {stageStatus(selected, state)}
-        </span>
-      </div>
-      <p className="ex-description">{stage.description}</p>
-      <h3 className="ex-label">Местные драконы</h3>
-      <div className="ex-enemies">
-        {stage.enemies.map((foe, slot) => (
-          <div key={slot} className="ex-enemy-thumb">
-            <DragonPortrait species={foe.species} level={foe.level} />
-            <span>
-              <strong>{game.SPECIES[foe.species].name}</strong>
-              <small>
-                Ур. {foe.level}
-                {foe.stars ? ' · ' + '★'.repeat(foe.stars) : ''}
-              </small>
-            </span>
-          </div>
-        ))}
-      </div>
-      {completed && selected >= 79 && (selected + 1) % 10 === 0 && (
-        <p className="ex-description">
-          До следующего звёздного материала · {state.repeatFinalWins} из 5 побед.
-        </p>
-      )}
-      <div className="ex-stage-reward">
-        <span>Награда за {completed ? 'повтор' : 'первую победу'}</span>
-        <div>
-          <RewardList reward={game.expeditionReward(selected, !completed)} />
-        </div>
-        <small>Корм подбирается по возрасту и стихии одного из драконов отряда.</small>
-      </div>
-      {locked ? (
-        <p className="ex-lock-note">
-          <Icon name="lock" size={15} />
-          Сначала пройдите этап «{game.STAGES[selected - 1].name}».
-        </p>
-      ) : (
-        <button className="btn ex-wide" type="button" data-fight onClick={start}>
-          <Icon name="swords" size={17} />
-          {completed ? 'Повторить автобой' : 'Начать автобой'}
-        </button>
-      )}
-    </>
-  );
-}
-
-export function ArenaDetails({ state, start }: { state: GameState; start: () => void }) {
-  const rank = state.arenaCleared + 1;
-  const open = game.playerLevel(state) >= game.ARENA_PLAYER_LEVEL;
-  const opponent = useMemo(
-    () => (open ? game.arenaOpponent({ arenaSeed: state.arenaSeed }, rank) : null),
-    [open, state.arenaSeed, rank],
-  );
-  return (
-    <>
-      <h2>{rank <= game.ARENA_RANKS ? 'Арена · ранг ' + rank : 'Арена пройдена'}</h2>
-      <p className="ex-description">
-        Побед · {state.arenaCleared} из {game.ARENA_RANKS}
-      </p>
-      {!open ? (
-        <p>Откроется на {game.ARENA_PLAYER_LEVEL}-м уровне игрока.</p>
-      ) : (
-        opponent && (
-          <>
-            <h3 className="ex-label">
-              Мощность · Ваш отряд {game.teamPower(state)} · Соперники {opponent.power}
-            </h3>
-            <div className="ex-enemies">
-              {opponent.enemies.map((foe) => (
-                <div key={foe.species} className="ex-enemy-thumb">
-                  <DragonPortrait species={foe.species} level={foe.level} />
-                  <span>
-                    <strong>{game.SPECIES[foe.species].name}</strong>
-                    <small>
-                      Ур. {foe.level}
-                      {foe.stars ? ' · ' + '★'.repeat(foe.stars) : ''}
-                    </small>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="ex-stage-reward">
-              <span>Награда за победу</span>
-              <div>
-                <RewardList reward={game.arenaReward(rank)} />
-              </div>
-            </div>
-            {state.team.length !== 3 && <p>Для Арены выберите троих драконов.</p>}
-            <button
-              type="button"
-              className="btn ex-wide"
-              data-arena-fight
-              disabled={state.team.length !== 3}
-              onClick={start}
-            >
-              <Icon name="swords" size={17} /> Начать бой
-            </button>
-          </>
-        )
-      )}
-    </>
-  );
-}
-
-export function RivalPicker({
-  rival,
-  level,
-  query,
-  onRival,
-  onLevel,
-  onQuery,
-  start,
-  focusStart,
-}: {
-  rival: string;
-  level: number;
-  query: string;
-  onRival: (id: string) => void;
-  onLevel: (n: number) => void;
-  onQuery: (text: string) => void;
-  start: (rival: string) => void;
-  focusStart: boolean;
-}) {
-  const normalized = searchText(query);
-  const milestone = game.strengthMilestone(level);
-  const rivalIndex = useMemo(
-    () =>
-      rivals.map((spec) => {
-        const elements = game.dragonElementLabel({ species: spec.id, awakenedAt: milestone });
-        return { spec, elements, terms: searchText([spec.name, spec.catalog?.nameEn, elements].join(' ')) };
-      }),
-    [milestone],
-  );
-  const matches = rivalIndex.filter((entry) => entry.terms.includes(normalized));
-  const selected = matches.find((entry) => entry.spec.id === rival) ?? matches[0];
-  const opponent = selected?.spec;
-  const stats = opponent && game.stats(opponent.id, level, milestone);
-  return (
-    <>
-      <div className="ex-section-head">
-        <h2>Выбор соперника</h2>
-      </div>
-      <p className="ex-description">
-        Любой из {rivals.length} видов может выйти против вашего отряда. Тренировочные бои проходят без
-        наград.
-      </p>
-      <div className="ex-rival-controls">
-        <label>
-          Поиск
-          <input
-            type="search"
-            data-rival-search
-            placeholder="Название или стихия"
-            value={query}
-            onChange={(event) => onQuery(event.target.value)}
-          />
-        </label>
-        <label>
-          Соперник
-          <select
-            data-rival
-            value={opponent?.id ?? ''}
-            disabled={!matches.length}
-            onChange={(event) => onRival(event.target.value)}
-          >
-            {matches.map(({ spec }) => (
-              <option key={spec.id} value={spec.id}>
-                {spec.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Уровень
-          <select data-rival-level value={level} onChange={(event) => onLevel(Number(event.target.value))}>
-            {levels.map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div data-rival-info>
-        {opponent && stats ? (
-          <div className="ex-roster-row">
-            <DragonPortrait species={opponent.id} level={level} className="ex-roster-portrait" />
-            <span className="ex-roster-copy">
-              <strong>{opponent.name}</strong>
-              <small>
-                {age.stage(level).name} · {selected.elements}
-              </small>
-              <small>
-                Здоровье {stats.hp} · Атака {stats.attack}
-              </small>
-            </span>
-          </div>
-        ) : (
-          <p role="status">Драконы не найдены.</p>
-        )}
-      </div>
-      <button
-        className="btn ex-wide"
-        type="button"
-        data-spar
-        disabled={!opponent}
-        autoFocus={focusStart}
-        onClick={() => opponent && start(opponent.id)}
-      >
-        <Icon name="swords" size={17} />
-        Начать тренировочный бой
-      </button>
-    </>
+    <svg
+      className={portrait ? 'ex-route ex-route-portrait' : 'ex-route ex-route-wide'}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <polyline
+        points={route}
+        fill="none"
+        stroke="#f6e8b9"
+        strokeWidth="4"
+        vectorEffect="non-scaling-stroke"
+      />
+      <polyline
+        points={route}
+        fill="none"
+        stroke="#795b36"
+        strokeWidth="2"
+        strokeDasharray="4 5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   );
 }

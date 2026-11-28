@@ -68,20 +68,23 @@ function grow(state: GameState, id: string, action: GrowthAction, now: number, f
   if (growth.milestone) {
     dragon.strengthenedAt = growth.milestone;
     const bonus = Math.round(100 * (levelBonus(growth.milestone) - 1));
+    const xp = addPlayerXp(state, Math.ceil(dragon.level / 5));
     const message = 'Усиление получено. Постоянный бонус к здоровью и атаке +' + bonus + '%.';
-    return { ok: true as const, level: dragon.level, foodId: food.id, message };
+    return { ok: true as const, level: dragon.level, foodId: food.id, xp, message: message + xpNotice(xp) };
   }
   dragon.level += 1;
-  if (
+  const firstPair =
     dragon.level === DEN_DRAGON_LEVEL &&
-    state.dragons.filter((d) => d.level >= DEN_DRAGON_LEVEL).length === 2
-  ) {
-    addPlayerXp(state, 10);
-  }
+    state.dragons.filter((d) => d.level >= DEN_DRAGON_LEVEL).length === 2;
+  const xp = addPlayerXp(state, Math.ceil(dragon.level / 5) + (firstPair ? 10 : 0));
   let message = dragonLabel(dragon) + ' достиг уровня ' + dragon.level + '.';
   if (action === 'evolve')
     message += ' Новая стадия — ' + dragonAge.stage(dragon.level).name.toLowerCase() + '.';
-  return { ok: true as const, level: dragon.level, foodId: food.id, message };
+  return { ok: true as const, level: dragon.level, foodId: food.id, xp, message: message + xpNotice(xp) };
+}
+
+function xpNotice(xp: number) {
+  return xp ? ' +' + xp + ' XP игрока.' : '';
 }
 
 export function feed(state: GameState, id: string, now = Date.now(), foodId?: string) {

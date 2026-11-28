@@ -6,6 +6,8 @@
 /game/dist/
 /game/android/.local/
 /game/android/build/
+/game/desktop/target/
+/game/desktop/gen/
 /game/node_modules/
 /.venv-graphify/
 /graphify-out/

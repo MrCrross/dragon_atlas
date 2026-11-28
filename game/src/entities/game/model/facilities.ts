@@ -46,7 +46,16 @@ function reward(stage: number) {
   return facilityTypes.find((type) => facilityRewardStages[type] === stage);
 }
 
-function freeNest(state: GameState) {
+export interface EggDestination {
+  slot: number;
+  nest: number;
+}
+
+function freeNest(state: GameState, destination?: EggDestination) {
+  if (destination) {
+    const hatchery = building(state, 'hatchery', destination.slot);
+    return hatchery?.eggs[destination.nest] === null ? { hatchery, nest: destination.nest } : null;
+  }
   for (const hatchery of list(state)) {
     if (hatchery.type !== 'hatchery') continue;
     const nest = hatchery.eggs.indexOf(null);

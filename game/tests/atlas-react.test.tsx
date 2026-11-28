@@ -8,6 +8,9 @@ describe('атлас видов', () => {
   it('переиспользует карточку и поле поиска при фильтрации и учитывает состояние открытия', () => {
     const { container, openDragon } = renderScreen((props) => <AtlasPage {...props} />);
     const original = container.querySelector('[data-dragon="ember"]')!;
+    const filters = screen.getByRole('button', { name: 'Фильтры' });
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    fireEvent.click(filters);
     const search = screen.getByRole('searchbox') as HTMLInputElement;
     search.focus();
     expect(container.querySelectorAll('.dragon-card')).toHaveLength(24);
@@ -16,18 +19,22 @@ describe('атлас видов', () => {
     expect(container.querySelectorAll('.dragon-card')).toHaveLength(1);
     expect(container.querySelector('.dragon-card')).toBe(original);
     expect(document.activeElement).toBe(search);
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     fireEvent.click(original);
     expect(openDragon).toHaveBeenCalledWith('ember');
-    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.click(filters);
+    const reopenedSearch = screen.getByRole('searchbox') as HTMLInputElement;
+    expect(reopenedSearch.value).toBe('  ИСКРИК  огонь ');
+    fireEvent.change(reopenedSearch, { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
     expect(container.querySelectorAll('.dragon-card')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Не открыты' }));
     expect(container.querySelector('[data-dragon="ember"]')).toBeNull();
-    fireEvent.change(search, { target: { value: 'Туманник' } });
+    fireEvent.change(reopenedSearch, { target: { value: 'Туманник' } });
     expect(container.querySelector('[data-dragon="mist"] img')?.getAttribute('src')).toMatch(
       /dragons\/mist.webp$/,
     );
-    fireEvent.change(search, { target: { value: 'абвгд-нет-такого-вида' } });
+    fireEvent.change(reopenedSearch, { target: { value: 'абвгд-нет-такого-вида' } });
     expect(screen.getByRole('status').textContent).toMatch(/не найдены/);
   });
 
@@ -38,14 +45,18 @@ describe('атлас видов', () => {
         draft.dragons.push({ id: 'ember~2', species: 'ember', level: 6 });
       },
     );
+    const filters = screen.getByRole('button', { name: 'Фильтры' });
+    fireEvent.click(filters);
     fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Стихия' }), { target: { value: 'Огонь' } });
     fireEvent.change(screen.getByRole('combobox', { name: 'Редкость' }), { target: { value: 'Обычный' } });
     expect(screen.getByRole('status').textContent).toBe('1–2 из 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     const twin = screen.getByRole('button', { name: /Искрик №2.*Без жилища/ });
     expect(twin.querySelector('img')?.getAttribute('src')).toMatch(/ember-young\.webp$/);
     fireEvent.click(twin);
     expect(openDragon).toHaveBeenCalledWith('ember~2');
+    fireEvent.click(filters);
     fireEvent.change(screen.getByRole('combobox', { name: 'Редкость' }), { target: { value: 'Босс' } });
     expect(screen.getByRole('status').textContent).toMatch(/не найдены/);
   });
@@ -58,6 +69,7 @@ describe('атлас видов', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Предыдущая страница' }));
     expect(document.activeElement).toBe(next);
     fireEvent.click(next);
+    fireEvent.click(screen.getByRole('button', { name: 'Фильтры' }));
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Искрик' } });
     expect(container.querySelector('[data-dragon]')?.getAttribute('data-dragon')).toBe('ember');
     expect(screen.queryByRole('button', { name: 'Следующая страница' })).toBeNull();

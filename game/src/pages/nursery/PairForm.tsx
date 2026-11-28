@@ -93,17 +93,12 @@ export function PairForm({ state, act, notice, slot, parents, pair, choose }: Pa
     notice(result.message);
   }
   return (
-    <section className="panel nursery-sheet">
-      <h2>Родительская пара</h2>
+    <section className="nursery-pair">
+      <h3>Родительская пара</h3>
       <div className="nursery-parents">
         <ParentSelect state={state} parents={parents} pair={pair} index={0} choose={choose} />
         <ParentSelect state={state} parents={parents} pair={pair} index={1} choose={choose} />
       </div>
-      {choices.length ? (
-        <Offspring state={state} choices={choices} />
-      ) : (
-        <p>Стихийные постройки для потомства пока закрыты.</p>
-      )}
       <div className="nursery-terms">
         <span>
           <Icon name="coin" />
@@ -128,6 +123,11 @@ export function PairForm({ state, act, notice, slot, parents, pair, choose }: Pa
         <Icon name="egg" />
         Начать разведение
       </button>
+      {choices.length ? (
+        <Offspring state={state} choices={choices} />
+      ) : (
+        <p>Стихийные постройки для потомства пока закрыты.</p>
+      )}
     </section>
   );
 }

@@ -4,7 +4,8 @@ import { Icon } from '../../shared/ui/Icon';
 import { boundsFor, duration, mapLayer, picture, type Point, type Territory } from './model';
 
 export function position({ x, y }: Point): CSSProperties {
-  return { left: x + '%', top: y + '%', zIndex: Math.round(y * 2) };
+  // Reserve the lowest layers for the landscape, including on islands with negative y.
+  return { left: x + '%', top: y + '%', zIndex: 400 + Math.round(y * 2) };
 }
 
 const joints = [
@@ -25,18 +26,21 @@ const network =
   'M44 51 Q49 52 54 49 Q60 45 62 42 Q64 40 68 38 Q72 36 76 30 M49 51 Q51 51 56 56 L60 60 Q66 66 73 69 Q79 71 84 77';
 
 function bridgeEnds(t: Territory) {
-  const east = t.x > 50;
-  const from = game.TERRITORIES.slice(0, game.TERRITORIES.indexOf(t))
-    .reverse()
-    .find((other) => other.x > 50 === east);
+  const from = game.TERRITORIES.find((other) => other.id === t.bridgeFrom);
+  const origin = from ?? { x: 50, y: 50 };
+  const side = Math.sign(t.x - origin.x);
+  if (side) {
+    const shore = from ? 0.43 : 0.41;
+    const home = from
+      ? { x: from.x + side * from.width * shore, y: from.y - from.height * 0.06 }
+      : { x: 50 + side * 40, y: 46 };
+    return { origin, home, island: { x: t.x - side * t.width * shore, y: t.y - t.height * 0.06 } };
+  }
+  const north = t.y < origin.y;
   return {
-    home: from
-      ? { x: from.x + (east ? 0.35 : -0.35) * from.width, y: from.y }
-      : east
-        ? { x: 90, y: 59 }
-        : { x: 10, y: 51 },
-    island: { x: t.x + (east ? -0.35 : 0.35) * t.width, y: t.y },
-    from,
+    origin,
+    home: { x: 50, y: north ? 18 : 77 },
+    island: { x: t.x, y: t.y + t.height * (north ? 0.27 : -0.31) },
   };
 }
 
@@ -46,7 +50,7 @@ export const Road = memo(function Road({
 }: Pick<GameState, 'buildings' | 'territories'>) {
   const sections = game.TERRITORIES.slice(0, territories);
   const roads = buildings.map((b) => {
-    const territory = sections.find((t) => Math.abs(b.x - t.x) < t.width / 2);
+    const territory = sections[game.territoryAt(b.x, b.y)];
     const distance = (p: number[]) => ((b.x - p[0]) * 1.5) ** 2 + (b.y - p[1]) ** 2;
     const [x, y] = territory
       ? [territory.x, territory.y]
@@ -54,26 +58,8 @@ export const Road = memo(function Road({
     return 'M' + b.x + ' ' + (b.y - 1) + ' Q' + Math.round((b.x + x) / 2) + ' ' + b.y + ' ' + x + ' ' + y;
   });
   const trails = sections.map((t) => {
-    const { home, island, from } = bridgeEnds(t);
-    const path = from ? 'M' + from.x + ' ' + from.y + ' L' : t.x > 50 ? 'M73 69 Q82 68 ' : 'M44 51 Q25 47 ';
-    return (
-      path +
-      home.x +
-      ' ' +
-      home.y +
-      ' M' +
-      island.x +
-      ' ' +
-      island.y +
-      ' Q' +
-      (t.x + island.x) / 2 +
-      ' ' +
-      (t.y - 3) +
-      ' ' +
-      t.x +
-      ' ' +
-      t.y
-    );
+    const { home, island, origin } = bridgeEnds(t);
+    return `M${origin.x} ${origin.y} L${home.x} ${home.y} M${island.x} ${island.y} L${t.x} ${t.y}`;
   });
   const d = [network, ...roads, ...trails].join(' ');
   return (
@@ -95,12 +81,15 @@ export const Road = memo(function Road({
 
 function Bridge({ t }: { t: Territory }) {
   const { home, island } = bridgeEnds(t);
-  const [left, right] = home.x < island.x ? [home, island] : [island, home];
-  const width = right.x - left.x;
-  const steps = Math.round(width * 1.5);
+  const [start, end] = home.x <= island.x ? [home, island] : [island, home];
+  const dx = end.x - start.x,
+    dy = end.y - start.y;
+  const length = Math.hypot(dx, dy);
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const steps = Math.max(1, Math.round(length * 1.5));
   const points = Array.from({ length: steps + 1 }, (_, i) => {
     const f = i / steps;
-    return { x: f * width, y: 2.8 + (right.y - left.y) * f + Math.sin(f * Math.PI) * 0.66 };
+    return { x: f * length, y: Math.sin(f * Math.PI) * 0.66 };
   });
   const line = (offset: number, sag = 0) =>
     points
@@ -113,18 +102,22 @@ function Bridge({ t }: { t: Territory }) {
     <svg
       aria-hidden="true"
       className="territory-bridge"
-      style={{ left: left.x + '%', top: left.y - 2.8 + '%', width: width + '%', height: '11%' }}
-      viewBox={'0 0 ' + width + ' 11'}
+      {...mapLayer({
+        x: Math.min(start.x, end.x) - 5,
+        y: Math.min(start.y, end.y) - 5,
+        width: Math.abs(dx) + 10,
+        height: Math.abs(dy) + 10,
+      })}
       preserveAspectRatio="none"
     >
-      <g fill="none">
+      <g fill="none" transform={`translate(${start.x} ${start.y}) rotate(${angle})`}>
         <path d={line(0.28)} stroke="#705033" strokeWidth="3.35" />
         {points.map(({ x, y }, i) => (
           <Fragment key={i}>
             <path
               d={'M' + x + ' ' + (y - 1.35) + 'l.35 2.7'}
               stroke={i % 3 ? '#dca261' : '#be804a'}
-              strokeWidth={width / steps - 0.08}
+              strokeWidth={length / steps - 0.08}
             />
             {(i % 5 === 0 || i === steps) && (
               <path
@@ -256,16 +249,34 @@ type SiteProps = {
   deadline?: number;
   now: number;
   slot?: number;
+  legacyPosition?: boolean;
   origin?: boolean;
   onReady?: () => void;
 };
-export function Landmark({ id, title, x, y, onOpen, deadline, now, slot, origin, onReady }: SiteProps) {
+export function Landmark({
+  id,
+  title,
+  x,
+  y,
+  onOpen,
+  deadline,
+  now,
+  slot,
+  legacyPosition,
+  origin,
+  onReady,
+}: SiteProps) {
   const facility = id === 'hatchery' ? 'hatchery' : id === 'breeding-den' ? 'den' : undefined;
   const ready = deadline !== undefined && now >= deadline;
   const note = ready ? (id === 'hatchery' ? 'Вылупить' : 'Перенести') : duration((deadline ?? now) - now);
   return (
     <div
-      className={'map-object landmark ' + id + (origin ? ' move-origin' : '')}
+      className={
+        'map-object landmark ' +
+        id +
+        (facility && !legacyPosition ? ' grid-building' : '') +
+        (origin ? ' move-origin' : '')
+      }
       data-building={slot}
       style={position({ x, y })}
     >

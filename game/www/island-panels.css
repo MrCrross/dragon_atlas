@@ -87,7 +87,7 @@
   color: #fff2d1; background: var(--ip-deep); border-color: #19483e;
 }
 .ip-catalog-empty { margin: 0; padding: 20px 16px; color: var(--ip-muted); }
-.ip-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 16px; }
+.ip-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 142px), 1fr)); gap: 10px; padding: 16px; }
 .ip-plan {
   display: flex;
   flex-direction: column;
@@ -144,6 +144,7 @@
   border-radius: 7px; background: #fff7e0; color: #315347; font-size: 12px; font-weight: 700;
 }
 .ip-relocate:hover { background: #f2e4be; }
+.ip-demolish { color: #813f34; }
 .ip-level {
   padding: 2px 8px; background: #ede1be; border: 1px solid #cdb685;
   border-radius: 9px; color: #695626; font-size: 11px; font-weight: 700;
@@ -221,7 +222,7 @@
 .ip-growing .ip-btn { width: 100%; }
 
 @media (max-width: 480px) {
-  .ip-plans { gap: 8px; padding: 10px; }
+  .ip-plans { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
   .ip-catalog-head { padding: 17px 47px 13px 16px; }
   .ip-building-head { padding: 15px 16px; min-height: 106px; }
   .ip-plan-copy, .ip-plan-foot { padding-inline: 8px; }
@@ -237,6 +238,15 @@
   .ip-plan-art { height: 64px; }
   .ip-building-head { min-height: 82px; padding-block: 9px; }
   .ip-hero-art { min-height: 62px; }
+}
+@media (orientation: landscape) and (max-height: 530px) and (min-width: 480px) {
+  .dialog.ip-catalog { width: min(820px, 100%); }
+  .ip-catalog-head { padding-block: 9px; }
+  .ip-catalog-head h2 { margin-block: 3px 5px; font-size: 1.6rem; }
+  .ip-plans { gap: 8px; padding: 8px; }
+  .ip-plan-art { height: 58px; }
+  .ip-plan-copy { padding: 5px 8px; }
+  .ip-plan-foot { padding-block: 5px; }
 }
 
 #balance-food { display: inline-flex; padding: 0; border: 0; background: transparent; color: inherit; }
@@ -319,8 +329,6 @@
 }
 .farm-map-growth span { display: block; height: 100%; background: #e4b451; }
 .ip-locked { color: #726346; }
-.ip-islands { display: grid; gap: 8px; padding: 12px 16px; }
-.ip-islands .ip-land { width: 100%; margin: 0; }
 .ip-islands img { filter: var(--island-tone,saturate(1)); }
 .ip-upgrade small { line-height: 1.5; }
 @media (max-width: 480px) {

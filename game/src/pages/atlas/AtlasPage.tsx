@@ -1,8 +1,10 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DragonPortrait } from '../../entities/dragon';
-import { game, type Dragon } from '../../entities/game';
+import { facilities, game, tutorial, type Dragon } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
+import { BackButton } from '../../shared/ui/BackButton';
 import { Icon } from '../../shared/ui/Icon';
+import { Modal } from '../../shared/ui/Modal';
 import {
   atlasMatcher,
   elements,
@@ -66,7 +68,14 @@ const DragonCard = memo(function DragonCard({
   );
 });
 
-export function AtlasPage({ state, openDragon, go, target }: PageProps) {
+export function AtlasPage({
+  state,
+  openDragon,
+  go,
+  target,
+  setBack,
+  onExit,
+}: PageProps & { onExit?: () => void }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [onlyUnhoused, setOnlyUnhoused] = useState(false);
@@ -75,20 +84,25 @@ export function AtlasPage({ state, openDragon, go, target }: PageProps) {
   const [eggLevel, setEggLevel] = useState<number | null>(null);
   const [lastTarget, setLastTarget] = useState<string>();
   const [page, setPage] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const ordering = facilities.allowedTarget(target)?.type === 'hatchery';
+  const playerLevel = game.playerLevel(state);
   if (target !== lastTarget) {
     setLastTarget(target);
-    if (target === 'collection' || target?.startsWith('eggs:')) {
+    setFiltersOpen(false);
+    if (ordering || target === 'collection' || target?.startsWith('eggs:')) {
       setQuery('');
       setElement('');
       setRarity('');
       setFilter(target === 'collection' ? 'owned' : 'all');
       setOnlyUnhoused(false);
-      setEggLevel(target === 'collection' ? null : Number(target.slice('eggs:'.length)));
+      setEggLevel(target?.startsWith('eggs:') ? Number(target.slice('eggs:'.length)) : null);
       setPage(0);
     }
   }
   const previous = useRef<HTMLButtonElement>(null);
   const next = useRef<HTMLButtonElement>(null);
+  const catalog = useRef<HTMLDivElement>(null);
   const refocus = useRef<'next' | 'previous' | null>(null);
   const collection = useMemo(() => sortedCollection(state.dragons), [state.dragons]);
   const housed = useMemo(
@@ -105,22 +119,64 @@ export function AtlasPage({ state, openDragon, go, target }: PageProps) {
   }, [collection]);
   const results = useMemo(() => {
     const matches = atlasMatcher(query, element, rarity);
+    const canOrder = (id: string) =>
+      !ordering ||
+      ((game.catalogEggCost(id) > 0 || tutorial.starterEggCost(id) > 0) && game.eggUnlock(id) <= playerLevel);
     if (filter === 'owned')
       return collection
-        .filter((dragon) => (!onlyUnhoused || !housed.has(dragon.id)) && matches(dragon.species, dragon))
+        .filter(
+          (dragon) =>
+            canOrder(dragon.species) &&
+            (!onlyUnhoused || !housed.has(dragon.id)) &&
+            matches(dragon.species, dragon),
+        )
         .map((dragon) => ({ id: dragon.id, species: dragon.species, dragon }));
     return speciesIds
       .filter(
         (id) =>
           (filter !== 'missing' || !discovered.has(id)) &&
+          canOrder(id) &&
           (eggLevel === null || (game.catalogEggCost(id) > 0 && game.eggUnlock(id) === eggLevel)) &&
           matches(id),
       )
       .map((id) => ({ id, species: id, dragon: discovered.get(id) }));
-  }, [query, element, rarity, filter, collection, discovered, eggLevel, onlyUnhoused, housed]);
+  }, [
+    query,
+    element,
+    rarity,
+    filter,
+    collection,
+    discovered,
+    eggLevel,
+    onlyUnhoused,
+    housed,
+    ordering,
+    playerLevel,
+  ]);
   const pages = Math.ceil(results.length / pageSize);
   const current = Math.max(0, Math.min(page, pages - 1));
   const start = current * pageSize;
+  const filterCount = [
+    query.trim(),
+    filter !== 'all',
+    element,
+    rarity,
+    filter === 'owned' && onlyUnhoused,
+    eggLevel !== null,
+  ].filter(Boolean).length;
+
+  useLayoutEffect(() => {
+    if (!filtersOpen) return;
+    setBack(() => {
+      setFiltersOpen(false);
+      return true;
+    });
+    return () => setBack(null);
+  }, [filtersOpen, setBack]);
+
+  useLayoutEffect(() => {
+    if (catalog.current) catalog.current.scrollTop = 0;
+  }, [query, filter, onlyUnhoused, element, rarity, eggLevel, current]);
 
   useLayoutEffect(() => {
     if (refocus.current) {
@@ -134,116 +190,136 @@ export function AtlasPage({ state, openDragon, go, target }: PageProps) {
     setPage(target);
   }
   return (
-    <section>
-      <header className="page-heading">
-        <div className="eyebrow">
-          <Icon name="book" size={16} /> Полевой справочник
+    <section className="atlas-page">
+      <header className="atlas-header">
+        <BackButton onClick={onExit ?? (() => go('home'))} />
+        <div className="page-heading">
+          <h1>{ordering ? 'Яйца из Атласа' : 'Атлас драконов'}</h1>
+          <p className="muted">
+            Открыто видов{' '}
+            <b>
+              {discovered.size} из {speciesIds.length}
+            </b>
+            {' · В коллекции '}
+            <b>{collection.length}</b>
+          </p>
         </div>
-        <h1>Атлас драконов</h1>
-        <p className="muted">
-          Открыто видов{' '}
-          <b>
-            {discovered.size} из {speciesIds.length}
-          </b>
-          {' · В коллекции '}
-          <b>{collection.length}</b>
-        </p>
-      </header>
-      {state.tutorial === 'build-farm' && (
-        <div className="panel tutorial-next">
-          <p>В Атласе можно посмотреть виды драконов и подобрать корм. Теперь постройте на острове ферму.</p>
-          <button className="btn secondary" onClick={() => go('home')}>
-            К строительству фермы
-          </button>
-        </div>
-      )}
-      <div className="atlas-tools">
-        <input
-          type="search"
-          data-atlas-search=""
-          aria-label="Поиск по атласу"
-          placeholder="Название, стихия или редкость"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setPage(0);
-          }}
-        />
-        <div className="filters" role="group" aria-label="Раздел атласа">
-          {(Object.keys(filterOptions) as Filter[]).map((key) => (
-            <button
-              key={key}
-              data-filter={key}
-              aria-pressed={filter === key}
-              onClick={() => {
-                setFilter(key);
-                setEggLevel(null);
-                setPage(0);
-              }}
-            >
-              {filterOptions[key]}
+        <button
+          type="button"
+          className="btn secondary atlas-filter-toggle"
+          aria-haspopup="dialog"
+          onClick={() => setFiltersOpen(true)}
+        >
+          Фильтры{filterCount ? ' · ' + filterCount : ''}
+        </button>
+        {state.tutorial === 'build-farm' && (
+          <div className="panel tutorial-next">
+            <button className="btn secondary" onClick={() => go('home')}>
+              К строительству фермы
             </button>
-          ))}
-        </div>
-        <div className="atlas-facets">
-          <label>
-            Стихия
-            <select
-              value={element}
+          </div>
+        )}
+      </header>
+      {filtersOpen && (
+        <Modal
+          label="Фильтры Атласа"
+          className="atlas-filter-dialog"
+          onClose={() => setFiltersOpen(false)}
+          footer={
+            <button type="button" className="btn" onClick={() => setFiltersOpen(false)}>
+              Готово
+            </button>
+          }
+        >
+          <div className="atlas-tools">
+            <input
+              type="search"
+              data-atlas-search=""
+              aria-label="Поиск по атласу"
+              placeholder="Название или стихия"
+              value={query}
               onChange={(event) => {
-                setElement(event.target.value);
+                setQuery(event.target.value);
                 setPage(0);
               }}
-            >
-              <option value="">Все стихии</option>
-              {elements.map((value) => (
-                <option key={value}>{value}</option>
+            />
+            <div className="filters" role="group" aria-label="Раздел атласа">
+              {(Object.keys(filterOptions) as Filter[]).map((key) => (
+                <button
+                  key={key}
+                  data-filter={key}
+                  aria-pressed={filter === key}
+                  onClick={() => {
+                    setFilter(key);
+                    setEggLevel(null);
+                    setPage(0);
+                  }}
+                >
+                  {filterOptions[key]}
+                </button>
               ))}
-            </select>
-          </label>
-          <label>
-            Редкость
-            <select
-              value={rarity}
-              onChange={(event) => {
-                setRarity(event.target.value);
-                setPage(0);
-              }}
-            >
-              <option value="">Любая редкость</option>
-              {rarities.map((value) => (
-                <option key={value}>{value}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {filter === 'owned' && (
-          <button
-            className={'btn atlas-unhoused' + (onlyUnhoused ? '' : ' secondary')}
-            type="button"
-            aria-pressed={onlyUnhoused}
-            onClick={() => {
-              setOnlyUnhoused(!onlyUnhoused);
-              setPage(0);
-            }}
-          >
-            Без жилища
-          </button>
-        )}
-        {eggLevel !== null && (
-          <button
-            className="btn secondary"
-            type="button"
-            onClick={() => {
-              setEggLevel(null);
-              setPage(0);
-            }}
-          >
-            Яйца уровня {eggLevel} · Снять фильтр
-          </button>
-        )}
-      </div>
-      <div data-atlas-results="">
+            </div>
+            <div className="atlas-facets">
+              <label>
+                Стихия
+                <select
+                  value={element}
+                  onChange={(event) => {
+                    setElement(event.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <option value="">Все</option>
+                  {elements.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Редкость
+                <select
+                  value={rarity}
+                  onChange={(event) => {
+                    setRarity(event.target.value);
+                    setPage(0);
+                  }}
+                >
+                  <option value="">Любая</option>
+                  {rarities.map((value) => (
+                    <option key={value}>{value}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {filter === 'owned' && (
+              <button
+                className={'btn atlas-unhoused' + (onlyUnhoused ? '' : ' secondary')}
+                type="button"
+                aria-pressed={onlyUnhoused}
+                onClick={() => {
+                  setOnlyUnhoused(!onlyUnhoused);
+                  setPage(0);
+                }}
+              >
+                Без жилища
+              </button>
+            )}
+            {eggLevel !== null && (
+              <button
+                className="btn secondary"
+                type="button"
+                onClick={() => {
+                  setEggLevel(null);
+                  setPage(0);
+                }}
+              >
+                Яйца уровня {eggLevel} · Снять фильтр
+              </button>
+            )}
+          </div>
+        </Modal>
+      )}
+      <div className="atlas-results" data-atlas-results="">
         {results.length ? (
           <>
             <div className="atlas-pagebar">
@@ -278,27 +354,31 @@ export function AtlasPage({ state, openDragon, go, target }: PageProps) {
                 </div>
               )}
             </div>
-            <div className="atlas-grid">
-              {results.slice(start, start + pageSize).map(({ id, species, dragon }) => (
-                <DragonCard
-                  key={id}
-                  id={species}
-                  dragon={dragon}
-                  hasHome={filter === 'owned' ? housed.has(id) : undefined}
-                  open={openDragon}
-                />
-              ))}
+            <div className="atlas-catalog" ref={catalog}>
+              <div className="atlas-grid">
+                {results.slice(start, start + pageSize).map(({ id, species, dragon }) => (
+                  <DragonCard
+                    key={id}
+                    id={species}
+                    dragon={dragon}
+                    hasHome={filter === 'owned' ? housed.has(id) : undefined}
+                    open={openDragon}
+                  />
+                ))}
+              </div>
             </div>
           </>
         ) : (
           <p className="panel empty-state" role="status">
             {query.trim() || element || rarity || eggLevel !== null
               ? 'Драконы с такими фильтрами не найдены.'
-              : filter === 'owned'
-                ? collection.length
-                  ? 'У всех драконов уже есть жилище.'
-                  : 'В коллекции пока нет драконов.'
-                : 'Все виды уже открыты.'}
+              : ordering
+                ? 'Подходящих яиц пока нет.'
+                : filter === 'owned'
+                  ? collection.length
+                    ? 'У всех драконов уже есть жилище.'
+                    : 'В коллекции пока нет драконов.'
+                  : 'Все виды уже открыты.'}
           </p>
         )}
       </div>

@@ -70,8 +70,6 @@ it('ускоряет действующее разведение из питом
   storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
   const store = launch();
   fireEvent.click(screen.getByRole('button', { name: 'Питомник' }));
-  const den = screen.queryByRole('button', { name: 'Логово разведения' });
-  if (den) fireEvent.click(den);
   fireEvent.click(screen.getByRole('button', { name: 'Ускорить' }));
   const dialog = within(screen.getByRole('dialog'));
   expect(dialog.getByRole('button', { name: 'Вернуться' })).toBeTruthy();
@@ -105,9 +103,6 @@ it('показывает пустые запасы по уровням пост�
   act(() => {
     store.getState().act((draft) => game.upgradeBuilding(draft, 4));
   });
-  fireEvent.click(within(screen.getByRole('dialog', { name: 'Достигнут уровень 4' })).getByRole('button', {
-    name: 'Продолжить',
-  }));
   expect(wallet.getByText('Жемчужный лотос')).toBeTruthy();
   expect(wallet.getByText('Приливный сад, ур. 3')).toBeTruthy();
 
@@ -137,10 +132,9 @@ it('показывает весь сохранённый корм, включа�
   const wallet = within(screen.getByRole('dialog', { name: 'Запасы корма' }));
   expect(wallet.getByText('Всего на складе · 127')).toBeTruthy();
   expect(
-    wallet.getAllByRole('listitem').map((row) => [
-      row.querySelector('strong')?.textContent,
-      row.querySelector('b')?.textContent,
-    ]),
+    wallet
+      .getAllByRole('listitem')
+      .map((row) => [row.querySelector('strong')?.textContent, row.querySelector('b')?.textContent]),
   ).toEqual([
     ['Мягкая смесь', '39'],
     ['Искрозёрна', '22'],

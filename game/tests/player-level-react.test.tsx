@@ -31,7 +31,7 @@ function launch(xp: number) {
 }
 
 it('показывает награды каждого уровня по очереди и открывает нужную ферму в строительстве', () => {
-  const { store, storage } = launch(74);
+  const { store, storage } = launch(game.xpForLevel(3) - 1);
   fireEvent.click(screen.getByRole('button', { name: /Открыть запасы корма/ }));
   expect(screen.getByRole('dialog')).toBeTruthy();
   act(() =>
@@ -39,7 +39,7 @@ it('показывает награды каждого уровня по оче�
       expect(game.build(state, 4, 'farm-water').ok).toBe(true);
       const island = game.TERRITORIES[0];
       expect(game.expandIsland(state, island.id).ok).toBe(true);
-      for (const plot of island.plots.slice(0, 3)) expect(game.clearPlot(state, plot.id).ok).toBe(true);
+      for (const plot of island.plots) expect(game.clearPlot(state, plot.id).ok).toBe(true);
     }),
   );
   const first = within(screen.getByRole('dialog', { name: 'Достигнут уровень 3' }));
@@ -62,7 +62,7 @@ it('показывает награды каждого уровня по оче�
 });
 
 it('открывает Арену из окна уровня, если корабль уже в порту', () => {
-  const { store } = launch(274);
+  const { store } = launch(game.xpForLevel(8) - 1);
   act(() =>
     store.getState().act((state) => {
       expect(game.build(state, 4, 'farm-water').ok).toBe(true);
@@ -74,18 +74,35 @@ it('открывает Арену из окна уровня, если кора�
   expect(screen.getByRole('button', { name: 'Арена' }).getAttribute('aria-pressed')).toBe('true');
 });
 
+it('показывает награду экспедиции перед окном нового уровня', () => {
+  vi.spyOn(Math, 'random').mockReturnValue(0.5);
+  launch(game.xpForLevel(3) - 1);
+  fireEvent.click(screen.getByRole('button', { name: 'Экспедиции' }));
+  fireEvent.click(screen.getByRole('button', { name: /01.*Доступно/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'В путь' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Начать автобой' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'К результату' }));
+  const result = within(screen.getByRole('dialog', { name: 'ПОБЕДА!' }));
+  expect(result.getByText('26 золота')).toBeTruthy();
+  fireEvent.click(result.getByRole('button', { name: 'Следующий этап' }));
+  expect(screen.getByRole('dialog', { name: 'Достигнут уровень 3' })).toBeTruthy();
+});
+
 it('открывает в Атласе только яйца, ставшие доступны на новом уровне', () => {
-  const { store } = launch(74);
+  const { store } = launch(game.xpForLevel(3) - 1);
   act(() =>
     store.getState().act((state) => {
       expect(game.build(state, 4, 'farm-water').ok).toBe(true);
     }),
   );
   fireEvent.click(screen.getByRole('button', { name: /Новые яйца в Атласе/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Фильтры/ }));
   const filter = screen.getByRole('button', { name: /Яйца уровня 3/ });
   const cards = [...document.querySelectorAll<HTMLButtonElement>('.atlas-grid [data-dragon]')];
   expect(cards.length).toBeGreaterThan(0);
   expect(cards.every((card) => game.eggUnlock(card.dataset.dragon!) === 3)).toBe(true);
   fireEvent.click(filter);
+  fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
   expect(screen.getByRole('button', { name: /Искрик/ })).toBeTruthy();
 });

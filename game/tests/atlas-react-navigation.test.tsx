@@ -3,7 +3,12 @@ import { expect, it, vi } from 'vitest';
 import { App } from '../src/app/App';
 import { game } from '../src/entities/game';
 import { createGameStore } from '../src/features/game-session/store';
-import { establishedIsland, establishedSave } from './established-island';
+import { establishedIsland, establishedSave, hatchery } from './established-island';
+
+function openAtlas() {
+  const nav = within(screen.getByRole('navigation', { name: 'Разделы игры' }));
+  fireEvent.click(nav.getByRole('button', { name: 'Атлас' }));
+}
 
 it('сохраняет выдачу атласа при переходах и возвращает фокус в прежнюю карточку после Android Back', () => {
   const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -17,7 +22,6 @@ it('сохраняет выдачу атласа при переходах и в
         <div id="overlay-host" />
       </>,
     );
-    const nav = within(screen.getByRole('navigation', { name: 'Разделы игры' }));
     const summary = screen.getByLabelText(/Уровень игрока/);
     const progress = summary.closest('details')!;
     fireEvent.click(summary);
@@ -25,11 +29,15 @@ it('сохраняет выдачу атласа при переходах и в
     fireEvent.click(progress.querySelector('.player-progress-info')!);
     expect(progress.open).toBe(false);
     fireEvent.click(summary);
-    fireEvent.click(nav.getByRole('button', { name: 'Атлас' }));
-    expect(screen.getByLabelText(/Уровень игрока/).closest('details')?.open).toBe(false);
+    openAtlas();
+    expect(screen.queryByRole('button', { name: 'Меню игры' })).toBeNull();
+    expect(screen.queryByLabelText(/Уровень игрока/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Фильтры/ }));
     const search = screen.getByRole('searchbox') as HTMLInputElement;
     fireEvent.change(search, { target: { value: 'Искрик' } });
     fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
+    act(() => expect(window.atlasBack?.()).toBe(true));
+    expect(screen.queryByRole('dialog')).toBeNull();
     const card = screen.getByRole('button', { name: /Искрик/ });
     card.focus();
     fireEvent.click(card);
@@ -48,10 +56,11 @@ it('сохраняет выдачу атласа при переходах и в
     fireEvent.click(detail.getByRole('button', { name: /В логово разведения/ }));
     expect(screen.getByRole('heading', { name: 'Логово разведения' })).toBeTruthy();
     expect(screen.queryByRole('searchbox')).toBeNull();
-    fireEvent.click(nav.getByRole('button', { name: 'Атлас' }));
-    expect(screen.getByRole('searchbox')).toBe(search);
-    expect(search.value).toBe('Искрик');
+    fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Фильтры/ }));
+    expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('Искрик');
     expect(screen.getByRole('button', { name: 'Мои драконы' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     expect(screen.getByRole('button', { name: /Искрик/ })).toBe(card);
   } finally {
     scroll.mockRestore();
@@ -75,15 +84,13 @@ it('заселяет выбранную особь из списка без жи
     const store = createGameStore(storage);
     render(<App store={store} />);
 
-    const atlas = () => {
-      const nav = within(screen.getByRole('navigation', { name: 'Разделы игры' }));
-      fireEvent.click(nav.getByRole('button', { name: 'Атлас' }));
-    };
-    atlas();
+    openAtlas();
+    fireEvent.click(screen.getByRole('button', { name: /^Фильтры/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
     const filter = screen.getByRole('button', { name: 'Без жилища' });
     fireEvent.click(filter);
     expect(filter.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     expect(screen.queryByRole('button', { name: /Приливник/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Искрик №2.*Без жилища/ }));
     const residence = within(screen.getByRole('region', { name: 'Жилище дракона' }));
@@ -101,9 +108,11 @@ it('заселяет выбранную особь из списка без жи
     expect(home.getByText('Искрик №2')).toBeTruthy();
     fireEvent.click(home.getByRole('button', { name: 'Закрыть' }));
 
-    atlas();
+    openAtlas();
     expect(screen.getByText('У всех драконов уже есть жилище.')).toBeTruthy();
-    fireEvent.click(filter);
+    fireEvent.click(screen.getByRole('button', { name: /^Фильтры/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Без жилища' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     fireEvent.click(screen.getByRole('button', { name: /Искрик №2/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Построить «Огненное жилище»' }));
     const catalog = within(screen.getByRole('dialog', { name: 'Строительство' }));
@@ -111,7 +120,9 @@ it('заселяет выбранную особь из списка без жи
     fireEvent.click(screen.getByRole('button', { name: 'Построить за 45 золота' }));
     const offer = within(screen.getByRole('dialog', { name: 'Поселить дракона?' }));
     expect(offer.getByText('Искрик №2')).toBeTruthy();
-    const newHome = store.getState().world.buildings.find((site) => !world.buildings.some((old) => old.slot === site.slot));
+    const newHome = store
+      .getState()
+      .world.buildings.find((site) => !world.buildings.some((old) => old.slot === site.slot));
     if (newHome?.kind !== 'habitat') throw new Error('Expected new habitat');
     expect(newHome.residents).toEqual([]);
     fireEvent.click(offer.getByRole('button', { name: 'Поселить' }));
@@ -119,6 +130,30 @@ it('заселяет выбранную особь из списка без жи
     expect(game.buildingInfo(saved, newHome.slot)?.residents).toEqual(['ember~2']);
     expect(game.buildingInfo(saved, 8)?.residents).toEqual([]);
     expect(game.buildingInfo(saved, 0)?.residents).toEqual(['ember']);
+  } finally {
+    scroll.mockRestore();
+  }
+});
+
+it('доставляет яйцо из Атласа в выбранное свободное гнездо', () => {
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    const world = establishedIsland();
+    world.gold = 1000;
+    expect(game.upgradeBuilding(world, hatchery(world).slot).ok).toBe(true);
+    const store = createGameStore({ getItem: () => JSON.stringify(world), setItem() {} });
+    render(<App store={store} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Питомник' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Гнездо 2 · Свободное гнездо' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать яйцо в Атласе' }));
+    expect(screen.getByRole('heading', { name: 'Яйца из Атласа' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
+    expect(screen.getByRole('dialog', { name: 'Гнездо 2' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Выбрать яйцо в Атласе' }));
+    fireEvent.click(screen.getByRole('button', { name: /Искрик/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Доставить яйцо/ }));
+    expect(hatchery(store.getState().world).eggs.map((egg) => egg?.species ?? null)).toEqual([null, 'ember']);
+    expect(screen.getByRole('dialog', { name: 'Гнездо 2' })).toBeTruthy();
   } finally {
     scroll.mockRestore();
   }

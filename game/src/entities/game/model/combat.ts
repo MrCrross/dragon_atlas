@@ -7,6 +7,7 @@ import {
   SPECIES,
   activeAffinities,
   activeElements,
+  dragonElementLabel,
   dragonLabel,
   elementHomes,
   hasAwakening,
@@ -137,7 +138,8 @@ const landmarks = [
   ),
 ];
 
-type Opponent = Pick<Dragon, 'species' | 'level' | 'stars'>;
+export type TrainingOpponent = Pick<Dragon, 'species' | 'level'>;
+type Opponent = TrainingOpponent & Pick<Dragon, 'stars'>;
 const catalogOpponents = Object.values(SPECIES).filter(
   (species) => species.catalog && species.rarity !== 'Босс',
 );
@@ -292,6 +294,7 @@ function fighter(dragon: Omit<Dragon, 'id'> & { id?: string }, side: 'ally' | 'n
     id: side + '-' + index,
     species: dragon.species,
     name: dragon.id ? dragonLabel({ ...dragon, id: dragon.id }) : SPECIES[dragon.species].name,
+    elements: dragonElementLabel(dragon),
     level: dragon.level,
     stars: dragon.stars,
     affinities: activeAffinities(dragon),
@@ -340,11 +343,42 @@ function takeTurn(
   });
 }
 
-function simulateBattle(state: GameState, opponents: Opponent[], random: () => number) {
+function opponentFighter(dragon: Opponent, slot: number) {
+  return fighter({ ...dragon, awakenedAt: strengthMilestone(dragon.level) }, 'npc', slot);
+}
+
+export function battleLineup(state: GameState, opponents: readonly Opponent[]) {
   const allies = state.team.map((id, i) => fighter(owned(state, id)!, 'ally', i));
-  const enemies = opponents.map((dragon, i) =>
-    fighter({ ...dragon, awakenedAt: strengthMilestone(dragon.level) }, 'npc', i),
-  );
+  const enemies = opponents.map(opponentFighter);
+  return { allies, enemies };
+}
+
+export function expeditionLineup(state: GameState, stageIndex: number) {
+  return battleLineup(state, STAGES[stageIndex].enemies);
+}
+
+export function recommendExpeditionTeam(state: Pick<GameState, 'dragons'>, stageIndex: number) {
+  return recommendBattleTeam(state, STAGES[stageIndex].enemies.map(opponentFighter));
+}
+
+export function recommendBattleTeam(
+  state: Pick<GameState, 'dragons'>,
+  enemies: readonly Pick<ReturnType<typeof fighter>, 'affinities'>[],
+) {
+  return state.dragons
+    .map((dragon) => {
+      const { attack, hp, speed } = stats(dragon.species, dragon.level, dragon.strengthenedAt, dragon.stars)!;
+      const affinities = activeAffinities(dragon);
+      const damage = enemies.reduce((sum, target) => sum + attack * matchup(affinities, target.affinities), 0);
+      return { id: dragon.id, damage, hp, speed };
+    })
+    .sort((a, b) => b.damage - a.damage || b.hp - a.hp || b.speed - a.speed)
+    .slice(0, 3)
+    .map(({ id }) => id);
+}
+
+function simulateBattle(state: GameState, opponents: readonly Opponent[], random: () => number) {
+  const { allies, enemies } = battleLineup(state, opponents);
   const left = allies.map((f) => ({ ...f }));
   const right = enemies.map((f) => ({ ...f }));
   const all = [...left, ...right];
@@ -364,11 +398,16 @@ function simulateBattle(state: GameState, opponents: Opponent[], random: () => n
 }
 
 export function spar(state: GameState, speciesId: string, level: number, random = Math.random) {
+  return trainingBattle(state, [{ species: speciesId, level }], random);
+}
+
+export function trainingBattle(state: GameState, opponents: readonly TrainingOpponent[], random = Math.random) {
   if (!tutorial.shipDocked(state)) return reject('Дождитесь экспедиционного корабля.');
-  if (!known(speciesId)) return reject('Выберите соперника из атласа.');
-  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL)
+  if (!opponents.length || opponents.length > 3) return reject('Выберите от одного до трёх соперников.');
+  if (opponents.some(({ species }) => !known(species))) return reject('Выберите соперника из атласа.');
+  if (opponents.some(({ level }) => !Number.isInteger(level) || level < 1 || level > MAX_LEVEL))
     return reject('Выберите доступный уровень соперника.');
-  return simulateBattle(state, [{ species: speciesId, level }], random);
+  return simulateBattle(state, opponents, random);
 }
 
 export function expeditionReward(stageIndex: number, firstClear: boolean) {

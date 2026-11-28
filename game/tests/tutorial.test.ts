@@ -145,8 +145,10 @@ it('выдаёт постройки за первую победу и сохра
     expect(victory.reward.building).toBe(stage === 7 ? 'hatchery' : stage === 23 ? 'den' : undefined);
   }
   const gold = world.gold;
-  const secondHatchery = game.buildAt(world, 'hatchery', 28, 63, now);
-  const secondDen = game.buildAt(world, 'den', 47, 31, now);
+  const nestSite = game.constructionCells(world, 'hatchery')[0];
+  const secondHatchery = game.buildAt(world, 'hatchery', nestSite.x, nestSite.y, now);
+  const denSite = game.constructionCells(world, 'den')[0];
+  const secondDen = game.buildAt(world, 'den', denSite.x, denSite.y, now);
   if (!secondHatchery.ok || !secondDen.ok) throw new Error('Не удалось разместить награды');
   expect(world.gold).toBe(gold);
   expect(game.buildAt(world, 'hatchery', 18, 47, now).ok).toBe(false);

@@ -95,7 +95,16 @@ export function LevelUp({
   const reward = game.levelReward(level);
   const unlocks = unlocksAt(level, state);
   return (
-    <Modal label={'Достигнут уровень ' + level} className="level-up" onClose={close}>
+    <Modal
+      label={'Достигнут уровень ' + level}
+      className="level-up"
+      onClose={close}
+      footer={
+        <button type="button" className="btn full" onClick={close}>
+          Продолжить
+        </button>
+      }
+    >
       <div className="level-up-body">
         <section aria-label="Полученные награды">
           <h3>Получено</h3>
@@ -160,9 +169,6 @@ export function LevelUp({
             </ul>
           </section>
         )}
-        <button type="button" className="btn full" onClick={close}>
-          Продолжить
-        </button>
       </div>
     </Modal>
   );

@@ -10,6 +10,7 @@ import { ageText, duration, emblems, number, picture, sprite, type BuildingInfo 
 export type Panel =
   | { kind: 'catalog'; plan?: string; dragonId?: string }
   | { kind: 'building'; slot: number; plot?: number }
+  | { kind: 'demolish'; slot: number }
   | { kind: 'settle'; slot: number; dragonId: string }
   | { kind: 'territory'; id: string }
   | { kind: 'plot'; id: string; plot: string };
@@ -121,20 +122,23 @@ function Catalog({
       }
     >
       {!guided && category === 'islands' ? (
-        <div className="ip-islands">
+        <div className="ip-plans ip-islands">
           <button
-            className="ip-land"
+            className="ip-plan"
             onClick={() => {
               close();
               center(50, 51);
             }}
           >
-            <img src={picture('island')} alt="" />
-            <span>
-              <strong>Остров Рассвета</strong>
-              <small>Перейти на остров</small>
+            <span className="ip-plan-art">
+              <img className="ip-sprite" src={picture('island')} alt="" />
             </span>
-            <Icon name="pin" size={17} />
+            <span className="ip-plan-copy">
+              <strong>Остров Рассвета</strong>
+            </span>
+            <span className="ip-plan-foot">
+              Перейти на остров <Icon name="pin" size={17} />
+            </span>
           </button>
           {game.TERRITORIES.map((t, i) => {
             const owned = i < state.territories;
@@ -142,17 +146,21 @@ function Catalog({
             return (
               <button
                 key={t.id}
-                className="ip-land"
+                className="ip-plan"
                 data-ip-action="territory"
                 data-ip-key={t.id}
                 onClick={() => show({ kind: 'territory', id: t.id })}
               >
-                <img className={'island-color-' + t.id} src={picture(t.art)} alt="" />
-                <span>
-                  <strong>{t.name}</strong>
-                  <small>{owned ? 'Перейти на остров' : 'Купить остров'}</small>
+                <span className="ip-plan-art">
+                  <img className={'ip-sprite island-color-' + t.id} src={picture(t.art)} alt="" />
                 </span>
-                {owned ? <Icon name="pin" size={17} /> : <Quantity value={t.cost} />}
+                <span className="ip-plan-copy">
+                  <strong>{t.name}</strong>
+                </span>
+                <span className="ip-plan-foot">
+                  {owned ? 'Перейти на остров' : 'Купить остров'}
+                  {owned ? <Icon name="pin" size={17} /> : <Quantity value={t.cost} />}
+                </span>
               </button>
             );
           })}
@@ -201,6 +209,11 @@ function Catalog({
     </Modal>
   );
 }
+const islandDirections = [
+  ['северо-западу', 'северу', 'северо-востоку'],
+  ['западу', '', 'востоку'],
+  ['юго-западу', 'югу', 'юго-востоку'],
+];
 function TerritoryPanel({ id, page: { state, act, notice }, center, close }: PanelProps & { id: string }) {
   const i = game.TERRITORIES.findIndex((t) => t.id === id),
     t = game.TERRITORIES[i];
@@ -209,6 +222,7 @@ function TerritoryPanel({ id, page: { state, act, notice }, center, close }: Pan
   const required = game.ISLAND_LEVELS[i];
   const levelLocked = game.playerLevel(state) < required;
   const cleared = t.plots.filter((plot) => state.clearedPlots.includes(plot.id)).length;
+  const direction = islandDirections[Math.sign(t.y - 50) + 1][Math.sign(t.x - 50) + 1];
   function unlock() {
     if (!open) {
       const result = act((s) => game.expandIsland(s, id));
@@ -228,7 +242,7 @@ function TerritoryPanel({ id, page: { state, act, notice }, center, close }: Pan
       className="island-panel"
       header={
         <header className="ip-catalog-head">
-          <span className="ip-overline">{t.x > 50 ? 'К востоку' : 'К западу'} от острова Рассвета</span>
+          <span className="ip-overline">К {direction} от острова Рассвета</span>
           <h2>{t.name}</h2>
         </header>
       }
@@ -769,6 +783,15 @@ function BuildingPanel({
               <Icon name="move" size={15} />
               Переместить
             </button>
+            {!page.state.tutorial && (
+              <button
+                type="button"
+                className="ip-relocate ip-demolish"
+                onClick={() => show({ kind: 'demolish', slot })}
+              >
+                Снести
+              </button>
+            )}
           </div>
           <div className="ip-hero-art">
             <img className="ip-sprite" alt="" src={sprite(info)} />
@@ -826,6 +849,61 @@ function BuildingPanel({
     </Modal>
   );
 }
+
+function DemolitionPanel({
+  page: { state, act, notice },
+  now,
+  slot,
+  close,
+  show,
+}: PanelProps & { slot: number }) {
+  const building = state.buildings.find((site) => site.slot === slot);
+  const info = game.demolitionInfo(state, slot, now);
+  if (!building || !info) return null;
+  const name = game.BUILDINGS[building.type].name;
+  const cancel = () => show({ kind: 'building', slot });
+  function demolish() {
+    const result = act((draft) => game.demolishBuilding(draft, slot));
+    notice(result.message);
+    if (result.ok) close();
+  }
+  return (
+    <Modal label="Снести постройку?" onClose={cancel} className="menu-dialog">
+      <div className="menu-copy">
+        <p>«{name}» после сноса освободит место на острове.</p>
+        {info.refund > 0 ? (
+          <p>
+            Возврат 80% за строительство и улучшения <Quantity value={info.refund} />.
+          </p>
+        ) : (
+          <p>Возврат за эту постройку составляет 0 золота.</p>
+        )}
+        {info.storedGold > 0 && (
+          <p>
+            Накопленное золото тоже поступит в казну <Quantity value={info.storedGold} />.
+          </p>
+        )}
+        {building.kind === 'habitat' && building.residents.length > 0 && (
+          <p>Драконы останутся в Атласе в разделе «Мои драконы». Им можно будет назначить новое жилище.</p>
+        )}
+        {building.kind === 'farm' && building.workerId && <p>Дракон освободится от работы на ферме.</p>}
+        {building.kind === 'farm' && building.plots.some(({ crop, repeatId }) => crop || repeatId) && (
+          <p>Посевы, несобранный урожай и настройки автопосева будут удалены.</p>
+        )}
+        {info.problem && <p>{info.problem}</p>}
+        <div className="menu-actions">
+          <button type="button" className="btn secondary" onClick={cancel}>
+            Отмена
+          </button>
+          <button type="button" className="btn danger" onClick={demolish} disabled={Boolean(info.problem)}>
+            Снести постройку
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function SettlementOffer({
   page: { state, act, notice },
   close,
@@ -844,8 +922,8 @@ function SettlementOffer({
     <Modal label="Поселить дракона?" onClose={close} className="menu-dialog">
       <div className="menu-copy">
         <p>
-          <strong>{game.dragonLabel(dragon)}</strong> может поселиться в новом жилище
-          «{game.BUILDINGS[habitat.type].name}» № {slot + 1}.
+          <strong>{game.dragonLabel(dragon)}</strong> может поселиться в новом жилище «
+          {game.BUILDINGS[habitat.type].name}» № {slot + 1}.
         </p>
         <div className="menu-actions">
           <button type="button" className="btn secondary" onClick={close}>
@@ -868,6 +946,8 @@ export function Panels(props: PanelProps) {
       return (
         <BuildingPanel key={props.panel.slot} {...props} slot={props.panel.slot} plot={props.panel.plot} />
       );
+    case 'demolish':
+      return <DemolitionPanel {...props} slot={props.panel.slot} />;
     case 'settle':
       return <SettlementOffer {...props} slot={props.panel.slot} dragonId={props.panel.dragonId} />;
     case 'territory':

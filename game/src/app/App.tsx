@@ -1,7 +1,7 @@
 import { Activity, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from 'zustand';
-import { game, tutorial } from '../entities/game';
+import { facilities, game, tutorial } from '../entities/game';
 import type { GameStore } from '../features/game-session';
 import type { Page, PageProps } from '../features/game-session';
 import { IslandPage } from '../pages/island';
@@ -9,7 +9,7 @@ import { AtlasPage, DragonDetail } from '../pages/atlas';
 import { NurseryPage } from '../pages/nursery';
 import { ExpeditionsPage } from '../pages/expeditions';
 import { Modal } from '../shared/ui/Modal';
-import { Header } from '../widgets/navigation';
+import { Header, IslandNavigation } from '../widgets/navigation';
 import { Inventory, TimeShop, type ShardTarget } from '../widgets/wallet';
 import { Help } from '../widgets/help';
 import { LevelUp } from './LevelUp';
@@ -18,9 +18,12 @@ type Dialog =
   | { type: 'dragon'; id: string }
   | { type: 'shards'; target: ShardTarget }
   | { type: 'help' | 'inventory' | 'menu' | 'new-game' | 'skip-tutorial' };
-interface Route {
+interface Location {
   page: Page;
   target?: string;
+  previous?: Location;
+}
+interface Route extends Location {
   visit: number;
   seenAtlas: boolean;
 }
@@ -31,17 +34,34 @@ declare global {
 }
 
 // Keep navigation and notifications independent of the active screen's React tree.
-const Screens = memo(function Screens({ route, ui }: { route: Route; ui: PageProps }) {
+const Screens = memo(function Screens({
+  route,
+  ui,
+  onBattleActiveChange,
+  onExit,
+}: {
+  route: Route;
+  ui: PageProps;
+  onBattleActiveChange: (active: boolean) => void;
+  onExit: () => void;
+}) {
   return (
     <>
       {route.seenAtlas && (
         <Activity mode={route.page === 'atlas' ? 'visible' : 'hidden'}>
-          <AtlasPage {...ui} target={route.page === 'atlas' ? route.target : undefined} />
+          <AtlasPage {...ui} target={route.page === 'atlas' ? route.target : undefined} onExit={onExit} />
         </Activity>
       )}
       {route.page === 'home' && <IslandPage key={route.visit} {...ui} />}
-      {route.page === 'nursery' && <NurseryPage key={route.visit} {...ui} />}
-      {route.page === 'expeditions' && <ExpeditionsPage key={route.visit} {...ui} />}
+      {route.page === 'nursery' && <NurseryPage key={route.visit} {...ui} onExit={onExit} />}
+      {route.page === 'expeditions' && (
+        <ExpeditionsPage
+          key={route.visit}
+          {...ui}
+          onExit={onExit}
+          onBattleActiveChange={onBattleActiveChange}
+        />
+      )}
     </>
   );
 });
@@ -53,7 +73,9 @@ export function App({ store }: { store: GameStore }) {
   const [route, setRoute] = useState<Route>({ page: 'home', visit: 0, seenAtlas: false });
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [message, setMessage] = useState('');
-  const pendingLevel = state.seenPlayerLevel < game.playerLevel(state) ? state.seenPlayerLevel + 1 : null;
+  const [battleActive, setBattleActive] = useState(false);
+  const pendingLevel =
+    !battleActive && state.seenPlayerLevel < game.playerLevel(state) ? state.seenPlayerLevel + 1 : null;
   const toast = !saved ? 'Устройству не удалось сохранить прогресс.' : pendingLevel === null ? message : '';
   const timer = useRef<number | undefined>(undefined);
   const backHandler = useRef<(() => boolean) | null>(null);
@@ -105,16 +127,41 @@ export function App({ store }: { store: GameStore }) {
       }
       if (session.world.tutorial) session.act((draft) => tutorial.visit(draft, page, target));
       setDialog(null);
-      setRoute((old) => ({
-        page,
-        target,
-        visit: old.visit + 1,
-        seenAtlas: old.seenAtlas || page === 'atlas',
-      }));
+      setRoute((old) => {
+        let previous = old.previous;
+        const orderingEgg =
+          page === 'atlas' && old.page === 'nursery' && facilities.allowedTarget(target)?.type === 'hatchery';
+        if (orderingEgg) {
+          previous = { page: old.page, target, previous };
+        } else if (page !== old.page && page !== 'home') {
+          let ancestor = old.previous;
+          while (ancestor && ancestor.page !== page) ancestor = ancestor.previous;
+          previous = ancestor ? ancestor.previous : { page: old.page, target: old.target, previous };
+        }
+        return {
+          page,
+          target,
+          previous: page === 'home' ? undefined : previous,
+          visit: old.visit + 1,
+          seenAtlas: old.seenAtlas || page === 'atlas',
+        };
+      });
       window.scrollTo(0, 0);
     },
     [store, notice],
   );
+  const exitSection = useCallback(() => {
+    const world = store.getState().world;
+    setRoute((old) => {
+      const previous = old.previous;
+      const location =
+        previous && tutorial.canEnter(world, previous.page, previous.target)
+          ? previous
+          : { page: 'home' as const };
+      return { ...location, visit: old.visit + 1, seenAtlas: old.seenAtlas };
+    });
+    window.scrollTo(0, 0);
+  }, [store]);
   useLayoutEffect(() => {
     document.body.classList.toggle('on-island', route.page === 'home');
     return () => document.body.classList.remove('on-island');
@@ -131,7 +178,7 @@ export function App({ store }: { store: GameStore }) {
       }
       if (backHandler.current?.()) return true;
       if (route.page !== 'home') {
-        go('home');
+        exitSection();
         return true;
       }
       return false;
@@ -145,7 +192,7 @@ export function App({ store }: { store: GameStore }) {
       delete window.atlasBack;
       document.removeEventListener('keydown', onKey);
     };
-  }, [pendingLevel, closeLevel, route.page, dialog, go, closeModal]);
+  }, [pendingLevel, closeLevel, route.page, dialog, exitSection, closeModal]);
   useEffect(() => {
     function save() {
       store.getState().persist();
@@ -185,41 +232,42 @@ export function App({ store }: { store: GameStore }) {
   );
   return (
     <>
-      <Header
-        state={state}
-        page={route.page}
-        act={act}
-        go={go}
-        notice={notice}
-        inventory={inventory}
-        crystals={crystals}
-        openMenu={openMenu}
-      />
-      <main id="main" className="layout">
-        <Screens route={route} ui={ui} />
+      {route.page === 'home' && (
+        <Header
+          state={state}
+          act={act}
+          notice={notice}
+          inventory={inventory}
+          crystals={crystals}
+          openMenu={openMenu}
+        />
+      )}
+      <main id="main" className={route.page === 'expeditions' ? 'layout expedition-layout' : 'layout'}>
+        <Screens route={route} ui={ui} onExit={exitSection} onBattleActiveChange={setBattleActive} />
       </main>
-      <footer className="site-footer">
-        <span className="folio-mark">✧</span>
-        <span id="save-status">{saved ? 'Прогресс сохранён на устройстве' : 'Сохранение недоступно'}</span>
-      </footer>
-      {dialog?.type === 'dragon' && <DragonDetail id={dialog.id} {...ui} />}
+      {route.page === 'home' && <IslandNavigation state={state} go={go} />}
+      {dialog?.type === 'dragon' && (
+        <DragonDetail id={dialog.id} {...ui} target={route.page === 'atlas' ? route.target : undefined} />
+      )}
       {dialog?.type === 'shards' && <TimeShop {...ui} {...dialog.target} />}
       {dialog?.type === 'inventory' && <Inventory state={state} close={closeModal} />}
       {dialog?.type === 'help' && <Help close={closeModal} />}
       {dialog?.type === 'menu' && (
         <Modal label="Меню игры" onClose={closeModal} className="menu-dialog">
           <div className="menu-copy">
-            <button className="btn secondary" onClick={() => setDialog({ type: 'help' })}>
-              Как играть
-            </button>
-            <button className="btn secondary" onClick={() => setDialog({ type: 'new-game' })}>
-              Новая игра
-            </button>
-            {state.tutorial && (
-              <button className="btn secondary" onClick={() => setDialog({ type: 'skip-tutorial' })}>
-                Пропустить обучение
+            <div className="menu-actions">
+              <button className="btn secondary" onClick={() => setDialog({ type: 'help' })}>
+                Как играть
               </button>
-            )}
+              <button className="btn secondary" onClick={() => setDialog({ type: 'new-game' })}>
+                Новая игра
+              </button>
+              {state.tutorial && (
+                <button className="btn secondary" onClick={() => setDialog({ type: 'skip-tutorial' })}>
+                  Пропустить обучение
+                </button>
+              )}
+            </div>
           </div>
         </Modal>
       )}

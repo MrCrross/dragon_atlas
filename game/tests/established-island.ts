@@ -22,7 +22,7 @@ export function establishedSave(now = Date.now()) {
 
 export function establishedIsland(now = Date.now()) {
   const state = game.load({ getItem: () => JSON.stringify(establishedSave(now)), setItem() {} }, now);
-  state.xp = 2030;
+  state.xp = game.xpForLevel(25);
   state.seenPlayerLevel = game.playerLevel(state);
   return state;
 }

@@ -8,7 +8,7 @@ import {
   newDragon,
 } from './species';
 import { recordTime, reject } from './world';
-import { facilities } from './facilities';
+import { facilities, type EggDestination } from './facilities';
 import { addPlayerXp, DEN_DRAGON_LEVEL, eggUnlock, playerLevel } from './progression';
 import { tutorial } from './tutorial';
 import type { GameState } from './types';
@@ -110,10 +110,18 @@ export function catalogEggCost(id: string) {
   return known(id) && SPECIES[id].catalog ? eggPriceForRarity(SPECIES[id].rarity) : 0;
 }
 
-function deliverEgg(state: GameState, id: string, cost: number, duration: number, now: number) {
+function deliverEgg(
+  state: GameState,
+  id: string,
+  cost: number,
+  duration: number,
+  now: number,
+  destination?: EggDestination,
+) {
   if (!facilities.building(state, 'hatchery')) return reject('Сначала постройте инкубатор.');
-  const place = facilities.freeNest(state);
-  if (!place) return reject('В инкубаторах нет свободных гнёзд.');
+  const place = facilities.freeNest(state, destination);
+  if (!place)
+    return reject(destination ? 'Выбранное гнездо недоступно.' : 'В инкубаторах нет свободных гнёзд.');
   if (state.gold < cost) return reject('Недостаточно золота для доставки яйца.');
   now = recordTime(state, now);
   state.gold -= cost;
@@ -123,22 +131,29 @@ function deliverEgg(state: GameState, id: string, cost: number, duration: number
   return { ok: true as const, egg, nest, slot: hatchery.slot, message: 'Яйцо доставлено в инкубатор.' };
 }
 
-export function buyCatalogEgg(state: GameState, id: string, now = Date.now()) {
+export function buyCatalogEgg(state: GameState, id: string, now = Date.now(), destination?: EggDestination) {
   if (state.tutorial) return reject('Доставка из атласа откроется после первых шагов.');
   const cost = catalogEggCost(id);
   if (!cost) return reject('Такого яйца нет в атласе.');
   const required = eggUnlock(id);
   if (playerLevel(state) < required) return reject('Доставка откроется на уровне игрока ' + required + '.');
-  return deliverEgg(state, id, cost, hatchDuration(id), now);
+  return deliverEgg(state, id, cost, hatchDuration(id), now, destination);
 }
 
-export function buyStarterEgg(state: GameState, id: string, now = Date.now()) {
+export function buyStarterEgg(state: GameState, id: string, now = Date.now(), destination?: EggDestination) {
   if (state.tutorial && tutorial.eggOrder(state) !== id) return reject('Это яйцо пока недоступно.');
   const cost = tutorial.starterEggCost(id);
   if (!cost) return reject('Такого яйца нет в продаже.');
   const required = eggUnlock(id);
   if (playerLevel(state) < required) return reject('Доставка откроется на уровне игрока ' + required + '.');
-  const result = deliverEgg(state, id, cost, state.tutorial ? tutorial.firstEggMs : hatchDuration(id), now);
+  const result = deliverEgg(
+    state,
+    id,
+    cost,
+    state.tutorial ? tutorial.firstEggMs : hatchDuration(id),
+    now,
+    destination,
+  );
   if (result.ok) {
     if (id === 'ember') tutorial.advance(state, 'buy-ember');
     if (id === 'tide') tutorial.advance(state, 'buy-tide');
@@ -146,12 +161,13 @@ export function buyStarterEgg(state: GameState, id: string, now = Date.now()) {
   return result;
 }
 
-export function transferEgg(state: GameState, now = Date.now(), slot?: number) {
+export function transferEgg(state: GameState, now = Date.now(), slot?: number, destination?: EggDestination) {
   const den = facilities.building(state, 'den', slot);
   if (!den?.breeding) return reject('В логове пока нет яйца.');
   if (!facilities.building(state, 'hatchery')) return reject('Сначала постройте инкубатор.');
-  const place = facilities.freeNest(state);
-  if (!place) return reject('В инкубаторах нет свободных гнёзд.');
+  const place = facilities.freeNest(state, destination);
+  if (!place)
+    return reject(destination ? 'Выбранное гнездо недоступно.' : 'В инкубаторах нет свободных гнёзд.');
   now = Math.max(state.clockAt, now);
   if (den.breeding.readyAt > now) return reject('Яйцо ещё не готово к переносу.');
   recordTime(state, now);

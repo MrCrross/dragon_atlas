@@ -40,8 +40,11 @@ export function placementKey(e: KeyboardEvent<HTMLDivElement>, p: PlacementProps
   const delta = arrows[e.key];
   if (delta) {
     e.preventDefault();
-    const step = e.shiftKey ? 3 : 0.5;
-    p.setPoint({ x: p.draft.x + delta.x * step, y: p.draft.y + delta.y * step });
+    const step = game.PLACEMENT_STEP * (e.shiftKey ? 3 : 1);
+    p.setPoint({
+      x: p.draft.x + delta.x * step,
+      y: p.draft.y + delta.y * step,
+    });
     e.currentTarget
       .querySelector('.placement-ghost')
       ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -55,6 +58,7 @@ export function Ghost(p: PlacementProps) {
     { check } = useSpot(p);
   const plan = game.BUILDINGS[draft.type],
     held = useRef<{ id: number; offset: Point } | null>(null);
+  const footprint = game.buildingFootprint(draft.type, draft.x, draft.y);
   const info = draft.slot === null ? null : game.buildingInfo(page.state, draft.slot);
   function grab(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0 || e.isPrimary === false) return;
@@ -80,21 +84,24 @@ export function Ghost(p: PlacementProps) {
       <svg className="placement-grid" aria-hidden {...mapLayer(draft.bounds)} preserveAspectRatio="none">
         <defs>
           <pattern id="island-tiles" patternUnits="userSpaceOnUse" width="4" height="3.4">
-            <path
-              d="M0 0 4 3.4M0 3.4 4 0"
-              fill="none"
-              stroke="#fff5c5"
-              strokeOpacity=".8"
-              strokeWidth=".14"
-            />
+            <path className="placement-mesh" d="M0 0 4 3.4M0 3.4 4 0" />
           </pattern>
         </defs>
-        <path fill="#275c3f" fillOpacity=".23" d={draft.grid} />
+        <path className="placement-cells" d={draft.grid} />
         <path fill="url(#island-tiles)" d={draft.grid} />
+      </svg>
+      <svg
+        className={'placement-base' + (check.ok ? '' : ' blocked')}
+        style={mapLayer(footprint).style}
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden
+      >
+        <path d="M50 0 100 50 50 100 0 50Z" />
       </svg>
       <div
         className={
-          'map-object placement-ghost ' +
+          'map-object grid-building placement-ghost ' +
           (plan.kind === 'farm' ? 'farm' : plan.id === 'den' ? 'breeding-den' : plan.id) +
           (check.ok ? '' : ' blocked')
         }
@@ -106,9 +113,6 @@ export function Ghost(p: PlacementProps) {
         onPointerCancel={release}
         onClick={(e) => e.stopPropagation()}
       >
-        <svg className="placement-base" viewBox="0 0 100 48" preserveAspectRatio="none">
-          <path d="M2 24 50 2 98 24 50 46Z" />
-        </svg>
         <img
           className="ghost-art"
           alt=""

@@ -4,10 +4,22 @@ import { addFood, foodElements } from './food';
 import { grantBoost, MAX_RESOURCE, reject } from './world';
 import type { Dragon, GameState } from './types';
 
-const thresholds = [
+const previousThresholds = [
   0, 30, 75, 105, 140, 180, 225, 275, 330, 390, 455, 525, 600, 680, 765, 855, 950, 1050, 1160, 1280, 1410,
   1550, 1700, 1860, 2030,
 ];
+const thresholds = [
+  0, 30, 80, 115, 155, 200, 250, 305, 365, 430, 505, 590, 685, 785, 895, 1015, 1145, 1290, 1445, 1615, 1795,
+  2010, 2260, 2545, 2860,
+];
+
+export function migratePlayerXp(xp: number) {
+  const next = previousThresholds.findIndex((required) => required > xp);
+  if (next < 0) return thresholds.at(-1)!;
+  const previous = previousThresholds[next - 1];
+  const fraction = (xp - previous) / (previousThresholds[next] - previous);
+  return thresholds[next - 1] + Math.floor(fraction * (thresholds[next] - thresholds[next - 1]));
+}
 const farmUnlocks: Record<string, number> = {
   fire: 1,
   water: 2,
@@ -34,7 +46,7 @@ const farmUnlocks: Record<string, number> = {
 export const DEN_DRAGON_LEVEL = age.stages[1].minLevel;
 export const ARENA_PLAYER_LEVEL = 8;
 export const ARENA_RANKS = 1000;
-export const ISLAND_LEVELS = [3, 7, 11, 15, 19] as const;
+export const ISLAND_LEVELS = [3, 7, 11, 15, 19, 21, 23, 25] as const;
 export const LEGACY_EXPEDITIONS = [0, 3, 7, 15, 23, 38, 54] as const;
 
 export function playerLevel({ xp }: Pick<GameState, 'xp'>) {

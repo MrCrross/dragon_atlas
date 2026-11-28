@@ -10,6 +10,9 @@
 /game/android/build/
 /game/android/.gradle/
 /game/android/local.properties
+# Windows build and packaged releases
+/game/desktop/target/
+/game/desktop/gen/
 /game/dist/
 
 # Built web bundle, dependencies and test reports

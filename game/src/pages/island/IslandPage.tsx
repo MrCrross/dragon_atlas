@@ -18,7 +18,7 @@ import { Panels, type Panel } from './Panels';
 import { Ghost, PlacementBar, placementKey } from './Placement';
 import { Care } from './Residents';
 import { useCamera } from './camera';
-import { boundsFor, picture, sampleGround, type Draft, type Point } from './model';
+import { boundsFor, picture, placementGround, type Draft, type Point } from './model';
 
 export function IslandPage(page: PageProps) {
   const { state, act, notice, go, setBack } = page;
@@ -196,9 +196,14 @@ export function IslandPage(page: PageProps) {
   function closePanel() {
     setPanel(null);
     if (panel?.kind === 'settle') restore('[data-building="' + panel.slot + '"] .structure');
+    if (panel?.kind === 'demolish') restore('#build-open');
   }
   useEffect(() => {
     setBack(() => {
+      if (panel?.kind === 'demolish') {
+        setPanel({ kind: 'building', slot: panel.slot });
+        return true;
+      }
       if (panel) {
         closePanel();
         return true;
@@ -217,15 +222,29 @@ export function IslandPage(page: PageProps) {
   }, [setBack, panel, care, draft]);
   function place(type: string, slot?: number) {
     const original = slot === undefined ? null : game.buildingInfo(state, slot);
-    const dragon = panel?.kind === 'catalog' && panel.dragonId ? game.owned(state, panel.dragonId) : undefined;
+    const dragon =
+      panel?.kind === 'catalog' && panel.dragonId ? game.owned(state, panel.dragonId) : undefined;
     const settler =
-      slot === undefined && game.BUILDINGS[type].kind === 'habitat' && dragon && game.habitatMatches(type, dragon)
+      slot === undefined &&
+      game.BUILDINGS[type].kind === 'habitat' &&
+      dragon &&
+      game.habitatMatches(type, dragon)
         ? dragon.id
         : undefined;
     const rect = world.current!.getBoundingClientRect(),
       center = camera.getCenter();
-    const ground = sampleGround(state, type, slot ?? null, center, rect.width / (rect.height || 1));
-    const point = original ?? ground.suggestion ?? center;
+    const depth = game.buildingFootprint(type, 0, 0).height / 2;
+    const ground = placementGround(
+      state,
+      type,
+      slot ?? null,
+      original ? { x: original.x, y: original.y - depth } : center,
+      rect.width / (rect.height || 1),
+    );
+    const raw = original?.legacyPosition
+      ? (ground.suggestion ?? original)
+      : (original ?? ground.suggestion ?? { x: center.x, y: center.y + depth });
+    const spot = game.placementCheck(state, type, raw.x, raw.y, slot);
     setDraft({
       type,
       slot: slot ?? null,
@@ -233,8 +252,8 @@ export function IslandPage(page: PageProps) {
       original: original ? { x: original.x, y: original.y } : null,
       grid: ground.grid,
       bounds: ground.bounds,
-      x: point.x,
-      y: point.y,
+      x: spot.x ?? raw.x,
+      y: spot.y ?? raw.y,
     });
     setPanel(null);
     setCare(null);
@@ -316,7 +335,9 @@ export function IslandPage(page: PageProps) {
       return;
     }
     if (placement && !target.closest('.placement-ghost')) {
-      setPoint(camera.locate(e.clientX, e.clientY));
+      const point = camera.locate(e.clientX, e.clientY);
+      const depth = game.buildingFootprint(placement.draft.type, 0, 0).height / 2;
+      setPoint({ x: point.x, y: point.y + depth });
       e.stopPropagation();
       return;
     }
@@ -370,6 +391,7 @@ export function IslandPage(page: PageProps) {
                       deadline={deadline}
                       now={now}
                       slot={b.slot}
+                      legacyPosition={b.legacyPosition}
                       origin={draft?.slot === b.slot}
                       onOpen={() => manage(b.slot)}
                       onReady={() => go('nursery', facilities.target(b.type, b.slot))}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Драконий атлас",
+  "version": "../package.json",
+  "identifier": "games.dragonatlas.windows",
+  "mainBinaryName": "DragonAtlas",
+  "build": {
+    "frontendDist": "../www"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Драконий атлас",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 800,
+        "minHeight": 520,
+        "useHttpsScheme": true
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/DragonAtlas.ico"],
+    "windows": {
+      "allowDowngrades": false,
+      "webviewInstallMode": {
+        "type": "offlineInstaller",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["Russian"],
+        "installerIcon": "icons/DragonAtlas.ico",
+        "uninstallerIcon": "icons/DragonAtlas.ico",
+        "startMenuFolder": "Драконий атлас"
+      }
+    }
+  }
+}

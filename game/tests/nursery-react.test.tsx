@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { game } from '../src/entities/game';
 import { NurseryPage } from '../src/pages/nursery';
@@ -10,15 +10,20 @@ afterEach(() => vi.useRealTimers());
 
 describe('логово и инкубатор', () => {
   it('обновляет прогноз и стоимость с сохранением фокуса и существующих DOM-элементов', () => {
-    renderScreen((props) => <NurseryPage {...props} />, (state) => breedingAge(state));
+    renderScreen(
+      (props) => <NurseryPage {...props} />,
+      (state) => breedingAge(state),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Логово разведения' }));
+    fireEvent.click(screen.getByRole('button', { name: /Логово разведения · Выбрать родителей/ }));
     const first = screen.getByRole('combobox', { name: 'Первый родитель' }) as HTMLSelectElement;
     const second = screen.getByRole('combobox', { name: 'Второй родитель' }) as HTMLSelectElement;
-    const title = screen.getByRole('heading', { name: 'Свободное логово' });
+    const title = screen.getByRole('heading', { name: 'Родительская пара' });
     expect(screen.getByRole('heading', { name: 'Туманник' })).toBeTruthy();
     first.focus();
     fireEvent.change(first, { target: { value: 'grove' } });
     expect(screen.getByRole('heading', { name: 'Лотосник' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Свободное логово' })).toBe(title);
+    expect(screen.getByRole('heading', { name: 'Родительская пара' })).toBe(title);
     expect(screen.getByRole('combobox', { name: 'Первый родитель' })).toBe(first);
     expect(screen.getByRole('combobox', { name: 'Второй родитель' })).toBe(second);
     expect(document.activeElement).toBe(first);
@@ -27,11 +32,17 @@ describe('логово и инкубатор', () => {
 
   it('ведёт пару от выбора до вылупления с реальными таймерами игрового процесса', () => {
     vi.useFakeTimers();
-    const view = renderScreen((props) => <NurseryPage {...props} />, (state) => breedingAge(state));
+    const view = renderScreen(
+      (props) => <NurseryPage {...props} />,
+      (state) => breedingAge(state),
+    );
     const gold = view.world().gold;
+    fireEvent.click(screen.getByRole('button', { name: 'Логово разведения' }));
+    fireEvent.click(screen.getByRole('button', { name: /Логово разведения · Выбрать родителей/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Начать разведение' }));
     expect(view.world().gold).toBe(gold - game.breedCost('ember', 'tide'));
     expect(screen.queryByRole('button', { name: /Перенести в инкубатор/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     fireEvent.click(screen.getByRole('button', { name: 'Ускорить' }));
     expect(view.openShards).toHaveBeenCalledWith('breeding', breedingDen(view.world()).slot);
     act(() => vi.advanceTimersByTime(game.breedDuration('mist')));
@@ -39,13 +50,16 @@ describe('логово и инкубатор', () => {
     expect(hatchery(view.world()).eggs[0]?.species).toBe('mist');
     expect(breedingDen(view.world()).breeding).toBeNull();
     expect(screen.getByRole('heading', { name: 'Инкубатор' })).toBeTruthy();
+    const egg = within(screen.getByRole('dialog', { name: 'Гнездо 1' }));
+    expect(egg.getByRole('heading', { name: 'Потомство' })).toBeTruthy();
+    fireEvent.click(egg.getByRole('button', { name: 'Закрыть' }));
     fireEvent.click(screen.getByRole('button', { name: 'Ускорить' }));
     expect(view.openShards).toHaveBeenCalledWith('egg', hatchery(view.world()).slot, undefined, 0);
     act(() => vi.advanceTimersByTime(game.hatchDuration('mist')));
     fireEvent.click(screen.getByRole('button', { name: 'Вылупить дракона' }));
     expect(game.owned(view.world(), 'mist')?.level).toBe(1);
     expect(hatchery(view.world()).eggs[0]).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Свободное гнездо' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Гнездо 1 · Свободное гнездо' })).toBeTruthy();
   });
 
   it('открывает готовую кладку и учитывает занятое гнездо, даже после перезапуска', () => {
@@ -67,12 +81,13 @@ describe('логово и инкубатор', () => {
         };
       },
     );
-    expect(screen.getByRole('heading', { name: 'Пора вылупляться' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Вылупить дракона' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Логово разведения' }));
     expect(
       (screen.getByRole('button', { name: 'Перенести в инкубатор' }) as HTMLButtonElement).disabled,
     ).toBe(true);
     expect(breedingDen(game.load(view.storage)).breeding?.species).toBe('amber');
+    fireEvent.click(screen.getByRole('button', { name: /Логово разведения · Янтарник/ }));
     fireEvent.click(screen.getByRole('button', { name: /Листокрыл/ }));
     expect(view.openDragon).toHaveBeenCalledWith('grove');
   });
@@ -86,6 +101,7 @@ describe('логово и инкубатор', () => {
         draft.gold = 0;
       },
     );
+    fireEvent.click(screen.getByRole('button', { name: /Логово разведения · Выбрать родителей/ }));
     fireEvent.change(screen.getByRole('combobox', { name: 'Первый родитель' }), {
       target: { value: 'tide~2' },
     });
@@ -95,6 +111,28 @@ describe('логово и инкубатор', () => {
       true,
     );
     expect(screen.getByText(/Нужно ещё 30 золота/)).toBeTruthy();
+  });
+
+  it('переносит готовое яйцо из логова в выбранный домик', () => {
+    const now = Date.now();
+    const view = renderScreen(
+      (props) => <NurseryPage {...props} target="hatchery" />,
+      (draft) => {
+        draft.gold = 1000;
+        expect(game.upgradeBuilding(draft, hatchery(draft).slot).ok).toBe(true);
+        breedingDen(draft).breeding = {
+          species: 'mist',
+          startedAt: now - 5000,
+          readyAt: now - 1,
+          parents: ['ember', 'tide'],
+        };
+      },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Гнездо 2 · Свободное гнездо' }));
+    fireEvent.click(screen.getByRole('button', { name: /Перенести яйцо · Туманник/ }));
+    expect(hatchery(view.world()).eggs.map((egg) => egg?.species ?? null)).toEqual([null, 'mist']);
+    expect(breedingDen(view.world()).breeding).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Гнездо 2' })).toBeTruthy();
   });
 
   it('показывает большие сроки яиц в днях и часах', () => {

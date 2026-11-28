@@ -4,7 +4,9 @@ import { STAGES } from './combat';
 import {
   BUILDINGS,
   habitatMatches,
+  legacyPlacementCheck,
   LEGACY_SITES,
+  LINEAR_ISLANDS,
   TERRITORIES,
   migrateBuildingPosition,
   newBuilding,
@@ -16,7 +18,7 @@ import { cropDuration, cropYield, FARM_PLOT_LEVELS, FARM_WORKER_LEVEL, MAX_FARM_
 import { facilities, facilityTypes, legacyFacilitySites } from './facilities';
 import { addFood } from './food';
 import { strengthMilestone } from './growth';
-import { GOLD_CAPS, MAX_BUILDING_LEVEL, tick } from './production';
+import { GOLD_CAPS, MAX_BUILDING_LEVEL, buildingInvestment, tick } from './production';
 import {
   ARENA_RANKS,
   buildingUnlock,
@@ -25,6 +27,7 @@ import {
   expeditionXp,
   ISLAND_LEVELS,
   LEGACY_EXPEDITIONS,
+  migratePlayerXp,
   playerLevel,
   STAR_STEPS,
   xpForLevel,
@@ -37,7 +40,7 @@ import type { Building, Crop, Dragon, Egg, Farm, FarmPlot, GameState, Habitat, S
 
 export const SAVE_KEY = 'dragon-atlas.v1'; // Keep the original key across schema upgrades.
 const BACKUP_KEY = SAVE_KEY + '.previous';
-const SAVE_VERSION = 15;
+const SAVE_VERSION = 18;
 
 // Historical JSON fields are validated during restoration before entering the live store.
 type RawBuilding = Omit<Habitat, 'kind'> & {
@@ -77,6 +80,7 @@ export function create(now = Date.now()): GameState {
     starMaterials: 0,
     territories: 0,
     clearedPlots: [],
+    demolishedLevels: {},
     tutorial: tutorial.firstStep,
     shipArrivalAt: 0,
     dragons: [],
@@ -148,25 +152,36 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
       buildings.filter((b) => b.type === type).length >= Math.max(1, facilities.capacity(state, type))
     )
       return false;
+    const legacyPosition = version < 17 || raw.legacyPosition === true;
     let point: [number, number] | null = [raw.x, raw.y];
     if (version === 2) point = LEGACY_SITES[raw.slot];
-    else if (version < 7) point = migrateBuildingPosition(raw.type, raw.x, raw.y, state.territories);
+    else if (version < 18) {
+      point = migrateBuildingPosition(type, raw.x, raw.y, state.territories, version, legacyPosition);
+    }
     if (!point) return false;
+    const check = legacyPosition ? legacyPlacementCheck : placementCheck;
     const position =
+      legacyPosition &&
       site &&
       point[0] === site.x &&
       point[1] === site.y &&
       !buildings.some((b) => b.x === site.x && b.y === site.y)
         ? { ok: true, x: site.x, y: site.y }
-        : placementCheck(
+        : check(
             { buildings, territories: state.territories, clearedPlots: state.clearedPlots },
             type,
             ...point,
           );
-    if (!position.ok) return false;
+    if (!position.ok || (!legacyPosition && (position.x !== point[0] || position.y !== point[1])))
+      return false;
     const building = newBuilding(raw.slot, raw.type, now, position.x, position.y);
+    if (legacyPosition) building.legacyPosition = true;
     const maxLevel = building.kind === 'farm' && version >= 12 ? MAX_FARM_LEVEL : MAX_BUILDING_LEVEL;
     building.level = bounded(raw.level, 1, 1, maxLevel);
+    const gifted = state.buildings.some((initial) => initial.slot === raw.slot && initial.type === type);
+    const estimatedSpend = buildingInvestment(building, gifted ? 0 : BUILDINGS[type].cost);
+    building.goldSpent =
+      version >= 16 ? bounded(raw.goldSpent, estimatedSpend, 0, MAX_RESOURCE) : estimatedSpend;
     if (building.kind === 'habitat') {
       building.storedGold = bounded(raw.storedGold, 0, 0, GOLD_CAPS[building.level]);
       const legacyCarry = bounded(raw.goldRemainder, 0, 0, MINUTE - 1) * 60;
@@ -262,13 +277,23 @@ function restore(raw: HistoricalSave, now: number, settle = true) {
     state.shipArrivalAt = bounded(raw.shipArrivalAt, 0, 0, now + tutorial.voyageMs);
     if (state.tutorial === 'open-expeditions' && !state.shipArrivalAt) return null;
   }
-  state.territories = bounded(raw.territories, 0, 0, raw.version < 14 ? 2 : TERRITORIES.length);
+  const territoryLimit = raw.version < 14 ? 2 : raw.version < 16 ? LINEAR_ISLANDS.length : TERRITORIES.length;
+  state.territories = bounded(raw.territories, 0, 0, territoryLimit);
   const ownedPlots = TERRITORIES.slice(0, state.territories).flatMap((island) =>
     island.plots.map((p) => p.id),
   );
   if (raw.version < 7) state.clearedPlots = ownedPlots;
   else if (Array.isArray(raw.clearedPlots)) {
     state.clearedPlots = [...new Set(raw.clearedPlots.filter((id) => ownedPlots.includes(id)))];
+  }
+  if (raw.version >= 16 && raw.demolishedLevels && typeof raw.demolishedLevels === 'object') {
+    for (const [type, level] of Object.entries(raw.demolishedLevels)) {
+      const plan = lookup(BUILDINGS, type);
+      if (plan) {
+        const maxLevel = plan.kind === 'farm' ? MAX_FARM_LEVEL : MAX_BUILDING_LEVEL;
+        state.demolishedLevels[type] = bounded(level, 0, 0, maxLevel);
+      }
+    }
   }
   state.gold = bounded(raw.gold, state.gold, 0, MAX_RESOURCE);
   state.food = bounded(raw.food, state.food, 0, MAX_RESOURCE);
@@ -291,7 +316,10 @@ function restore(raw: HistoricalSave, now: number, settle = true) {
     state.repeatFinalWins = bounded(raw.repeatFinalWins, 0, 0, 4);
     state.arenaCleared = bounded(raw.arenaCleared, 0, 0, ARENA_RANKS);
     state.arenaSeed = bounded(raw.arenaSeed, Math.floor(state.clockAt) >>> 0, 0, 0xffffffff);
-    state.xp = bounded(raw.xp, 0, 0, xpForLevel(25));
+    state.xp =
+      raw.version < 17
+        ? migratePlayerXp(bounded(raw.xp, 0, 0, xpForLevel(25)))
+        : bounded(raw.xp, 0, 0, xpForLevel(25));
     state.starMaterials = bounded(raw.starMaterials, 0, 0, MAX_RESOURCE);
   }
   state.dragons = [];
@@ -311,6 +339,7 @@ function restore(raw: HistoricalSave, now: number, settle = true) {
     // Before v8, reaching a milestone applied its bonus automatically.
     const claimed = raw.version < 8 ? strengthMilestone(level) : dragon.strengthenedAt;
     const restored: Dragon = { id, species: dragon.species, level };
+    if (raw.version >= 17 && dragon.settledOnce === true) restored.settledOnce = true;
     if ((claimed === 20 || claimed === 30) && level >= claimed) restored.strengthenedAt = claimed;
     const maxStars = STAR_STEPS.filter(
       (step, index) => level >= step.dragon && (index < 3 || restored.strengthenedAt === 30),
@@ -351,6 +380,13 @@ function restore(raw: HistoricalSave, now: number, settle = true) {
       }
     }
     if (!state.tutorial && !state.shipArrivalAt) state.shipArrivalAt = 1;
+  }
+  if (raw.version < 17) {
+    for (const building of state.buildings) {
+      building.legacyPosition = true;
+      if (building.kind !== 'habitat') continue;
+      for (const id of building.residents) owned(state, id)!.settledOnce = true;
+    }
   }
   function restoreEgg(job: Egg | null | undefined, denLevel?: number) {
     if (!job || !known(job.species) || !Number.isFinite(job.readyAt) || !Array.isArray(job.parents))

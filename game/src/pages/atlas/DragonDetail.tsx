@@ -74,10 +74,16 @@ function EggDelivery({
   act,
   notice,
   go,
+  target,
   species,
-}: Pick<PageProps, 'state' | 'act' | 'notice' | 'go'> & { species: Species }) {
+}: Pick<PageProps, 'state' | 'act' | 'notice' | 'go' | 'target'> & { species: Species }) {
+  const requested = facilities.allowedTarget(target);
+  const destination =
+    requested?.type === 'hatchery' && requested.slot !== undefined && requested.nest !== undefined
+      ? { slot: requested.slot, nest: requested.nest }
+      : undefined;
   const hatchery = () => go('nursery', 'hatchery');
-  const hatcheryFull = !facilities.freeNest(state);
+  const hatcheryFull = !facilities.freeNest(state, destination);
   if (hatcheryFull) {
     for (const building of facilities.list(state)) {
       if (building.type !== 'hatchery') continue;
@@ -111,7 +117,9 @@ function EggDelivery({
     return <p className="detail-level">Доставка яйца откроется на {required}-м уровне игрока.</p>;
   function order() {
     const result = act((draft) =>
-      nativePrice ? game.buyStarterEgg(draft, species.id) : game.buyCatalogEgg(draft, species.id),
+      nativePrice
+        ? game.buyStarterEgg(draft, species.id, Date.now(), destination)
+        : game.buyCatalogEgg(draft, species.id, Date.now(), destination),
     );
     notice(result.message);
     if (result.ok) go('nursery', facilities.target('hatchery', result.slot, result.nest));
@@ -128,7 +136,7 @@ function EggDelivery({
       </button>
       {hatcheryFull ? (
         <button className="text-btn" data-action="hatchery" onClick={hatchery}>
-          Все гнёзда заняты · Открыть инкубатор
+          {destination ? 'Выбранное гнездо недоступно' : 'Все гнёзда заняты'} · Открыть инкубатор
         </button>
       ) : (
         state.gold < price && <small className="shortage">Нужно ещё {price - state.gold} золота.</small>
@@ -161,6 +169,7 @@ function DetailBody({ id, ...props }: DetailProps) {
   return (
     <Modal
       label={species.name}
+      className="dragon-dialog"
       onClose={props.closeModal}
       header={
         <header className="dialog-title">
@@ -180,7 +189,6 @@ function DetailBody({ id, ...props }: DetailProps) {
       <div className="dragon-detail">
         <StageGallery species={species.id} level={dragon?.level} meal={meal} milestone={milestone} />
         <div className="detail-copy">
-          {!species.catalog && <p>{species.description}</p>}
           {dragon && siblings.length > 1 && (
             <label className="detail-instance">
               Мои драконы этого вида
@@ -200,6 +208,18 @@ function DetailBody({ id, ...props }: DetailProps) {
               </select>
             </label>
           )}
+          {dragon && (
+            <FeedingControls
+              key={dragon.id}
+              {...props}
+              id={dragon.id}
+              onFed={() => setMeal((count) => count + 1)}
+            />
+          )}
+          {species.catalog || (!state.tutorial && tutorial.starterEggCost(species.id) > 0) ? (
+            <EggDelivery {...props} species={species} />
+          ) : null}
+          {!species.catalog && <p>{species.description}</p>}
           {dragon && (
             <>
               <DragonResidence
@@ -275,19 +295,10 @@ function DetailBody({ id, ...props }: DetailProps) {
                   </>
                 )}
               </section>
-              <FeedingControls
-                key={dragon.id}
-                {...props}
-                id={dragon.id}
-                onFed={() => setMeal((count) => count + 1)}
-              />
             </>
           )}
           <DragonHabitats state={state} go={go} dragon={resident} />
           <DragonDiet state={state} go={go} dragon={resident} />
-          {species.catalog || (!state.tutorial && tutorial.starterEggCost(species.id) > 0) ? (
-            <EggDelivery {...props} species={species} />
-          ) : null}
           {!species.catalog && tutorial.canEnter(state, 'nursery', 'den') && (
             <>
               {!dragon && nativeParents(species.id) && (

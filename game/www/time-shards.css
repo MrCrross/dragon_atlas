@@ -48,7 +48,6 @@
 .ip-growing [data-ip-action="rush"] { margin-top: 7px; }
 @media (max-width: 430px) {
   .on-island .balance #balance-crystals { padding-inline: 4px; gap: 2px; }
-  .on-island .masthead .brand { min-width: 0; }
   .on-island .island-heading { min-width: 0; overflow: hidden; }
   .on-island .island-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

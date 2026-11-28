@@ -54,7 +54,13 @@ try {
     $aligned = Join-Path $work 'aligned.apk'
     $signed = Join-Path $work 'signed.apk'
     $activityJar = Join-Path $work 'activity.jar'
-    Run $aapt @('compile', '--dir', (Join-Path $PSScriptRoot 'res'), '-o', $resources)
+    $resourceRoot = Join-Path $work 'res'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'res') -Destination $resourceRoot -Recurse
+    $iconRoot = Join-Path $resourceRoot 'drawable-nodpi'
+    [void][IO.Directory]::CreateDirectory($iconRoot)
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '..\www\assets\crest.jpg') `
+        -Destination (Join-Path $iconRoot 'dragon_atlas.jpg')
+    Run $aapt @('compile', '--dir', $resourceRoot, '-o', $resources)
     Run $aapt @('link', '-o', $unsigned, '-I', $platform, '--manifest',
         (Join-Path $PSScriptRoot 'AndroidManifest.xml'), $resources)
     $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.java' -Recurse -File |

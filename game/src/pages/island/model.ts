@@ -74,8 +74,7 @@ export function duration(ms: number) {
   return Math.floor(s / 60) + ' мин' + (s % 60 ? ' ' + (s % 60) + ' с' : '');
 }
 
-// Sample only the visual placement mask. Confirmation always runs the exact collision check.
-export function sampleGround(
+export function placementGround(
   state: GameState,
   type: string,
   slot: number | null,
@@ -83,26 +82,30 @@ export function sampleGround(
   aspect: number,
 ) {
   const bounds = boundsFor(state.territories);
-  const end = bounds.x + bounds.width;
+  const depth = game.buildingFootprint(type, 0, 0).height / 2;
+  const step = game.PLACEMENT_STEP;
   let grid = '',
     best = Infinity,
     suggestion: Point | null = null;
-  for (let y = bounds.y + 1; y < bounds.y + bounds.height; y++) {
-    let start: number | null = null;
-    for (let x = bounds.x; x <= end; x++) {
-      if (x < end && game.placementCheck(state, type, x, y, slot).ok) {
-        if (start === null) start = x;
-        const d = ((x - center.x) * aspect) ** 2 + (y - center.y) ** 2;
-        if (d < best) {
-          best = d;
-          suggestion = { x, y };
-        }
-      } else if (start !== null) {
-        grid += 'M' + (start - 0.5) + ' ' + (y - 0.5) + 'h' + (x - start) + 'v1H' + (start - 0.5) + 'Z';
-        start = null;
-      }
+  let row: { start: number; end: number; y: number } | null = null;
+  function finishRow() {
+    if (!row) return;
+    const left = row.start - step / 2;
+    const width = row.end - row.start + step;
+    grid += `M${left} ${row.y - depth - step / 2}h${width}v${step}H${left}Z`;
+  }
+  for (const { x, y } of game.constructionCells(state, type, slot)) {
+    if (!row || row.y !== y || row.end + step !== x) {
+      finishRow();
+      row = { start: x, end: x, y };
+    } else row.end = x;
+    const d = ((x - center.x) * aspect) ** 2 + (y - depth - center.y) ** 2;
+    if (d < best) {
+      best = d;
+      suggestion = { x, y };
     }
   }
+  finishRow();
   return { grid, bounds, suggestion };
 }
 
