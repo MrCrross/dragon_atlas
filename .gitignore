@@ -24,3 +24,4 @@
 /.venv-graphify/
 graphify-out/
 __pycache__/
+.idea
