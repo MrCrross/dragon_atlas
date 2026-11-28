@@ -8,7 +8,7 @@ export interface PageProps {
   go: (page: Page, target?: string) => void;
   target?: string;
   openDragon: (id: string) => void;
-  openShards: (kind?: ProcessKind, slot?: number, onReturn?: () => void) => void;
+  openShards: (kind?: ProcessKind, slot?: number, onReturn?: () => void, nest?: number) => void;
   closeModal: () => void;
   setBack: (handler: (() => boolean) | null) => void;
 }

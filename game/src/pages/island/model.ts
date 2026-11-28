@@ -4,12 +4,33 @@ export type BuildingInfo = NonNullable<ReturnType<typeof game.buildingInfo>>;
 export type Plan = (typeof game.BUILDINGS)[string];
 export type Territory = (typeof game.TERRITORIES)[number];
 export type Point = { x: number; y: number };
+type Bounds = Point & { width: number; height: number };
+function boundsFor(territories: number): Bounds {
+  const islands = game.TERRITORIES.slice(0, territories);
+  const left = Math.floor(Math.min(0, ...islands.map((t) => t.x - t.width / 2)));
+  const top = Math.floor(Math.min(0, ...islands.map((t) => t.y - t.height / 2)));
+  const right = Math.ceil(Math.max(100, ...islands.map((t) => t.x + t.width / 2)));
+  const bottom = Math.ceil(Math.max(100, ...islands.map((t) => t.y + t.height / 2)));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+export const mapBounds = boundsFor(game.TERRITORIES.length);
+export function mapLayer(bounds: Bounds) {
+  return {
+    style: {
+      left: bounds.x + '%',
+      top: bounds.y + '%',
+      width: bounds.width + '%',
+      height: bounds.height + '%',
+    },
+    viewBox: [bounds.x, bounds.y, bounds.width, bounds.height].join(' '),
+  };
+}
 export type Draft = Point & {
   type: string;
   slot: number | null;
   original: Point | null;
   grid: string;
-  end: number;
+  bounds: Bounds;
 };
 export const picture = (id: string) => 'assets/settlement/' + id + '.webp';
 export const number = (n: number) => n.toLocaleString('ru-RU');
@@ -18,7 +39,14 @@ export const ageText: Record<string, string> = {
   young: 'Для подростков',
   adult: 'Для взрослых',
 };
-export const emblems: Record<string, string> = { fire: 'flame', water: 'water', wood: 'leaf', farm: 'food' };
+export const emblems: Record<string, string> = {
+  fire: 'flame',
+  water: 'water',
+  wood: 'leaf',
+  farm: 'food',
+  hatchery: 'egg',
+  den: 'egg',
+};
 
 export function sprite(info: {
   type: string;
@@ -27,6 +55,8 @@ export function sprite(info: {
   cropStage?: string;
   canHarvest?: boolean;
 }) {
+  if (info.type === 'hatchery') return picture('hatchery-empty');
+  if (info.type === 'den') return picture('breeding-den');
   if (game.BUILDINGS[info.type].kind !== 'farm') return picture(info.type + '-' + info.level);
   const id = info.cropId && game.CROPS[info.cropId]?.sprite;
   if (!id) return picture('farm-idle');
@@ -49,14 +79,14 @@ export function sampleGround(
   center: Point,
   aspect: number,
 ) {
-  const last = game.TERRITORIES[state.territories - 1];
-  const end = last ? Math.ceil(last.x + last.width / 2) : 100;
+  const bounds = boundsFor(state.territories);
+  const end = bounds.x + bounds.width;
   let grid = '',
     best = Infinity,
     suggestion: Point | null = null;
-  for (let y = 1; y < 100; y++) {
+  for (let y = bounds.y + 1; y < bounds.y + bounds.height; y++) {
     let start: number | null = null;
-    for (let x = 0; x <= end; x++) {
+    for (let x = bounds.x; x <= end; x++) {
       if (x < end && game.placementCheck(state, type, x, y, slot).ok) {
         if (start === null) start = x;
         const d = ((x - center.x) * aspect) ** 2 + (y - center.y) ** 2;
@@ -70,7 +100,7 @@ export function sampleGround(
       }
     }
   }
-  return { grid, end, suggestion };
+  return { grid, bounds, suggestion };
 }
 
 export function residentScale(level: number) {

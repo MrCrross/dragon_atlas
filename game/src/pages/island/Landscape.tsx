@@ -1,9 +1,8 @@
-import { Fragment, memo, type CSSProperties } from 'react';
-import { game, type GameState } from '../../entities/game';
+import { Fragment, memo, useState, type CSSProperties } from 'react';
+import { game, tutorial, type GameState } from '../../entities/game';
 import { Icon } from '../../shared/ui/Icon';
-import { duration, picture, type Point, type Territory } from './model';
+import { duration, mapBounds, mapLayer, picture, type Point, type Territory } from './model';
 
-export const mapExtent = Math.max(100, ...game.TERRITORIES.map((t) => t.x + t.width / 2 + 4));
 export function position({ x, y }: Point): CSSProperties {
   return { left: x + '%', top: y + '%', zIndex: Math.round(y * 2) };
 }
@@ -25,6 +24,14 @@ const joints = [
 const network =
   'M44 51 Q49 52 54 49 Q60 45 62 42 Q64 40 68 38 Q72 36 76 30 M49 51 Q51 51 56 56 L60 60 Q66 66 73 69 Q79 71 84 77';
 
+function bridgeEnds(t: Territory) {
+  const east = t.x > 50;
+  return {
+    home: east ? { x: 90, y: 59 } : { x: 10, y: 51 },
+    island: { x: t.x + (east ? -0.35 : 0.35) * t.width, y: t.y },
+  };
+}
+
 export const Road = memo(function Road({
   buildings,
   territories,
@@ -38,25 +45,31 @@ export const Road = memo(function Road({
       : joints.reduce((a, p) => (distance(a) < distance(p) ? a : p));
     return 'M' + b.x + ' ' + (b.y - 1) + ' Q' + Math.round((b.x + x) / 2) + ' ' + b.y + ' ' + x + ' ' + y;
   });
-  const trails = sections.map(
-    (t) =>
-      'M' + (t.x - t.width * 0.32) + ' ' + t.y + ' Q' + (t.x - 6) + ' ' + (t.y - 2) + ' ' + t.x + ' ' + t.y,
-  );
-  const d = [
-    network,
-    ...roads,
-    sections.length ? 'M73 69 Q82 68 90 59' : '',
-    sections.length > 1 ? 'M128 55 Q137 54 145 52' : '',
-    ...trails,
-  ].join(' ');
+  const trails = sections.map((t) => {
+    const { home, island } = bridgeEnds(t);
+    const path = t.x > 50 ? 'M73 69 Q82 68 ' : 'M44 51 Q25 47 ';
+    return (
+      path +
+      home.x +
+      ' ' +
+      home.y +
+      ' M' +
+      island.x +
+      ' ' +
+      island.y +
+      ' Q' +
+      (t.x + island.x) / 2 +
+      ' ' +
+      (t.y - 3) +
+      ' ' +
+      t.x +
+      ' ' +
+      t.y
+    );
+  });
+  const d = [network, ...roads, ...trails].join(' ');
   return (
-    <svg
-      className="island-lanes"
-      style={{ width: mapExtent + '%' }}
-      aria-hidden="true"
-      viewBox={'0 0 ' + mapExtent + ' 100'}
-      preserveAspectRatio="none"
-    >
+    <svg className="island-lanes" {...mapLayer(mapBounds)} aria-hidden="true" preserveAspectRatio="none">
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d={d} stroke="#929046" strokeWidth="1.62" opacity=".45" />
         <path d={d} stroke="#cfb673" strokeWidth="1.42" opacity=".88" />
@@ -67,13 +80,14 @@ export const Road = memo(function Road({
   );
 });
 
-function Bridge({ t, index }: { t: Territory; index: number }) {
-  const [start, y1] = index === 0 ? [90, 59] : [145, 52],
-    width = t.x - t.width * 0.32 - start;
+function Bridge({ t }: { t: Territory }) {
+  const { home, island } = bridgeEnds(t);
+  const [left, right] = home.x < island.x ? [home, island] : [island, home];
+  const width = right.x - left.x;
   const steps = Math.round(width * 1.5);
   const points = Array.from({ length: steps + 1 }, (_, i) => {
     const f = i / steps;
-    return { x: f * width, y: 2.8 + (t.y - y1) * f + Math.sin(f * Math.PI) * 0.66 };
+    return { x: f * width, y: 2.8 + (right.y - left.y) * f + Math.sin(f * Math.PI) * 0.66 };
   });
   const line = (offset: number, sag = 0) =>
     points
@@ -86,7 +100,7 @@ function Bridge({ t, index }: { t: Territory; index: number }) {
     <svg
       aria-hidden="true"
       className="territory-bridge"
-      style={{ left: start + '%', top: y1 - 2.8 + '%', width: width + '%', height: '11%' }}
+      style={{ left: left.x + '%', top: left.y - 2.8 + '%', width: width + '%', height: '11%' }}
       viewBox={'0 0 ' + width + ' 11'}
       preserveAspectRatio="none"
     >
@@ -117,10 +131,14 @@ function Bridge({ t, index }: { t: Territory; index: number }) {
 
 export const Terraces = memo(function Terraces({
   open,
+  cleared,
   onPick,
+  onPickPlot,
 }: {
   open: number;
+  cleared: string[];
   onPick: (id: string) => void;
+  onPickPlot: (islandId: string, plotId: string) => void;
 }) {
   return (
     <>
@@ -138,15 +156,41 @@ export const Terraces = memo(function Terraces({
                 height: t.height + '%',
               }}
             />
-            {!locked && <Bridge t={t} index={i} />}
+            {!locked && <Bridge t={t} />}
+            {t.plots
+              .filter((plot) => !cleared.includes(plot.id))
+              .map((plot) => {
+                const style = { ...position(plot), width: 2 * plot.radius + '%' };
+                const art = <img alt="" draggable={false} src={picture('clearing-' + plot.kind)} />;
+                return locked ? (
+                  <div key={plot.id} className="plot-obstacle unavailable" style={style} aria-hidden>
+                    {art}
+                  </div>
+                ) : (
+                  <button
+                    key={plot.id}
+                    className="plot-obstacle"
+                    style={style}
+                    data-plot={plot.id}
+                    aria-label={'Расчистить участок «' + plot.name + '» за ' + plot.cost + ' золота'}
+                    onClick={() => onPickPlot(t.id, plot.id)}
+                  >
+                    {art}
+                    <span className="plot-price">
+                      <Icon name="coin" size={14} />
+                      {plot.cost}
+                    </span>
+                  </button>
+                );
+              })}
             <button
               data-territory={t.id}
               className={'territory-sign' + (locked ? ' locked' : '')}
-              style={position({ x: t.x, y: locked ? t.y : t.y + t.height * 0.33 })}
+              style={{ left: t.x + '%', top: (locked ? t.y : t.y + t.height * 0.33) + '%' }}
               onClick={() => onPick(t.id)}
               aria-label={
                 i > open
-                  ? 'Сначала откройте участок «' + game.TERRITORIES[i - 1].name + '»'
+                  ? 'Сначала купите остров «' + game.TERRITORIES[i - 1].name + '»'
                   : locked
                     ? t.name + ' · ' + t.cost + ' золота'
                     : t.name
@@ -154,6 +198,12 @@ export const Terraces = memo(function Terraces({
             >
               <Icon name={locked ? 'lock' : 'pin'} size={15} />
               <span>{t.name}</span>
+              {i === open && (
+                <span className="sign-price">
+                  <Icon name="coin" size={14} />
+                  {t.cost}
+                </span>
+              )}
             </button>
           </Fragment>
         );
@@ -166,7 +216,6 @@ export const scenery = (
   <>
     {[
       ['berry-tree', 88, 51, 9.4],
-      ['waypost', 51.5, 51, 4.1],
       ['port-steps', 84.6, 82.8, 6.6],
     ].map(([id, x, y, width]) => (
       <img
@@ -182,42 +231,98 @@ export const scenery = (
 );
 
 type SiteProps = {
-  id: 'ship' | 'breeding-den' | 'hatchery';
+  id: 'ship' | 'breeding-den' | 'hatchery' | 'atlas';
   title: string;
   x: number;
   y: number;
   onOpen: () => void;
   deadline?: number;
   now: number;
+  slot?: number;
+  origin?: boolean;
+  onReady?: () => void;
 };
-export function Landmark({ id, title, x, y, onOpen, deadline, now }: SiteProps) {
+export function Landmark({ id, title, x, y, onOpen, deadline, now, slot, origin, onReady }: SiteProps) {
   const facility = id === 'hatchery' ? 'hatchery' : id === 'breeding-den' ? 'den' : undefined;
   const ready = deadline !== undefined && now >= deadline;
   const note = ready ? (id === 'hatchery' ? 'Вылупить' : 'Перенести') : duration((deadline ?? now) - now);
   return (
-    <div className={'map-object landmark ' + id} style={position({ x, y })}>
+    <div
+      className={'map-object landmark ' + id + (origin ? ' move-origin' : '')}
+      data-building={slot}
+      style={position({ x, y })}
+    >
       <button
         className="structure"
         data-nursery-site={facility}
-        data-go={id === 'ship' ? 'expeditions' : undefined}
+        data-go={id === 'ship' ? 'expeditions' : id === 'atlas' ? 'atlas' : undefined}
         onClick={onOpen}
         aria-label={title}
       >
-        <img draggable={false} src={picture(id === 'hatchery' && !deadline ? 'hatchery-empty' : id)} alt="" />
-        <span className="map-caption">{title}</span>
+        <img
+          draggable={false}
+          src={picture(id === 'atlas' ? 'waypost' : id === 'hatchery' && !deadline ? 'hatchery-empty' : id)}
+          alt=""
+        />
+        {id === 'atlas' && (
+          <span className="atlas-marker">
+            <Icon name="book" size={17} />
+          </span>
+        )}
+        <span className="map-caption">{id === 'atlas' ? 'Атлас' : title}</span>
       </button>
       {facility && !!deadline && (
         <div className={'map-yield nest-flag' + (ready ? ' ready' : '')} id={facility + '-flag'}>
           <button
             className="yield-bubble"
             data-nursery-site={facility}
-            onClick={onOpen}
+            onClick={onReady ?? onOpen}
             aria-label={title + ' · ' + note}
           >
             <img alt="" src={picture('egg')} />
             <small>{note}</small>
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+export const atlasSite = { x: 51.5, y: 51 };
+export const dock = { x: 90, y: 94 };
+
+export function ExpeditionShip({
+  arrivalAt,
+  now,
+  onOpen,
+  onSignal,
+}: {
+  arrivalAt: number | null;
+  now: number;
+  onOpen: () => void;
+  onSignal: () => void;
+}) {
+  const [delay] = useState(() =>
+    arrivalAt === null ? 0 : Math.max(0, Math.min(tutorial.voyageMs, now - arrivalAt + tutorial.voyageMs)),
+  );
+  if (arrivalAt !== null && now >= arrivalAt)
+    return <Landmark id="ship" {...dock} title="Экспедиционный корабль" now={now} onOpen={onOpen} />;
+  return (
+    <div className="map-object ship at-sea" style={position(dock)}>
+      <img className="pier-art" src={picture('ship')} alt="" draggable={false} />
+      {arrivalAt === null && (
+        <button className="dock-signal" aria-label="Подать сигнал с причала" onClick={onSignal}>
+          <Icon name="compass" size={16} /> Подать сигнал
+        </button>
+      )}
+      {arrivalAt !== null && (
+        <img
+          className="sailing-art"
+          src={picture('ship')}
+          alt=""
+          draggable={false}
+          style={{ animationDuration: tutorial.voyageMs + 'ms', animationDelay: -delay + 'ms' }}
+        />
       )}
     </div>
   );

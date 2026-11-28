@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { game, age, type Dragon } from '../../entities/game';
-import { FoodPicker, growthMilestone, bonusLabel, useFeeding } from '../../entities/dragon';
+import { FoodPicker, growthMilestone, bonusLabel, StrengthPreview, useFeeding } from '../../entities/dragon';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
 import { frameCount, biteFrames, pose } from './poses';
@@ -148,7 +148,7 @@ export const Resident = memo(function Resident({
         <span className="dw-hit" />
         {biteAt !== null && (
           <span className="dw-growth" aria-hidden>
-            {growthMilestone(dragon.level) || '↑ ' + dragon.level}
+            {growthMilestone(dragon) || '↑ ' + dragon.level}
           </span>
         )}
       </button>
@@ -167,14 +167,13 @@ export function Care({ page, dragon, biteAt, onFed, onClose }: CareProps) {
   const [feedback, setFeedback] = useState('');
   const feeding = useFeeding(dragon.id, { ...page, notice: setFeedback }, onFed);
   const name = game.dragonLabel(dragon);
-  const bonus = game.levelBonus(dragon.level);
   const style = { '--dw-element': game.SPECIES[dragon.species].color } as CSSProperties;
   return (
     <section
       className={
         'dw-care' +
         (biteAt === null ? '' : ' dw-feeding') +
-        (biteAt !== null && growthMilestone(dragon.level) ? ' growth-milestone' : '')
+        (biteAt !== null && growthMilestone(dragon) ? ' growth-milestone' : '')
       }
       id="island-dragon-care"
       aria-label={'Кормление · ' + name}
@@ -188,14 +187,17 @@ export function Care({ page, dragon, biteAt, onFed, onClose }: CareProps) {
         <span className="dw-rank">
           {age.stage(dragon.level).name} · Ур. {dragon.level} / {game.MAX_LEVEL}
         </span>
-        {bonus > 1 && <small className="dw-bonus">Здоровье и атака {bonusLabel(dragon.level)}</small>}
+        {dragon.strengthenedAt && (
+          <small className="dw-bonus">Здоровье и атака {bonusLabel(dragon.strengthenedAt)}</small>
+        )}
+        <StrengthPreview preview={feeding.preview} />
         <FoodPicker feeding={feeding} />
         <small className="dw-care-hint">{feeding.hint}</small>
         <span className="collection-status ip-sr" role="status" aria-live="polite">
           {feedback}
         </span>
       </div>
-      {feeding.action && (
+      {feeding.command && (
         <button
           type="button"
           className="dw-feed"
@@ -203,7 +205,7 @@ export function Care({ page, dragon, biteAt, onFed, onClose }: CareProps) {
           disabled={!feeding.ready || biteAt !== null}
           onClick={feeding.feed}
         >
-          <span>{feeding.action === 'evolve' ? 'Повзрослеть' : 'Покормить'}</span>
+          <span>{feeding.command.label}</span>
           <span className="dw-price">
             <img alt="корм" src={picture('fruit')} />
             <b className="dw-cost">{number(feeding.cost)}</b>

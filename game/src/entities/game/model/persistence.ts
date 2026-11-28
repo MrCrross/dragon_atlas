@@ -4,25 +4,38 @@ import {
   BUILDINGS,
   LEGACY_SITES,
   TERRITORIES,
+  migrateBuildingPosition,
   newBuilding,
   placementCheck,
   startingBuildings,
 } from './construction';
 import { crops as CROPS, cropDuration } from './farms';
+import { facilities, facilityTypes, legacyFacilitySites } from './facilities';
 import { addFood } from './food';
+import { strengthMilestone } from './growth';
 import { GOLD_CAPS, MAX_BUILDING_LEVEL, tick } from './production';
 import { shards as TimeShards } from './shards';
 import { MAX_LEVEL, SPECIES, STARTERS, known, owned } from './species';
+import { tutorial } from './tutorial';
 import { HOUR, MAX_RESOURCE, MINUTE, bounded, lookup } from './world';
-import type { Building, Crop, GameState, Habitat, SaveStorage } from './types';
+import type { Building, Crop, Egg, GameState, Habitat, SaveStorage } from './types';
 
 export const SAVE_KEY = 'dragon-atlas.v1'; // Keep the original key across schema upgrades.
 const BACKUP_KEY = SAVE_KEY + '.previous';
+const SAVE_VERSION = 10;
 
 // Historical JSON fields are validated during restoration before entering the live store.
-type RawBuilding = Omit<Habitat, 'kind' | 'crop'> & { crop?: Crop; kind?: string; goldRemainder?: number };
+type RawBuilding = Omit<Habitat, 'kind' | 'crop'> & {
+  crop?: Crop;
+  kind?: string;
+  goldRemainder?: number;
+  eggs?: (Egg | null)[];
+  breeding?: Egg | null;
+};
 interface HistoricalSave extends Omit<GameState, 'buildings'> {
   buildings: RawBuilding[];
+  egg?: Egg | null;
+  breeding?: Egg | null;
   stock?: Partial<Record<'gold' | 'food', number>>;
   producedAt?: number;
   crystals?: number;
@@ -30,20 +43,21 @@ interface HistoricalSave extends Omit<GameState, 'buildings'> {
 
 export function create(now = Date.now()): GameState {
   return {
-    version: 6,
+    version: SAVE_VERSION,
     clockAt: now,
-    gold: 120,
-    food: 54,
+    gold: 240,
+    food: 0,
     foodStock: {},
     boosts: TimeShards.restoreStock(),
     timeCrystals: 0,
     cleared: 0,
     territories: 0,
-    dragons: STARTERS.map((id) => ({ id, species: id, level: 1 })),
-    team: STARTERS.slice(),
-    breeding: null,
-    egg: null,
-    buildings: startingBuildings(now),
+    clearedPlots: [],
+    tutorial: tutorial.firstStep,
+    shipArrivalAt: 0,
+    dragons: [],
+    team: [],
+    buildings: [],
   };
 }
 
@@ -76,9 +90,29 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
       buildings.some((b) => b.slot === raw.slot)
     )
       continue;
-    const point: [number, number] = version === 2 ? LEGACY_SITES[raw.slot] : [raw.x, raw.y];
+    const type = raw.type;
+    const site = type === 'hatchery' || type === 'den' ? legacyFacilitySites[type] : null;
+    if (site && version < 10) continue;
+    if (
+      (type === 'hatchery' || type === 'den') &&
+      buildings.filter((b) => b.type === type).length >= facilities.capacity(state, type)
+    )
+      return false;
+    let point: [number, number] | null = [raw.x, raw.y];
+    if (version === 2) point = LEGACY_SITES[raw.slot];
+    else if (version < 7) point = migrateBuildingPosition(raw.type, raw.x, raw.y, state.territories);
     if (!point) return false;
-    const position = placementCheck({ buildings, territories: state.territories }, raw.type, ...point);
+    const position =
+      site &&
+      point[0] === site.x &&
+      point[1] === site.y &&
+      !buildings.some((b) => b.x === site.x && b.y === site.y)
+        ? { ok: true, x: site.x, y: site.y }
+        : placementCheck(
+            { buildings, territories: state.territories, clearedPlots: state.clearedPlots },
+            type,
+            ...point,
+          );
     if (!position.ok) return false;
     const building = newBuilding(raw.slot, raw.type, now, position.x, position.y);
     building.level = bounded(raw.level, 1, 1, MAX_BUILDING_LEVEL);
@@ -98,7 +132,7 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
           if (building.residents.length === building.level) break;
         }
       }
-    } else if (raw.crop) {
+    } else if (building.kind === 'farm' && raw.crop) {
       const crop = lookup(CROPS, raw.crop.id);
       if (crop?.farmType === building.type && Number.isFinite(raw.crop.readyAt)) {
         const level = bounded(raw.crop.plantedLevel, 1, 1, building.level);
@@ -121,7 +155,7 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
     }
     buildings.push(building);
   }
-  // The four starter buildings keep their IDs when moved.
+  // Legacy worlds always had these buildings, keeping their IDs when moved.
   if (
     !state.buildings.every((initial) =>
       buildings.some((b) => b.slot === initial.slot && b.type === initial.type),
@@ -147,10 +181,36 @@ function migrateIsland(state: GameState, raw: HistoricalSave, now: number) {
 }
 
 function restore(raw: HistoricalSave, now: number) {
-  if (!raw || ![1, 2, 3, 4, 5, 6].includes(raw.version) || !Array.isArray(raw.dragons)) return null;
+  if (
+    !raw ||
+    !Number.isInteger(raw.version) ||
+    raw.version < 1 ||
+    raw.version > SAVE_VERSION ||
+    !Array.isArray(raw.dragons)
+  )
+    return null;
   now = restoredTime(raw, now);
   const state = create(now);
+  const legacy = raw.version < 9;
+  if (legacy) {
+    state.tutorial = null;
+    state.gold = 120;
+    state.food = 54;
+    state.buildings = startingBuildings(now);
+  } else {
+    if (raw.tutorial !== null && !tutorial.isStep(raw.tutorial)) return null;
+    state.tutorial = raw.tutorial;
+    state.shipArrivalAt = bounded(raw.shipArrivalAt, 0, 0, now + tutorial.voyageMs);
+    if (state.tutorial === 'open-expeditions' && !state.shipArrivalAt) return null;
+  }
   state.territories = bounded(raw.territories, 0, 0, TERRITORIES.length);
+  const ownedPlots = TERRITORIES.slice(0, state.territories).flatMap((island) =>
+    island.plots.map((p) => p.id),
+  );
+  if (raw.version < 7) state.clearedPlots = ownedPlots;
+  else if (Array.isArray(raw.clearedPlots)) {
+    state.clearedPlots = [...new Set(raw.clearedPlots.filter((id) => ownedPlots.includes(id)))];
+  }
   state.gold = bounded(raw.gold, state.gold, 0, MAX_RESOURCE);
   state.food = bounded(raw.food, state.food, 0, MAX_RESOURCE);
   if (raw.foodStock && typeof raw.foodStock === 'object') {
@@ -174,24 +234,46 @@ function restore(raw: HistoricalSave, now: number) {
     }
     if (seen.has(id)) continue;
     seen.add(id);
-    state.dragons.push({
-      id,
-      species: dragon.species,
-      level: bounded(dragon.level, 1, 1, raw.version < 6 ? 12 : MAX_LEVEL),
-    });
+    const level = bounded(dragon.level, 1, 1, raw.version < 6 ? 12 : MAX_LEVEL);
+    // Before v8, reaching a milestone applied its bonus automatically.
+    const claimed = raw.version < 8 ? strengthMilestone(level) : dragon.strengthenedAt;
+    const restored = { id, species: dragon.species, level };
+    state.dragons.push(
+      (claimed === 20 || claimed === 30) && level >= claimed
+        ? { ...restored, strengthenedAt: claimed }
+        : restored,
+    );
   }
-  for (const id of STARTERS) {
-    if (!owned(state, id)) state.dragons.push({ id, species: id, level: 1 });
-  }
+  if (legacy)
+    for (const id of STARTERS) {
+      if (!owned(state, id)) state.dragons.push({ id, species: id, level: 1 });
+    }
   const team = Array.isArray(raw.team) ? Array.from(new Set(raw.team)).filter((id) => owned(state, id)) : [];
-  state.team = team.length ? team.slice(0, 3) : STARTERS.slice();
+  state.team = team.length ? team.slice(0, 3) : legacy ? STARTERS.slice() : [];
   if (raw.version === 1) migrateIsland(state, raw, now);
   else if (!restoreBuildings(state, raw.buildings, raw.version, now)) return null;
-  // All eggs in versions 1–3 were already incubating for a full minute.
-  for (const key of ['egg', 'breeding'] as const) {
-    const job = raw[key];
-    if (!job || !known(job.species) || !Number.isFinite(job.readyAt) || !Array.isArray(job.parents)) continue;
-    const imported = key === 'egg' && SPECIES[job.species].catalog && job.parents.length === 0;
+  if (raw.version < 10) {
+    // Older islands used fixed scenery for the hatchery and den.
+    let slot = Math.max(LEGACY_SITES.length - 1, ...state.buildings.map((b) => b.slot)) + 1;
+    for (const type of facilityTypes) {
+      const present =
+        type === 'hatchery'
+          ? state.tutorial !== 'build-hatchery'
+          : !state.tutorial || ['open-nursery', 'call-ship', 'open-expeditions'].includes(state.tutorial);
+      if (present) {
+        const { x, y } = legacyFacilitySites[type];
+        state.buildings.push(newBuilding(slot++, type, now, x, y));
+      }
+    }
+    if (!state.tutorial && !state.shipArrivalAt) state.shipArrivalAt = 1;
+  }
+  function restoreEgg(job: Egg | null | undefined, denLevel?: number) {
+    if (!job || !known(job.species) || !Number.isFinite(job.readyAt) || !Array.isArray(job.parents))
+      return null;
+    const imported =
+      denLevel === undefined &&
+      job.parents.length === 0 &&
+      (SPECIES[job.species].catalog || (!legacy && tutorial.starterEggCost(job.species)));
     const parents = job.parents.map((id) => owned(state, id));
     const bred =
       parents.length === 2 &&
@@ -199,15 +281,38 @@ function restore(raw: HistoricalSave, now: number) {
       parents[1] &&
       parents[0] !== parents[1] &&
       breedingOptions(parents[0].species, parents[1].species).includes(job.species);
-    if (!imported && !bred) continue;
-    const duration = key === 'egg' ? hatchDuration(job.species) : breedDuration(job.species);
+    if (!imported && !bred) return null;
+    const guided =
+      (state.tutorial === 'hatch-ember' && job.species === 'ember') ||
+      (state.tutorial === 'hatch-tide' && job.species === 'tide');
+    const duration =
+      denLevel !== undefined
+        ? breedDuration(job.species, denLevel)
+        : guided
+          ? tutorial.firstEggMs
+          : hatchDuration(job.species);
     const readyAt = bounded(job.readyAt, now, 0, now + duration);
-    state[key] = {
+    return {
       species: job.species,
       parents: job.parents.slice(),
       startedAt: readyAt - duration,
       readyAt,
     };
+  }
+  const rawFacilities =
+    raw.version < 10
+      ? new Map<number, RawBuilding>()
+      : new Map(
+          raw.buildings.filter((b) => b?.type === 'den' || b?.type === 'hatchery').map((b) => [b.slot, b]),
+        );
+  for (const building of facilities.list(state)) {
+    const saved = rawFacilities.get(building.slot);
+    if (building.type === 'den')
+      building.breeding = restoreEgg(raw.version < 10 ? raw.breeding : saved?.breeding, building.level);
+    else {
+      const eggs = raw.version < 10 ? [raw.egg] : Array.isArray(saved?.eggs) ? saved.eggs : [];
+      building.eggs = Array.from({ length: building.level }, (_, nest) => restoreEgg(eggs[nest]));
+    }
   }
   tick(state, now);
   if (raw.version < 6) {
@@ -259,5 +364,26 @@ export function save(state: GameState, storage?: SaveStorage | null) {
     return { ok: true as const, message: 'Прогресс сохранён.' };
   } catch (_) {
     return { ok: false as const, message: 'Устройству не удалось сохранить прогресс.' };
+  }
+}
+
+export function startNewGame(storage?: SaveStorage | null, now = Date.now()) {
+  const state = create(now);
+  try {
+    const store = storage === undefined ? globalThis.localStorage : storage;
+    if (!store) return null;
+    const data = JSON.stringify(state);
+    const previousBackup = store.getItem(BACKUP_KEY);
+    store.setItem(BACKUP_KEY, data);
+    try {
+      store.setItem(SAVE_KEY, data);
+    } catch {
+      // Keep the previous fallback if the new primary save could not be written.
+      store.setItem(BACKUP_KEY, previousBackup ?? '');
+      return null;
+    }
+    return state;
+  } catch {
+    return null;
   }
 }

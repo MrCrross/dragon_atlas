@@ -3,6 +3,7 @@ import {test} from "vitest";
 import assert from "node:assert/strict";
 import {game as game} from "../src/entities/game";
 import {shards} from "../src/entities/game";
+import { breedingDen, establishedIsland, hatchery } from './established-island';
 
 const start = 1700000000000;
 const hour = 3600000;
@@ -15,7 +16,7 @@ function storage() {
 
 test("legacy crystals migrate to 4h once and save alongside all other durations", () => {
   const store = storage();
-  const legacy = game.create(start);
+  const legacy = establishedIsland(start);
   delete legacy.boosts;
   legacy.version = 5;
   legacy.crystals = 3;
@@ -33,7 +34,7 @@ test("legacy crystals migrate to 4h once and save alongside all other durations"
 });
 
 test("rare time crystals are bought with gold or common food and persist independently of timed boosts", () => {
-  const state = game.create(start);
+  const state = establishedIsland(start);
   const store = storage();
   assert.equal(state.timeCrystals, 0);
   delete state.timeCrystals;
@@ -67,9 +68,10 @@ test("rare time crystals are bought with gold or common food and persist indepen
 });
 
 test("one rare crystal finishes only the selected process, regardless of duration, and never charges a finished process", () => {
-  const state = game.create(start);
+  const state = establishedIsland(start);
   const store = storage();
   state.boosts[4] = 2;
+  state.gold += game.catalogEggCost(longEgg);
   assert.ok(game.buyCatalogEgg(state, longEgg, start).ok);
   assert.ok(game.breed(state, "ember", "grove", start).ok);
   assert.ok(game.plant(state, 3, "grain", start).ok);
@@ -100,7 +102,7 @@ test("one rare crystal finishes only the selected process, regardless of duratio
 });
 
 test("a crystal can fill an accumulating habitat during ordinary boost recovery", () => {
-  const state = game.create(start);
+  const state = establishedIsland(start);
   state.boosts[1] = 2;
   state.timeCrystals = 2;
   assert.ok(shards.accelerate(game, state, "habitat", 0, 1, start).ok);
@@ -115,7 +117,7 @@ test("a crystal can fill an accumulating habitat during ordinary boost recovery"
 });
 
 test("each larger duration costs less per hour in both currencies and purchases debit only when credited", () => {
-  const state = game.create(start);
+  const state = establishedIsland(start);
   assert.deepEqual(shards.HOURS, [1, 4, 12, 24]);
   assert.ok(shards.PRICES[1].gold <= state.gold);
   for (const payment of ["gold", "food"]) {
@@ -147,12 +149,13 @@ test("each larger duration costs less per hour in both currencies and purchases 
 
 test("a crystal shortens only its selected timer and saved eggs keep the shorter deadline", () => {
   const store = storage();
-  const state = game.create(start);
+  const state = establishedIsland(start);
+  state.gold += game.catalogEggCost(longEgg);
   for (const duration of shards.HOURS) shards.grant(state, duration);
   assert.equal(game.buyCatalogEgg(state, longEgg, start).ok, true);
   assert.equal(game.breed(state, "ember", "grove", start).ok, true);
-  const den = {...state.breeding};
-  const naturalEnd = state.egg.readyAt;
+  const den = {...breedingDen(state).breeding};
+  const naturalEnd = hatchery(state).eggs[0].readyAt;
   let skipped = 0;
   for (const duration of shards.HOURS) {
     const single = shards.accelerate(game, state, "egg", null, duration, start);
@@ -161,15 +164,15 @@ test("a crystal shortens only its selected timer and saved eggs keep the shorter
     assert.equal(state.boosts[duration], 0);
     skipped += single.skipped;
   }
-  assert.equal(state.egg.readyAt, naturalEnd - skipped);
-  assert.deepEqual(state.breeding, den);
+  assert.equal(hatchery(state).eggs[0].readyAt, naturalEnd - skipped);
+  assert.deepEqual(breedingDen(state).breeding, den);
   game.save(state, store);
   const restored = game.load(store, start);
-  assert.deepEqual(restored.egg, state.egg);
+  assert.deepEqual(hatchery(restored).eggs[0], hatchery(state).eggs[0]);
   const offer = shards.quote(game, restored, "egg", null, start);
   assert.equal(offer.remainingMs, naturalEnd - start - skipped);
   assert.equal(shards.accelerate(game, restored, "egg", null, "all", start).ok, false);
-  assert.equal(restored.egg.readyAt, state.egg.readyAt);
+  assert.equal(hatchery(restored).eggs[0].readyAt, hatchery(state).eggs[0].readyAt);
   const needed = Math.ceil(offer.remainingMs / hour);
   shards.grant(restored, 1, needed);
   assert.deepEqual(shards.accelerate(game, restored, "egg", null, "all", start).used, {1: needed});
@@ -187,10 +190,10 @@ test("bulk completion uses the least stored time and prefers fewer items on ties
 });
 
 test("rushing a short job finishes only its current step and never charges a ready job", () => {
-  const state = game.create(start);
+  const state = establishedIsland(start);
   state.boosts[1] = 3;
   assert.equal(game.breed(state, "ember", "grove", start).ok, true);
-  const before = state.breeding.readyAt - start;
+  const before = breedingDen(state).breeding.readyAt - start;
   assert.equal(shards.accelerate(game, state, "breeding", null, 1, start).skipped, before);
   assert.equal(shards.accelerate(game, state, "breeding", null, "all", start).ok, false);
   assert.equal(state.boosts[1], 2);
@@ -204,7 +207,7 @@ test("rushing a short job finishes only its current step and never charges a rea
 });
 
 test("accelerated crops can be harvested once after reload, including a backward clock", () => {
-  const state = game.create(start);
+  const state = establishedIsland(start);
   state.boosts[1] = 2;
   assert.equal(game.plant(state, 3, "grain", start).ok, true);
   const now = start + 12345;
@@ -222,7 +225,7 @@ test("accelerated crops can be harvested once after reload, including a backward
 });
 
 test("habitat acceleration respects fractions, capacity, empty homes and the natural island clock", () => {
-  const state = game.create(start);
+  const state = establishedIsland(start);
   state.boosts[4] = 2;
   const later = start + 4150;
   const other = game.buildingInfo(state, 1, later);
@@ -245,7 +248,7 @@ test("habitat acceleration respects fractions, capacity, empty homes and the nat
 });
 
 test("a habitat cannot sell the same skipped time again after collection, relocation or reload", () => {
-  const state = game.create(start);
+  const state = establishedIsland(start);
   const store = storage();
   shards.grant(state, 1, 3);
   const first = shards.accelerate(game, state, "habitat", 0, 1, start);

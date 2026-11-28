@@ -17,6 +17,7 @@ const DragonCard = memo(function DragonCard({
   level?: number;
   open: (id: string) => void;
 }) {
+  const species = game.SPECIES[id];
   return (
     <button
       className={'dragon-card' + (level ? '' : ' undiscovered')}
@@ -24,7 +25,7 @@ const DragonCard = memo(function DragonCard({
       onClick={() => open(id)}
     >
       <span className="dragon-portrait">
-        <DragonPortrait species={id} level={level} loading="lazy" decoding="async" />
+        <DragonPortrait species={id} loading="lazy" decoding="async" />
         <span className="level">
           {level ? (
             'Ур. ' + level
@@ -38,7 +39,8 @@ const DragonCard = memo(function DragonCard({
       <span className="dragon-caption">
         <span>
           <ElementBadge id={id} />
-          <strong>{game.SPECIES[id].name}</strong>
+          <strong>{species.name}</strong>
+          <small className="card-rarity">{species.rarity}</small>
         </span>
         <span className="card-arrow">
           <Icon name="chevronRight" size={16} />
@@ -48,7 +50,7 @@ const DragonCard = memo(function DragonCard({
   );
 });
 
-export function AtlasPage({ state, openDragon }: PageProps) {
+export function AtlasPage({ state, openDragon, go }: PageProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [page, setPage] = useState(0);
@@ -92,6 +94,14 @@ export function AtlasPage({ state, openDragon }: PageProps) {
           </b>
         </p>
       </header>
+      {state.tutorial === 'build-farm' && (
+        <div className="panel tutorial-next">
+          <p>В Атласе можно посмотреть виды драконов и подобрать корм. Теперь постройте на острове ферму.</p>
+          <button className="btn secondary" onClick={() => go('home')}>
+            К строительству фермы
+          </button>
+        </div>
+      )}
       <div className="atlas-tools">
         <input
           type="search"

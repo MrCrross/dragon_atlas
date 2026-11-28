@@ -3,7 +3,7 @@ import { useEffect, useRef, type PointerEvent, type KeyboardEvent } from 'react'
 import { game } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
-import { picture, sprite, type Draft, type Point } from './model';
+import { mapLayer, picture, sprite, type Draft, type Point } from './model';
 
 type PlacementProps = {
   draft: Draft;
@@ -77,13 +77,7 @@ export function Ghost(p: PlacementProps) {
   }
   return (
     <>
-      <svg
-        className="placement-grid"
-        aria-hidden
-        style={{ width: draft.end + '%' }}
-        viewBox={'0 0 ' + draft.end + ' 100'}
-        preserveAspectRatio="none"
-      >
+      <svg className="placement-grid" aria-hidden {...mapLayer(draft.bounds)} preserveAspectRatio="none">
         <defs>
           <pattern id="island-tiles" patternUnits="userSpaceOnUse" width="4" height="3.4">
             <path
@@ -101,7 +95,7 @@ export function Ghost(p: PlacementProps) {
       <div
         className={
           'map-object placement-ghost ' +
-          (plan.kind === 'farm' ? 'farm' : plan.id) +
+          (plan.kind === 'farm' ? 'farm' : plan.id === 'den' ? 'breeding-den' : plan.id) +
           (check.ok ? '' : ' blocked')
         }
         aria-hidden
@@ -200,10 +194,17 @@ export function PlacementBar(p: PlacementProps) {
               : 'Коснитесь земли или перетащите постройку'}
         </span>
       </div>
-      <button id="confirm-place" disabled={!check.ok || unchanged} onClick={() => commitPlacement(p)}>
+      <button
+        id="confirm-place"
+        aria-label={
+          draft.slot === null ? (plan.cost ? `Построить за ${plan.cost} золота` : 'Построить') : 'Переместить'
+        }
+        disabled={!check.ok || unchanged}
+        onClick={() => commitPlacement(p)}
+      >
         <Icon name="check" size={18} />
         {draft.slot === null ? 'Построить' : 'Переместить'}
-        {draft.slot === null && (
+        {draft.slot === null && plan.cost > 0 && (
           <span className="place-price">
             <img alt="золота" src={picture('coin')} />
             {plan.cost}

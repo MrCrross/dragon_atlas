@@ -2,6 +2,7 @@
 import {test} from "vitest";
 import assert from "node:assert/strict";
 import {game as Game} from "../src/entities/game";
+import { breedingDen, establishedIsland, hatchery } from './established-island';
 
 function reload(state, now) {
   const storage = { getItem: key => key === Game.SAVE_KEY ? JSON.stringify(state) : null };
@@ -10,7 +11,7 @@ function reload(state, now) {
 
 test("all pairs of released species can breed in either order, including two individuals of one species", () => {
   const ids = Object.keys(Game.SPECIES);
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   state.dragons = ids.flatMap(species => [
     { id: species, species, level: 1 }, { id: species + "~2", species, level: 1 }
   ]);
@@ -22,16 +23,16 @@ test("all pairs of released species can breed in either order, including two ind
       assert.deepEqual(candidates, Game.breedingOptions(pair[1], pair[0]));
       state.gold = Game.breedCost(...pair);
       assert.ok(Game.breed(state, pair[0], second, 0, () => 0.5).ok);
-      assert.ok(candidates.includes(state.breeding.species));
-      assert.equal(state.breeding.readyAt, Game.breedDuration(state.breeding.species));
-      state.breeding = null;
+      assert.ok(candidates.includes(breedingDen(state).breeding.species));
+      assert.equal(breedingDen(state).breeding.readyAt, Game.breedDuration(breedingDen(state).breeding.species));
+      breedingDen(state).breeding = null;
     }
   }
 });
 
 test("purchased and bred siblings keep separate identity, parents, levels, homes and team slots across relaunch", () => {
   const avocado = "dml-1042";
-  let state = Game.create(0);
+  let state = establishedIsland(0);
   state.gold = 300;
   let now = 0;
   for (const id of [avocado, avocado + "~2"]) {
@@ -54,18 +55,18 @@ test("purchased and bred siblings keep separate identity, parents, levels, homes
   assert.ok(Game.breed(state, avocado, copy, now).ok);
   assert.ok(Game.buyCatalogEgg(state, avocado, now).ok);
   state = reload(state, now);
-  assert.deepEqual(state.breeding.parents, [avocado, copy]);
+  assert.deepEqual(breedingDen(state).breeding.parents, [avocado, copy]);
   assert.deepEqual(state.team, [copy, avocado]);
   assert.deepEqual(state.buildings[2].residents, [copy]);
   assert.ok(Game.battle(state, 0).ok);
-  now = Math.max(state.breeding.readyAt, state.egg.readyAt);
+  now = Math.max(breedingDen(state).breeding.readyAt, hatchery(state).eggs[0].readyAt);
   assert.equal(Game.transferEgg(state, now).ok, false);
   assert.equal(Game.hatch(state, now).dragon.id, avocado + "~3");
   assert.ok(Game.transferEgg(state, now).ok);
-  assert.equal(state.egg.readyAt, now + Game.hatchDuration(avocado));
+  assert.equal(hatchery(state).eggs[0].readyAt, now + Game.hatchDuration(avocado));
   state = reload(state, now);
-  assert.deepEqual(state.egg.parents, [avocado, copy]);
-  assert.equal(Game.hatch(state, state.egg.readyAt).dragon.id, avocado + "~4");
+  assert.deepEqual(hatchery(state).eggs[0].parents, [avocado, copy]);
+  assert.equal(Game.hatch(state, hatchery(state).eggs[0].readyAt).dragon.id, avocado + "~4");
   assert.equal(Game.collectionCount(state), 4);
 });
 
@@ -74,7 +75,7 @@ test("mixed offspring can inherit elements from both parents and invalid parent 
   assert.ok(choices.includes("dml-518")); // Agave inherits Plant, Fire, Water.
   assert.ok(choices.includes("dml-1042") && choices.includes("mist"));
   assert.ok(!choices.includes("dml-1596")); // Quadwing requires Void, Shadow, Wind.
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   const before = JSON.stringify(state);
   assert.equal(Game.breed(state, "grove", "grove", 0).ok, false);
   assert.equal(Game.breed(state, "ember", "dml-1042", 0).ok, false);

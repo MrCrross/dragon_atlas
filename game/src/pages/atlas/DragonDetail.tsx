@@ -1,8 +1,9 @@
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 import { bonusLabel, DragonPortrait, FeedingControls, growthMilestone } from '../../entities/dragon';
-import { age, game, type Species } from '../../entities/game';
+import { age, facilities, game, tutorial, type Species } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
+import { Modal } from '../../shared/ui/Modal';
 import { speciesIds } from './catalog';
 import { ElementBadge } from './ElementBadge';
 
@@ -20,53 +21,33 @@ function nativeParents(id: string) {
   return '';
 }
 
-function CatalogNotes({ catalog }: { catalog: NonNullable<Species['catalog']> }) {
-  const { stats, timing, acquisition } = catalog;
-  const rows = [
-    ['Здоровье', stats.health],
-    ['Атака', stats.attack],
-    ['Золото в час', stats.goldPerHour],
-    ['Опыт', stats.xp],
-    ['Цена продажи', stats.salePrice],
-    ['Очки коллекции', stats.collectionPoints],
-    ['Тип тела', catalog.bodyStyles.join(', ')],
-    ['Способ получения', acquisition.method],
-    ['Условие', acquisition.unlock],
-    ['Цена', acquisition.cost?.text],
-    ['Выведение', timing.breeding],
-    ['Вылупление', timing.hatching],
-    ['Выведение с VIP', timing.breedingVip],
-    ['Вылупление с VIP', timing.hatchingVip],
-  ] as const;
+function StageGallery({
+  species,
+  level,
+  meal,
+  milestone,
+}: {
+  species: string;
+  level?: number;
+  meal: number;
+  milestone: string;
+}) {
+  const current = level === undefined ? undefined : age.stage(level).key;
   return (
-    <details className="catalog-notes">
-      <summary>Характеристики из каталога</summary>
-      <dl>
-        {rows.map(([label, value]) => (
-          <Fragment key={label}>
-            <dt>{label}</dt>
-            <dd>{typeof value === 'number' ? number.format(value) : value || '—'}</dd>
-          </Fragment>
-        ))}
-        {catalog.specialAbility && (
-          <>
-            <dt>Способность</dt>
-            <dd>{catalog.specialAbility}</dd>
-          </>
-        )}
-      </dl>
-    </details>
-  );
-}
-
-function StageGallery({ species }: { species: string }) {
-  return (
-    <details className="catalog-notes">
-      <summary>Этапы взросления</summary>
-      <div className="growth-gallery">
-        {age.stages.map((stage, index) => (
-          <figure key={stage.key}>
-            <DragonPortrait loading="lazy" species={species} level={stage.minLevel} />
+    <div className="growth-gallery" role="group" aria-label="Этапы взросления">
+      {age.stages.map((stage, index) => {
+        const isCurrent = stage.key === current;
+        const justFed = isCurrent && meal > 0;
+        const celebrate = isCurrent && milestone;
+        return (
+          <figure key={stage.key} aria-current={isCurrent || undefined}>
+            <div
+              key={justFed ? meal : 0}
+              className={'detail-art' + (justFed ? ' just-fed' : '') + (celebrate ? ' growth-milestone' : '')}
+            >
+              <DragonPortrait className="detail-portrait" species={species} level={stage.minLevel} />
+              {justFed && <img className="detail-feed-fruit" src="assets/settlement/fruit.webp" alt="" />}
+            </div>
             <figcaption>
               <b>{stage.name}</b>
               <small>
@@ -74,13 +55,15 @@ function StageGallery({ species }: { species: string }) {
               </small>
             </figcaption>
           </figure>
-        ))}
-      </div>
-      <p>
-        На 5-м и 10-м уровнях дракон может повзрослеть за двойную порцию. На 20-м уровне здоровье и атака
-        получают прибавку {bonusLabel(20)}, на 30-м — {bonusLabel(30)}.
-      </p>
-    </details>
+        );
+      })}
+      {milestone && (
+        <span className="growth-banner" role="status">
+          <Icon name="spark" size={15} />
+          {milestone}
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -92,38 +75,55 @@ function EggDelivery({
   species,
 }: Pick<PageProps, 'state' | 'act' | 'notice' | 'go'> & { species: Species }) {
   const hatchery = () => go('nursery', 'hatchery');
-  if (state.egg?.species === species.id)
+  const hatcheryFull = !facilities.freeNest(state);
+  if (hatcheryFull) {
+    for (const building of facilities.list(state)) {
+      if (building.type !== 'hatchery') continue;
+      const nest = building.eggs.findIndex((egg) => egg?.species === species.id);
+      if (nest < 0) continue;
+      return (
+        <>
+          <p>Яйцо этого дракона уже в инкубаторе.</p>
+          <button
+            className="btn full"
+            data-action="hatchery"
+            onClick={() => go('nursery', facilities.target('hatchery', building.slot, nest))}
+          >
+            <Icon name="egg" /> В инкубатор
+          </button>
+        </>
+      );
+    }
+  }
+  if (state.tutorial) return <p>Доставка яиц из Атласа откроется после первых шагов.</p>;
+  if (!facilities.building(state, 'hatchery'))
     return (
-      <>
-        <p>Яйцо этого дракона уже в инкубаторе.</p>
-        <button className="btn full" data-action="hatchery" onClick={hatchery}>
-          <Icon name="egg" /> В инкубатор
-        </button>
-      </>
+      <button className="btn full" onClick={() => go('home', 'build')}>
+        <Icon name="egg" /> Построить инкубатор
+      </button>
     );
-  const price = game.catalogEggCost(species.id);
+  const nativePrice = tutorial.starterEggCost(species.id);
+  const price = nativePrice || game.catalogEggCost(species.id);
   function order() {
-    const result = act((draft) => game.buyCatalogEgg(draft, species.id));
+    const result = act((draft) =>
+      nativePrice ? game.buyStarterEgg(draft, species.id) : game.buyCatalogEgg(draft, species.id),
+    );
     notice(result.message);
-    if (result.ok) hatchery();
+    if (result.ok) go('nursery', facilities.target('hatchery', result.slot, result.nest));
   }
   return (
     <>
-      <div className="breeding-hint">
-        <span>Вылупление на острове</span>
-        <b>{species.catalog?.timing.hatching || '1 минута'}</b>
-      </div>
       <button
         className="btn full"
         data-action="order-egg"
-        disabled={Boolean(state.egg) || state.gold < price}
+        disabled={hatcheryFull || state.gold < price}
         onClick={order}
       >
-        <Icon name="egg" /> Доставить яйцо · {price} золота
+        <Icon name="egg" /> Доставить яйцо · {number.format(price)} золота
       </button>
-      {state.egg ? (
+      {hatcheryFull ? (
         <button className="text-btn" data-action="hatchery" onClick={hatchery}>
-          Инкубатор занят · Открыть
+          Все гнёзда заняты · Открыть инкубатор
         </button>
       ) : (
         state.gold < price && <small className="shortage">Нужно ещё {price - state.gold} золота.</small>
@@ -147,61 +147,60 @@ function DetailBody({ id, ...props }: DetailProps) {
   const species = game.SPECIES[dragon?.species ?? selectedId];
   if (!species) return null;
   const siblings = state.dragons.filter((d) => d.species === species.id);
-  const stats = dragon ? game.stats(species.id, dragon.level) : null;
-  const milestone = meal && dragon ? growthMilestone(dragon.level) : '';
+  const level = dragon?.level ?? 1;
+  const stats = game.stats(species.id, level, dragon?.strengthenedAt);
+  const milestone = meal && dragon ? growthMilestone(dragon) : '';
   return (
-    <>
-      <div
-        key={meal}
-        className={'detail-art' + (meal ? ' just-fed' : '') + (milestone ? ' growth-milestone' : '')}
-      >
-        <DragonPortrait className="detail-portrait" species={species.id} level={dragon?.level} />
-        {milestone && (
-          <span className="growth-banner" role="status">
-            <Icon name="spark" size={15} />
-            {milestone}
-          </span>
-        )}
-        {meal > 0 && <img className="detail-feed-fruit" src="assets/settlement/fruit.webp" alt="" />}
-      </div>
-      <div className="detail-copy">
-        <div className="eyebrow">
-          <Icon name="book" size={14} /> Вид {ordinal(speciesIds.indexOf(species.id) + 1)} /{' '}
-          {ordinal(speciesIds.length)}
-        </div>
-        <h2>{dragon ? game.dragonLabel(dragon) : species.name}</h2>
-        {species.catalog?.nameEn && <small>{species.catalog.nameEn}</small>}
-        <div className="detail-tags">
-          <ElementBadge id={species.id} />
-          <span>{species.rarity}</span>
-        </div>
-        {species.catalog ? (
-          <p>Жилища на острове · {species.affinities.map((key) => game.BUILDINGS[key].element).join(', ')}</p>
-        ) : (
-          <p>{species.description}</p>
-        )}
-        <div className="food-elements">Стихии корма · {game.foodElements(species.id).join(', ')}</div>
-        {dragon && stats && (
-          <>
-            {siblings.length > 1 && (
-              <label className="detail-instance">
-                Мои драконы этого вида
-                <select
-                  data-instance=""
-                  value={dragon.id}
-                  onChange={(event) => {
-                    setSelectedId(event.target.value);
-                    setMeal(0);
-                  }}
-                >
-                  {siblings.map((other) => (
-                    <option key={other.id} value={other.id}>
-                      {game.dragonLabel(other)} · Ур. {other.level}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
+    <Modal
+      label={species.name}
+      onClose={props.closeModal}
+      header={
+        <header className="dialog-title">
+          <div className="eyebrow">
+            <Icon name="book" size={14} /> Вид {ordinal(speciesIds.indexOf(species.id) + 1)} /{' '}
+            {ordinal(speciesIds.length)}
+          </div>
+          <h2>{dragon ? game.dragonLabel(dragon) : species.name}</h2>
+          {species.catalog?.nameEn && <small>{species.catalog.nameEn}</small>}
+          <div className="detail-tags">
+            <ElementBadge id={species.id} />
+            <span>{species.rarity}</span>
+          </div>
+        </header>
+      }
+    >
+      <div className="dragon-detail">
+        <StageGallery species={species.id} level={dragon?.level} meal={meal} milestone={milestone} />
+        <div className="detail-copy">
+          {species.catalog ? (
+            <p>
+              Жилища на острове · {species.affinities.map((key) => game.BUILDINGS[key].element).join(', ')}
+            </p>
+          ) : (
+            <p>{species.description}</p>
+          )}
+          <div className="food-elements">Стихии корма · {game.foodElements(species.id).join(', ')}</div>
+          {dragon && siblings.length > 1 && (
+            <label className="detail-instance">
+              Мои драконы этого вида
+              <select
+                data-instance=""
+                value={dragon.id}
+                onChange={(event) => {
+                  setSelectedId(event.target.value);
+                  setMeal(0);
+                }}
+              >
+                {siblings.map((other) => (
+                  <option key={other.id} value={other.id}>
+                    {game.dragonLabel(other)} · Ур. {other.level}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!dragon && <p className="detail-level">Характеристики на 1-м уровне</p>}
+          {stats && (
             <div className="stats">
               {(
                 [
@@ -217,55 +216,64 @@ function DetailBody({ id, ...props }: DetailProps) {
                 </div>
               ))}
             </div>
-            <p className="detail-level">
-              {age.stage(dragon.level).name} · Уровень{' '}
-              <strong>
-                {dragon.level} / {game.MAX_LEVEL}
-              </strong>
-            </p>
-            {game.levelBonus(dragon.level) > 1 && (
-              <div className="growth-bonus">
-                <Icon name="shield" size={16} /> Здоровье и атака {bonusLabel(dragon.level)}
-              </div>
-            )}
-            <FeedingControls
-              key={dragon.id}
-              {...props}
-              id={dragon.id}
-              onFed={() => setMeal((count) => count + 1)}
-            />
-          </>
-        )}
-        {species.catalog ? (
-          <EggDelivery {...props} species={species} />
-        ) : (
-          <>
-            {!dragon && (
-              <div className="breeding-hint">
-                <span>Родители в логове разведения</span>
-                <b>{nativeParents(species.id)}</b>
-              </div>
-            )}
+          )}
+          <p className="detail-level">
+            В жилище 1-го уровня
+            <strong>{number.format(game.dragonGoldPerHour(species.id, level))} золота в час</strong>
+          </p>
+          {dragon && (
+            <>
+              <p className="detail-level">
+                {age.stage(dragon.level).name} · Уровень{' '}
+                <strong>
+                  {dragon.level} / {game.MAX_LEVEL}
+                </strong>
+              </p>
+              {dragon.strengthenedAt && (
+                <div className="growth-bonus">
+                  <Icon name="shield" size={16} /> Здоровье и атака {bonusLabel(dragon.strengthenedAt)}
+                </div>
+              )}
+              <FeedingControls
+                key={dragon.id}
+                {...props}
+                id={dragon.id}
+                onFed={() => setMeal((count) => count + 1)}
+              />
+            </>
+          )}
+          {species.catalog || (!state.tutorial && tutorial.starterEggCost(species.id) > 0) ? (
+            <EggDelivery {...props} species={species} />
+          ) : null}
+          {!species.catalog && tutorial.canEnter(state, 'nursery', 'den') && (
+            <>
+              {!dragon && nativeParents(species.id) && (
+                <div className="breeding-hint">
+                  <span>Родители в логове разведения</span>
+                  <b>{nativeParents(species.id)}</b>
+                </div>
+              )}
+              <button
+                className="btn secondary full"
+                data-action="breeding-den"
+                onClick={() => go('nursery', 'den')}
+              >
+                <Icon name="egg" /> В логово разведения
+              </button>
+            </>
+          )}
+          {tutorial.canEnter(state, 'expeditions') && (
             <button
               className="btn secondary full"
-              data-action="breeding-den"
-              onClick={() => go('nursery', 'den')}
+              data-action="challenge"
+              data-challenge={species.id}
+              onClick={() => go('expeditions', species.id)}
             >
-              <Icon name="egg" /> В логово разведения
+              <Icon name="swords" /> Вызвать на бой
             </button>
-          </>
-        )}
-        <button
-          className="btn secondary full"
-          data-action="challenge"
-          data-challenge={species.id}
-          onClick={() => go('expeditions', species.id)}
-        >
-          <Icon name="swords" /> Вызвать на бой
-        </button>
-        <StageGallery species={species.id} />
-        {species.catalog && <CatalogNotes catalog={species.catalog} />}
+          )}
+        </div>
       </div>
-    </>
+    </Modal>
   );
 }

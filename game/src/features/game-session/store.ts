@@ -7,6 +7,7 @@ interface Session {
   saved: boolean;
   act<R>(command: (state: GameState) => R): R;
   persist(): boolean;
+  startNewGame(now?: number): boolean;
 }
 
 export function createGameStore(storage?: SaveStorage | null, now = Date.now()) {
@@ -32,6 +33,12 @@ export function createGameStore(storage?: SaveStorage | null, now = Date.now()) 
       const saved = game.save(world, storage).ok;
       set({ world, saved });
       return saved;
+    },
+    startNewGame(now) {
+      const world = game.startNewGame(storage, now);
+      if (!world) return false;
+      set({ world, saved: true });
+      return true;
     },
   }));
 }

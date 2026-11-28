@@ -18,7 +18,7 @@ export function Brand({ home }: { home: () => void }) {
       </svg>
       <span className="brand-name">Драконий атлас</span>
       <span className="island-seal" aria-hidden="true">
-        <img src="assets/settlement/ember.webp" alt="" />
+        <img src="assets/dragons/ember.webp" alt="" />
       </span>
       <span className="island-heading">
         <small>Архипелаг Аурелии</small>

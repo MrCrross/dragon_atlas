@@ -5,8 +5,9 @@ import { game, type GameState } from '../src/entities/game';
 import type { PageProps } from '../src/features/game-session';
 import { ExpeditionsPage } from '../src/pages/expeditions';
 import { advancePlayback, startPlayback, timing } from '../src/pages/expeditions/playback';
+import { establishedIsland } from './established-island';
 
-function setup(target?: string, state = game.create(0)) {
+function setup(target?: string, state = establishedIsland(0)) {
   let back: (() => boolean) | null = null;
   const props: PageProps = {
     state,
@@ -37,7 +38,7 @@ afterEach(() => {
 
 describe('expedition screens', () => {
   it('shows locked routes, selects individuals and keeps keyboard focus on the edited row', () => {
-    const state = game.create(0);
+    const state = establishedIsland(0);
     state.dragons.push({ id: 'ember~2', species: 'ember', level: 2 });
     const view = setup(undefined, state);
     fireEvent.click(screen.getByRole('button', { name: /02.*Закрыто/ }));
@@ -58,7 +59,7 @@ describe('expedition screens', () => {
   });
 
   it('pages and filters a large roster, discards staged changes on Android Back', () => {
-    const state = game.create(0);
+    const state = establishedIsland(0);
     for (let n = 2; n <= 26; n++) state.dragons.push({ id: 'ember~' + n, species: 'ember', level: 1 });
     const view = setup(undefined, state);
     fireEvent.click(screen.getByRole('button', { name: 'Изменить отряд' }));
@@ -134,7 +135,7 @@ describe('expedition screens', () => {
 });
 
 it('skipping from any animation phase gives the same final meters and never mutates the report', () => {
-  const state: GameState = game.create(0);
+  const state: GameState = establishedIsland(0);
   const report = game.spar(state, 'grove', 3, () => 0.5);
   if (!report.ok) throw Error(report.message);
   const original = JSON.stringify(report);

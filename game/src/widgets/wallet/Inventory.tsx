@@ -1,46 +1,102 @@
+import { useState } from 'react';
 import { game, type GameState, type Age } from '../../entities/game';
 import { FoodMark } from '../../entities/food';
+import { Modal } from '../../shared/ui/Modal';
 
-const ages: [Age, string][] = [
-  ['baby', 'Для детёнышей'],
-  ['young', 'Для подростков'],
-  ['adult', 'Для взрослых'],
-];
-export function Inventory({ state }: { state: GameState }) {
-  const total = game.foodTotal(state);
+const ages: Record<Age, string> = {
+  baby: 'Для детёнышей',
+  young: 'Для подростков',
+  adult: 'Для взрослых',
+};
+const foods = Object.values(game.FOODS);
+const label = 'Запасы корма';
+
+export function Inventory({ state, close }: { state: GameState; close: () => void }) {
+  const [age, setAge] = useState('');
+  const [element, setElement] = useState('');
+  const farmLevels = new Map<string, number>();
+  for (const building of state.buildings) {
+    if (building.kind === 'farm' && building.level > (farmLevels.get(building.type) ?? 0)) {
+      farmLevels.set(building.type, building.level);
+    }
+  }
+  const available = foods.filter(({ id }) => {
+    const crop = game.CROPS[id];
+    return (farmLevels.get(crop.farmType) ?? 0) >= crop.minLevel;
+  });
+  const elements = [...new Set(available.flatMap((food) => food.element ?? []))].sort((a, b) =>
+    a.localeCompare(b, 'ru'),
+  );
+  const visible = available.filter(
+    (food) => (!age || food.age === age) && (!element || food.element === element),
+  );
   return (
-    <div className="island-panel food-inventory">
-      <header className="ip-catalog-head">
-        <h2>Запасы корма</h2>
-        <p>Всего на складе · {total.toLocaleString('ru-RU')}</p>
-      </header>
+    <Modal
+      label={label}
+      onClose={close}
+      className="island-panel food-inventory"
+      header={
+        <header className="ip-catalog-head">
+          <h2>{label}</h2>
+          <p>Всего на складе · {game.foodTotal(state).toLocaleString('ru-RU')}</p>
+        </header>
+      }
+    >
       <div className="ip-body">
-        {ages.map(([age, label]) => {
-          const foods = Object.values(game.FOODS).filter(
-            (food) => food.age === age && game.foodAmount(state, food.id) > 0,
-          );
-          return foods.length ? (
-            <section key={age}>
-              <h3>{label}</h3>
-              <ul>
-                {foods.map((food) => {
-                  return (
-                    <li key={food.id}>
-                      <FoodMark element={food.element} />
-                      <span>
-                        <strong>{food.name}</strong>
-                        <small>{food.element ?? 'Общий корм'}</small>
-                      </span>
-                      <b>{game.foodAmount(state, food.id).toLocaleString('ru-RU')}</b>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : null;
-        })}
-        {total === 0 && <p>Склад пуст. Вырастите корм на ферме или отправьте отряд в экспедицию.</p>}
+        <div className="food-inventory-filters">
+          <label className="food-choice">
+            <span>Возраст</span>
+            <select value={age} onChange={(event) => setAge(event.target.value)}>
+              <option value="">Все возрасты</option>
+              {Object.entries(ages).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="food-choice">
+            <span>Стихия</span>
+            <select value={element} onChange={(event) => setElement(event.target.value)}>
+              <option value="">Все виды</option>
+              {elements.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {visible.length ? (
+          <ul>
+            {visible.map((food) => {
+              const crop = game.CROPS[food.id];
+              const farm = game.BUILDINGS[crop.farmType];
+              return (
+                <li key={food.id}>
+                  <FoodMark element={food.element} />
+                  <span>
+                    <strong>{food.name}</strong>
+                    <small>
+                      {food.element ?? 'Общий корм'} · {ages[food.age]}
+                    </small>
+                    <small>
+                      {farm.name}, ур. {crop.minLevel}
+                    </small>
+                  </span>
+                  <b>{game.foodAmount(state, food.id).toLocaleString('ru-RU')}</b>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="ip-hint">
+            {available.length
+              ? 'Нет доступного корма для выбранных фильтров.'
+              : 'Постройте ферму, чтобы выращивать корм.'}
+          </p>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 }

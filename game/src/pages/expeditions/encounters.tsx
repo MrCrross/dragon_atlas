@@ -25,7 +25,8 @@ export function stageNumber(id: number) {
 }
 
 export function RewardList({ reward }: { reward: DisplayReward }) {
-  if (!reward.gold && !reward.food && !reward.boostHours) return <small>Запасы заполнены</small>;
+  if (!reward.gold && !reward.food && !reward.boostHours && !reward.building)
+    return <small>Запасы заполнены</small>;
   return (
     <>
       {reward.gold > 0 && (
@@ -47,6 +48,12 @@ export function RewardList({ reward }: { reward: DisplayReward }) {
           {reward.boostChance !== undefined && reward.boostChance < 1
             ? ' · шанс ' + Math.round(reward.boostChance * 100) + '%'
             : ''}
+        </span>
+      )}
+      {reward.building && (
+        <span className="ex-res">
+          <Icon name="egg" size={16} />
+          {game.BUILDINGS[reward.building].name} · бесплатно в меню «Строить»
         </span>
       )}
     </>
@@ -197,7 +204,7 @@ export function RivalPicker({
   const normalized = searchText(query);
   const matches = rivalIndex.filter((entry) => entry.terms.includes(normalized));
   const opponent = matches.find((entry) => entry.spec.id === rival)?.spec ?? matches[0]?.spec;
-  const stats = opponent && game.stats(opponent.id, level);
+  const stats = opponent && game.stats(opponent.id, level, game.strengthMilestone(level));
   return (
     <>
       <div className="ex-section-head">

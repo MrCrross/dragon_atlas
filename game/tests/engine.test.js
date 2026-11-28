@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import artStatus from "../art-status.json";
 import {game as Game} from "../src/entities/game";
 import catalog from "../src/entities/game/model/catalog.json";
+import { breedingDen, establishedIsland, hatchery } from './established-island';
 
 function memoryStorage() {
   const values = new Map();
@@ -21,7 +22,7 @@ function seeded(seed) {
 }
 
 test("each inhabited home accrues its own capped gold while an unplanted farm stays empty", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   assert.deepEqual(Game.production(state, 0), { gold: 18, food: 0 });
   assert.equal(Game.collectHabitat(state, 3, 0).ok, false);
   for (const slot of [0, 1, 2]) assert.equal(Game.collectHabitat(state, slot, 0).gold, 6);
@@ -42,7 +43,7 @@ test("each inhabited home accrues its own capped gold while an unplanted farm st
 });
 
 test("an egg survives relaunch, hatches once and produces gold only after compatible housing", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   assert.equal(Game.recipe("tide", "ember"), "mist");
   assert.equal(Game.breed(state, "ember", "ember", 0).ok, false);
   assert.equal(Game.breed(state, "ember", "tide", 0).ok, true);
@@ -70,7 +71,7 @@ test("an egg survives relaunch, hatches once and produces gold only after compat
 });
 
 test("all seven native species can be bred using island resources and local time", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   let now = 86400000;
   for (const slot of [0, 1, 2]) Game.collectHabitat(state, slot, now);
   for (const [a, b, id] of [
@@ -95,8 +96,9 @@ test("finished catalog species are playable and pending species stay unavailable
   assert.equal(new Set([...ready, ...pending]).size, artStatus.catalogTotal);
   assert.deepEqual(ready, catalog.map(s => s.id));
   assert.deepEqual(Object.keys(Game.SPECIES), [...Game.NATIVE_SPECIES, ...ready]);
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   const store = memoryStorage();
+  const prices = { "Редкий": 50, "Эпический": 80, "Легендарный": 120, "Величайший": 180, "Босс": 250 };
   let now = 0;
   for (const id of pending) {
     assert.equal(Game.buyCatalogEgg(state, id, now).ok, false);
@@ -109,12 +111,17 @@ test("finished catalog species are playable and pending species stay unavailable
     assert.deepEqual(s.catalog.acquisition, row.acquisition);
     assert.deepEqual(s.catalog.timingSeconds, row.timingSeconds);
     const cost = Game.catalogEggCost(s.id);
+    assert.equal(cost, prices[s.rarity]);
+    state.gold = cost - 1;
+    assert.equal(Game.buyCatalogEgg(state, s.id, now).ok, false);
+    assert.equal(state.gold, cost - 1);
+    assert.equal(hatchery(state).eggs[0], null);
     state.gold = cost;
     const result = Game.buyCatalogEgg(state, s.id, now);
     assert.ok(result.ok);
     assert.equal(state.gold, 0);
     now += Game.hatchDuration(s.id);
-    assert.equal(state.egg.readyAt, now);
+    assert.equal(hatchery(state).eggs[0].readyAt, now);
     assert.equal(Game.hatch(state, now - 1).ok, false);
     assert.equal(Game.hatch(state, now).dragon.id, s.id);
     assert.ok(s.affinities.length && s.affinities.every(a => Game.BUILDINGS[a]?.kind === "habitat"));
@@ -130,17 +137,17 @@ test("finished catalog species are playable and pending species stay unavailable
 });
 
 test("an imported egg keeps its full deadline after reloading and fractional income after moving", () => {
-  const id = "dml-1596", state = Game.create(0), store = memoryStorage();
+  const id = "dml-1596", state = establishedIsland(0), store = memoryStorage();
   assert.equal(Game.buyCatalogEgg(state, "__proto__", 0).ok, false);
   assert.equal(Game.buyCatalogEgg(state, "ember", 0).ok, false);
   assert.ok(Game.buyCatalogEgg(state, id, 1000).ok);
-  const readyAt = state.egg.readyAt;
+  const readyAt = hatchery(state).eggs[0].readyAt;
   assert.ok(readyAt > 86400000);
   assert.equal(Game.buyCatalogEgg(state, id, 1000).ok, false);
-  assert.equal(state.gold, 70);
+  assert.equal(state.gold, 40);
   assert.ok(Game.save(state, store).ok);
   const reloaded = Game.load(store, 4000);
-  assert.deepEqual(reloaded.egg, state.egg);
+  assert.deepEqual(hatchery(reloaded).eggs[0], hatchery(state).eggs[0]);
   assert.equal(Game.hatch(reloaded, readyAt).dragon.id, id);
   assert.equal(Game.assignDragon(reloaded, "tide", null, readyAt).ok, true);
   assert.equal(Game.assignDragon(reloaded, id, 1, readyAt).ok, true);
@@ -154,7 +161,7 @@ test("an imported egg keeps its full deadline after reloading and fractional inc
 });
 
 test("construction and moves enforce plot limits, capacity, element and a single residence", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   for (const [slot, type] of [[0, "wood"], [10, "water"], [2.1, "farm"], [4, "__proto__"]]) {
     assert.equal(Game.build(state, slot, type, 0).ok, false);
   }
@@ -182,7 +189,7 @@ test("construction and moves enforce plot limits, capacity, element and a single
 });
 
 test("habitat upgrades never retroactively increase the production rate or storage cap", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   const late = 86400000;
   Game.collectHabitat(state, 1, late);
   Game.collectHabitat(state, 2, late);
@@ -198,7 +205,7 @@ test("habitat upgrades never retroactively increase the production rate or stora
 });
 
 test("farms grow independently, settle offline and use the level paid for at planting", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   assert.equal(Game.build(state, 4, "farm", 0).ok, true);
   assert.equal(Game.plant(state, 2, "grain", 0).ok, false);
   assert.equal(Game.plant(state, 3, "toString", 0).ok, false);
@@ -226,7 +233,7 @@ test("farms grow independently, settle offline and use the level paid for at pla
 test("every crop changes stage at the third boundaries and yields only at full progress", () => {
   for (const crop of Object.values(Game.CROPS)) {
     const planted = 123456;
-    const state = Game.create(planted);
+    const state = establishedIsland(planted);
     state.gold = 1000;
     const slot = crop.farmType === "farm" ? 3 : Game.build(state, 4, crop.farmType, planted).building.slot;
     for (let level = 1; level < crop.minLevel; level++) {
@@ -262,7 +269,7 @@ test("every crop changes stage at the third boundaries and yields only at full p
 test("older and current offline saves project growth and settle each tapped building once", () => {
   for (const version of [2, 3]) {
     const planted = 250000;
-    const state = Game.create(planted);
+    const state = establishedIsland(planted);
     Game.plant(state, 3, "berry", planted);
     state.version = version;
     if (version === 2) {
@@ -299,7 +306,7 @@ test("older and current offline saves project growth and settle each tapped buil
 });
 
 test("mature produce and gold above the wallet limit remain on their original plots", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   Game.plant(state, 3, "grain", 0);
   state.gold = 9999998;
   state.food = 9999997;
@@ -317,7 +324,7 @@ test("mature produce and gold above the wallet limit remain on their original pl
 });
 
 test("one island tap collects all ready buildings at the same time and leaves other buildings untouched", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   state.gold = 400;
   for (const slot of [4, 5, 6]) assert.equal(Game.build(state, slot, "farm", 0).ok, true);
   assert.equal(Game.build(state, 7, "fire", 0).ok, true);
@@ -344,7 +351,7 @@ test("one island tap collects all ready buildings at the same time and leaves ot
 });
 
 test("bulk collection fills each wallet independently and preserves overflow on its source building", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   Game.build(state, 4, "farm", 0);
   for (const slot of [3, 4]) Game.plant(state, slot, "grain", 0);
   const max = 9999999;
@@ -386,10 +393,10 @@ test("v1 migration preserves the campaign, team, egg and uncollected offline ear
   store.setItem(Game.SAVE_KEY, JSON.stringify(old));
   const now = 32000;
   const state = Game.load(store, now);
-  assert.equal(state.version, 6);
+  assert.equal(state.version, Game.create(now).version);
   assert.deepEqual(state.dragons, old.dragons.map((dragon, i) => ({...dragon, level: [1, 6, 7, 11][i]})));
   assert.deepEqual(state.team, old.team);
-  assert.deepEqual(state.egg, old.egg);
+  assert.deepEqual(hatchery(state).eggs[0], old.egg);
   assert.equal(state.cleared, 3);
   assert.equal(state.gold, 9 + 7 + 2 * 4);
   assert.equal(state.food, 22 + 2 + 2 * 3);
@@ -400,7 +407,7 @@ test("v1 migration preserves the campaign, team, egg and uncollected offline ear
 });
 
 test("free placement uses arbitrary map coordinates and rejects unavailable ground without charging", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   const before = JSON.stringify(state);
   for (const [x, y] of [
     [0, 0], [50, 95], [45, 85], [13, 45], [76, 31], [90, 94], [84.6, 82.8],
@@ -421,7 +428,7 @@ test("free placement uses arbitrary map coordinates and rejects unavailable grou
 });
 
 test("moving homes and planted farms preserves residents, production fractions, crop deadline and wallet", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   Game.upgradeBuilding(state, 0, 6500);
   Game.feed(state, "ember", 11000);
   Game.plant(state, 3, "berry", 12000);
@@ -452,39 +459,39 @@ test("moving homes and planted farms preserves residents, production fractions, 
 });
 
 test("v2 migration keeps all ten old buildings in place, lets an eleventh be built and recovers invalid layouts", () => {
-  const old = Game.create(0);
+  const old = establishedIsland(0);
   old.gold = 1300;
   for (let slot = 4; slot < 10; slot++) assert.equal(Game.build(old, slot, "fire", 0).ok, true);
   Game.upgradeBuilding(old, 4, 5000);
   Game.assignDragon(old, "ember", 4, 8000);
   Game.plant(old, 3, "berry", 12000);
   old.version = 2;
-  const points = old.buildings.map(b => [b.x, b.y]);
+  const points = old.buildings.filter(b => b.kind !== "facility").map(b => [b.x, b.y]);
   for (const b of old.buildings) { delete b.x; delete b.y; }
   const store = memoryStorage();
   store.setItem(Game.SAVE_KEY, JSON.stringify(old));
   const migrated = Game.load(store, 15000);
-  assert.equal(migrated.version, 6);
-  assert.deepEqual(migrated.buildings.map(b => [b.x, b.y]), points);
+  assert.equal(migrated.version, Game.create(15000).version);
+  assert.deepEqual(migrated.buildings.filter(b => b.kind !== "facility").map(b => [b.x, b.y]), points);
   assert.deepEqual(migrated.buildings[4].residents, ["ember"]);
   assert.equal(migrated.buildings[4].level, 2);
   assert.deepEqual(migrated.buildings[3].crop, old.buildings[3].crop);
   const more = Game.buildAt(migrated, "fire", 58, 25.5, 16000);
-  assert.equal(more.building.slot, 10);
-  assert.equal(Game.moveBuilding(migrated, 10, 37, 78, 18000).ok, true);
+  assert.equal(more.building.slot, 12);
+  assert.equal(Game.moveBuilding(migrated, more.building.slot, 37, 78, 18000).ok, true);
   Game.save(migrated, store);
   const loaded = Game.load(store, 18000);
-  assert.deepEqual(loaded.buildings.map(b => [b.x,b.y]), [...points, [37,78]]);
+  assert.deepEqual(loaded.buildings.filter(b => b.kind !== "facility").map(b => [b.x,b.y]), [...points, [37,78]]);
   const broken = JSON.parse(store.getItem(Game.SAVE_KEY));
   Object.assign(broken.buildings[3], { x: broken.buildings[0].x, y: broken.buildings[0].y });
   store.setItem(Game.SAVE_KEY, JSON.stringify(broken));
   const recovered = Game.load(store, 18000);
-  assert.deepEqual(recovered.buildings.map(b => [b.x, b.y]), points);
+  assert.deepEqual(recovered.buildings.filter(b => b.kind !== "facility").map(b => [b.x, b.y]), points);
   assert.deepEqual(recovered.buildings[3].crop, old.buildings[3].crop);
 });
 
 test("clock rollback across process restart never repeats gold or shortens farming and breeding", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   const last = 60000;
   assert.equal(Game.collectHabitat(state, 0, last).gold, 10);
   Game.plant(state, 3, "grain", last);
@@ -494,12 +501,12 @@ test("clock rollback across process restart never repeats gold or shortens farmi
   const back = Game.load(store, 0);
   assert.equal(Game.buildingInfo(back, 0, last).storedGold, 0);
   assert.equal(Game.collectHabitat(back, 0, last).ok, false);
-  assert.equal(back.breeding.readyAt, 90000);
+  assert.equal(breedingDen(back).breeding.readyAt, 90000);
   assert.equal(Game.transferEgg(back, 89999).ok, false);
   assert.equal(Game.harvest(back, 3, 89999).ok, false);
   assert.equal(Game.harvest(back, 3, 90000).food, 15);
   assert.equal(Game.transferEgg(back, 90000).ok, true);
-  assert.equal(back.egg.readyAt, 150000);
+  assert.equal(hatchery(back).eggs[0].readyAt, 150000);
   assert.equal(Game.collectHabitat(back, 0, 90000).gold, 2);
   // Actions while the wall clock is still behind use the same island clock.
   Game.build(back, 4, "fire", 0);
@@ -514,7 +521,7 @@ test("clock rollback across process restart never repeats gold or shortens farmi
 });
 
 test("island expansions unlock new ground in order and retain relocated and new buildings", () => {
-  const state = Game.create(0), storage = memoryStorage();
+  const state = establishedIsland(0), storage = memoryStorage();
   const [meadow,cove] = Game.TERRITORIES;
   const initial = JSON.stringify(state);
   assert.equal(Game.expandIsland(state, "cove", 42).ok, false);
@@ -527,7 +534,7 @@ test("island expansions unlock new ground in order and retain relocated and new 
   assert.equal(Game.plant(state, 3, "grain", 44).ok, true);
   assert.equal(Game.moveBuilding(state, 3, meadow.x, meadow.y, 45).ok, true);
   assert.equal(Game.placementCheck(state, "fire", meadow.x, meadow.y).ok, false);
-  assert.equal(Game.placementCheck(state, "fire", 145, 67).ok, false);
+  assert.equal(Game.placementCheck(state, "fire", 101, 67).ok, false);
   assert.equal(Game.placementCheck(state, "fire", cove.x, cove.y).ok, false);
   Game.collectAll(state, 86400000);
   assert.equal(Game.expandIsland(state, "cove", 86400000).ok, true);
@@ -541,20 +548,117 @@ test("island expansions unlock new ground in order and retain relocated and new 
   assert.equal(Game.harvest(loaded, 3, 86400000 + Game.CROPS.berry.durationMs).food, 55);
 });
 
+test("purchased islands have a landing and independently clearable construction ground", () => {
+  const state = establishedIsland(0), storage = memoryStorage();
+  const [east, west] = Game.TERRITORIES;
+  assert.ok(east.x > 100 && west.x < 0);
+  assert.equal(Game.clearPlot(state, east.plots[0].id, 5).ok, false);
+  state.gold = east.cost;
+  assert.ok(Game.expandIsland(state, east.id, 10).ok);
+  const before = JSON.stringify(state);
+  assert.equal(Game.clearPlot(state, east.plots[0].id, 20).ok, false);
+  assert.equal(Game.clearPlot(state, west.plots[0].id, 20).ok, false);
+  assert.equal(Game.clearPlot(state, "absent", 20).ok, false);
+  assert.equal(JSON.stringify(state), before);
+  state.gold = 1000;
+  assert.ok(Game.expandIsland(state, west.id, 20).ok);
+  for (const island of [west, east]) {
+    assert.ok(Game.placementCheck(state, "wood", island.x, island.y).ok);
+    for (const plot of [...island.plots].reverse()) {
+      assert.equal(Game.buildAt(state, "farm", plot.x, plot.y, 25).ok, false);
+      assert.equal(Game.moveBuilding(state, 3, plot.x, plot.y, 25).ok, false);
+      const costBefore = state.gold;
+      assert.ok(Game.clearPlot(state, plot.id, 30).ok);
+      assert.ok(Game.placementCheck(state, "farm", plot.x, plot.y).ok);
+      assert.equal(Game.clearPlot(state, plot.id, 50).ok, false);
+      assert.equal(state.gold, costBefore - plot.cost);
+      Game.save(state, storage);
+      const resumed = Game.load(storage, 30);
+      assert.equal(resumed.gold, state.gold);
+      assert.deepEqual(resumed.clearedPlots, state.clearedPlots);
+      for (const other of island.plots) {
+        assert.equal(Game.placementCheck(resumed, "farm", other.x, other.y).ok, resumed.clearedPlots.includes(other.id));
+      }
+    }
+  }
+  const plot = west.plots[0];
+  assert.ok(Game.buildAt(state, "wood", plot.x, plot.y, 30).ok);
+  Game.tick(state, 30);
+  Game.save(state, storage);
+  assert.deepEqual(Game.load(storage, 30), state);
+});
+
+test("each fully cleared island offers building space comparable to the starting island", () => {
+  const state = establishedIsland(0);
+  state.buildings = [];
+  state.gold = 1000;
+  function available(centerX) {
+    let count = 0;
+    for (let x = centerX - 50; x <= centerX + 50; x += 2) {
+      for (let y = 0; y <= 100; y += 2) {
+        if (Game.placementCheck(state, "farm", x, y).ok) count++;
+      }
+    }
+    return count;
+  }
+  const home = available(50);
+  for (const island of Game.TERRITORIES) {
+    assert.ok(Game.expandIsland(state, island.id).ok);
+    const landing = available(island.x);
+    for (const plot of island.plots) assert.ok(Game.clearPlot(state, plot.id).ok);
+    const cleared = available(island.x);
+    assert.ok(landing > 0 && landing < cleared / 2);
+    assert.ok(cleared >= home * 0.8 && cleared <= home * 1.25);
+  }
+});
+
+test("v6 terrace buildings and paid land survive migration from either save slot", () => {
+  const old = establishedIsland(0), storage = memoryStorage();
+  old.version = 6;
+  delete old.clearedPlots;
+  old.territories = 2;
+  old.gold = 387;
+  Game.plant(old, 3, "grain", 0);
+  Object.assign(old.buildings[0], { x: 121, y: 54 });
+  Object.assign(old.buildings[1], { x: 136, y: 55 });
+  Object.assign(old.buildings[3], { x: 180, y: 49 });
+  storage.setItem(Game.SAVE_KEY, JSON.stringify(old));
+  const migrated = Game.load(storage, 0);
+  const [east, west] = Game.TERRITORIES;
+  const positions = [[east.x - 7, east.y - 1], [east.x + 8, east.y], [47, 63], [west.x, west.y]];
+  assert.equal(migrated.version, Game.create(0).version);
+  assert.equal(migrated.gold, old.gold);
+  assert.equal(migrated.territories, 2);
+  assert.deepEqual(migrated.clearedPlots, [east, west].flatMap(island => island.plots.map(p => p.id)));
+  assert.deepEqual(migrated.buildings.filter(b => b.kind !== "facility"), old.buildings.filter(b => b.kind !== "facility").map((b, i) => ({ ...b, x: positions[i][0], y: positions[i][1] })));
+  Game.save(migrated, storage);
+  assert.deepEqual(Game.load(storage, 0), migrated);
+  storage.setItem(Game.SAVE_KEY, "{");
+  assert.deepEqual(Game.load(storage, 0), migrated);
+
+  old.territories = 1;
+  Object.assign(old.buildings[3], { x: 68, y: 62 });
+  storage.setItem(Game.SAVE_KEY, JSON.stringify(old));
+  const firstIsland = Game.load(storage, 0);
+  assert.deepEqual(firstIsland.clearedPlots, east.plots.map(p => p.id));
+  assert.ok(Game.expandIsland(firstIsland, west.id, 1).ok);
+  assert.equal(Game.placementCheck(firstIsland, "farm", west.plots[0].x, west.plots[0].y).ok, false);
+});
+
 test("a legacy incubating egg retains its deadline while the den can prepare a second egg", () => {
-  const old = Game.create(1000), storage = memoryStorage();
+  const old = establishedIsland(1000), storage = memoryStorage();
   old.version = 3; delete old.breeding; delete old.territories;
   old.egg = { species: "mist", parents: ["ember", "tide"], startedAt: 1000, readyAt: 61000 };
   storage.setItem(Game.SAVE_KEY, JSON.stringify(old));
   const state = Game.load(storage, 10001);
-  assert.deepEqual(state.egg, old.egg);
+  assert.deepEqual(hatchery(state).eggs[0], old.egg);
   assert.equal(Game.breed(state, "tide", "ember", 10001).ok, true);
   assert.equal(Game.breed(state, "tide", "grove", 10001).ok, false);
   assert.equal(Game.transferEgg(state, 40001).ok, false);
   Game.save(state, storage);
   const later = Game.load(storage, 62000);
-  assert.deepEqual(later.breeding, state.breeding);
-  assert.deepEqual(later.egg, old.egg);
+  assert.deepEqual(breedingDen(later).breeding, breedingDen(state).breeding);
+  assert.deepEqual(hatchery(later).eggs[0], old.egg);
   assert.equal(Game.hatch(later, 62000).dragon.species, "mist");
   assert.equal(Game.transferEgg(later, 62000).ok, true);
   assert.equal(Game.transferEgg(later, 62000).ok, false);
@@ -564,7 +668,7 @@ test("a legacy incubating egg retains its deadline while the den can prepare a s
 });
 
 test("backup recovery with a rolled-back clock preserves the snapshot's settled gold and crop deadline", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   Game.collectHabitat(state, 1, 120000);
   Game.plant(state, 3, "berry", 120000);
   const wallet = state.gold;
@@ -585,7 +689,7 @@ test("backup recovery with a rolled-back clock preserves the snapshot's settled 
 });
 
 test("feeding checks currency, ownership and level limit before charging", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   const before = state.food;
   const cost = Game.feedCost(state, "ember");
   assert.equal(Game.feed(state, "ember").level, 2);
@@ -595,10 +699,12 @@ test("feeding checks currency, ownership and level limit before charging", () =>
   assert.equal(Game.feed(state, "aurora").ok, false);
   for (const foodId of ["fire-baby", "fire-young", "fire-adult"]) Game.addFood(state, foodId, 4000);
   for (let level = 2; level < Game.MAX_LEVEL; level++) {
+    if (level === 20) assert.equal(Game.strengthen(state, "ember").level, level);
     const advance = level === 5 || level === 10 ? Game.evolve : Game.feed;
     assert.equal(advance(state, "ember").level, level + 1);
   }
   assert.equal(state.dragons[0].level, Game.MAX_LEVEL);
+  assert.equal(Game.strengthen(state, "ember").level, Game.MAX_LEVEL);
   assert.equal(Game.feedCost(state, "ember"), 0);
   const full = JSON.stringify(state);
   assert.equal(Game.feed(state, "ember").ok, false);
@@ -607,7 +713,7 @@ test("feeding checks currency, ownership and level limit before charging", () =>
 });
 
 test("a battle replay accounts for every hit, persists rewards and unlocks only the next stage", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   assert.equal(Game.battle(state, 1).ok, false);
   const result = Game.battle(state, 0, seeded(42));
   assert.equal(result.win, true);
@@ -641,7 +747,7 @@ test("a battle replay accounts for every hit, persists rewards and unlocks only 
 });
 
 test("losing a stage grants nothing and a trained starter team can finish the campaign", () => {
-  const state = Game.create(0);
+  const state = establishedIsland(0);
   state.cleared = Game.STAGES.length - 1;
   Game.setTeam(state, ["ember"]);
   const before = JSON.stringify(state);
@@ -686,19 +792,19 @@ test("losing a stage grants nothing and a trained starter team can finish the ca
 
 test("invalid saves recover from a backup, normalize a damaged roster and handle write errors", () => {
   const storage = memoryStorage();
-  const state = Game.create(1000);
+  const state = establishedIsland(1000);
   Game.save(state, storage);
   Game.feed(state, "tide");
   Game.save(state, storage);
   storage.setItem(Game.SAVE_KEY, "{");
-  assert.deepEqual(Game.load(storage, 1000), Game.create(1000));
-  const damaged = { ...state, cleared: -10, egg: { species: "__proto__", parents: ["ember", "tide"] },
+  assert.deepEqual(Game.load(storage, 1000), establishedIsland(1000));
+  const damaged = { ...state, version: 8, cleared: -10, egg: { species: "__proto__", parents: ["ember", "tide"] },
     dragons: [{ species: "toString" }, { species: "mist", level: 99 }], team: ["bogus", "mist", "mist"] };
   storage.setItem(Game.SAVE_KEY, JSON.stringify(damaged));
   const recovered = Game.load(storage, 1000);
   assert.deepEqual(recovered.team, ["mist"]);
   assert.deepEqual(recovered.dragons.map(d => d.id), ["mist", ...Game.STARTERS]);
   assert.equal(recovered.dragons[0].level, Game.MAX_LEVEL);
-  assert.equal(recovered.egg, null);
+  assert.equal(hatchery(recovered).eggs[0], null);
   assert.equal(Game.save(state, { getItem() { throw Error("unavailable"); } }).ok, false);
 });

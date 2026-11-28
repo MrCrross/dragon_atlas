@@ -15,7 +15,8 @@ from PIL import Image, ImageOps
 GAME = Path(__file__).resolve().parents[1]
 CATALOG = GAME.parent / "references" / "fandom-dragons"
 SPRITES = GAME / "www" / "assets" / "dragons"
-STYLE = GAME / "www" / "assets" / "settlement" / "ember.webp"
+STYLE = GAME / "www" / "assets" / "dragons" / "ember.webp"
+NATIVES = {"amber", "aurora", "bloom", "ember", "grove", "mist", "tide"}
 MAX_EDGE = 384
 MARGIN = 5
 
@@ -90,7 +91,7 @@ def package(dragon_id, source):
 
 def check():
     status = json.loads((GAME / "art-status.json").read_text(encoding="utf-8"))
-    expected = {item["id"] for item in status["ready"]}
+    expected = NATIVES | {item["id"] for item in status["ready"]}
     pending = {item["id"] for item in status["pending"]}
     actual = {file.stem for file in SPRITES.glob("*.webp")}
     if expected - actual or actual - expected - pending:

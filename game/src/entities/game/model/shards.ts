@@ -1,3 +1,4 @@
+import { facilities } from './facilities';
 import type { GameState, Habitat, ProcessKind } from './types';
 import type { game } from './rules';
 type ClockRules = Pick<typeof game, 'SPECIES' | 'BUILDINGS' | 'CROPS' | 'buildingInfo' | 'tick'>;
@@ -58,12 +59,16 @@ function quote(
   kind: ProcessKind,
   slot: number | null | undefined,
   now = Date.now(),
+  nest = 0,
 ) {
   now = Math.max(now, state.clockAt);
   let remainingMs, name;
   let cooldownMs = 0;
   if (kind === 'breeding' || kind === 'egg') {
-    const job = state[kind];
+    const job =
+      kind === 'egg'
+        ? facilities.building(state, 'hatchery', slot ?? undefined)?.eggs[nest]
+        : facilities.building(state, 'den', slot ?? undefined)?.breeding;
     if (!job) return null;
     name = (kind === 'egg' ? 'Вылупление' : 'Скрещивание') + ' · ' + game.SPECIES[job.species].name;
     remainingMs = job.readyAt - now;
@@ -119,9 +124,10 @@ function accelerate(
   slot: number | null | undefined,
   amount: number | 'all' | 'crystal',
   now = Date.now(),
+  nest = 0,
 ) {
   now = Math.max(state.clockAt, now);
-  const offer = quote(game, state, kind, slot, now);
+  const offer = quote(game, state, kind, slot, now, nest);
   if (!offer || !offer.remainingMs) return { ok: false, message: 'Ожидание уже закончилось.' };
   const crystal = amount === 'crystal';
   if (!crystal && offer.cooldownMs)
@@ -147,7 +153,11 @@ function accelerate(
     home.rushReadyAt = Math.max(home.rushReadyAt, now + skipped);
   } else {
     const job =
-      kind === 'farm' ? state.buildings.find((building) => building.slot === slot)?.crop : state[kind];
+      kind === 'farm'
+        ? state.buildings.find((building) => building.slot === slot)?.crop
+        : kind === 'egg'
+          ? facilities.building(state, 'hatchery', slot ?? undefined)?.eggs[nest]
+          : facilities.building(state, 'den', slot ?? undefined)?.breeding;
     // Move both boundaries together to preserve the stage and progress calculation.
     if (!job) return { ok: false, message: 'Процесс завершён.' };
     job.startedAt -= skipped;

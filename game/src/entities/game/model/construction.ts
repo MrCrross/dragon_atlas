@@ -1,5 +1,7 @@
 import { farms } from './farms';
+import { facilities, facilityPlans, legacyFacilitySites } from './facilities';
 import { SPECIES, STARTERS } from './species';
+import { tutorial } from './tutorial';
 import { lookup, recordTime, reject } from './world';
 import type { Building, GameState, Plan } from './types';
 
@@ -59,17 +61,48 @@ const DEPTH_SCALE = 0.68;
 const HABITAT_RADIUS = 6.8;
 const FARM_RADIUS = 6.3;
 const LANDMARKS = [
-  { x: 76, y: 31, radius: 6.5, name: 'инкубатор' },
   { x: 90, y: 94, radius: 6.6, name: 'причал' },
   { x: 84.6, y: 82.8, radius: 3.4, name: 'лестница к причалу' },
-  { x: 13, y: 65, radius: 6.2, name: 'логово разведения' },
   { x: 88, y: 51, radius: 4.7, name: 'ягодное дерево' },
   { x: 51.5, y: 51, radius: 2, name: 'указатель' },
 ];
-// Coordinates stay in the original map's units so existing buildings never shift.
+interface Clearing {
+  id: string;
+  name: string;
+  kind: 'grove' | 'rocks';
+  x: number;
+  y: number;
+  radius: number;
+  cost: number;
+}
+
+function territory(id: string, name: string, cost: number, x: number, y: number, plots: Clearing[]) {
+  return {
+    id,
+    name,
+    cost,
+    x,
+    y,
+    width: 106,
+    height: 112,
+    plots: plots.map((plot) => ({ ...plot, id: id + '-' + plot.id, x: x + plot.x, y: y + plot.y })),
+  };
+}
+
+// The center is a landing where construction can begin immediately after purchase.
 export const TERRITORIES = [
-  { id: 'meadow', name: 'Цветочная терраса', cost: 100, x: 128, y: 55, width: 48, height: 55 },
-  { id: 'cove', name: 'Янтарный берег', cost: 220, x: 180, y: 49, width: 42, height: 54 },
+  territory('meadow', 'Цветочная терраса', 100, 157, 54, [
+    { id: 'hazel', name: 'Орешник', kind: 'grove', x: -26, y: 2, radius: 13, cost: 15 },
+    { id: 'granite', name: 'Гранитные валуны', kind: 'rocks', x: 24, y: 2, radius: 14, cost: 25 },
+    { id: 'birches', name: 'Берёзовая роща', kind: 'grove', x: -3, y: -16, radius: 13, cost: 30 },
+    { id: 'boulders', name: 'Каменная осыпь', kind: 'rocks', x: 1, y: 22, radius: 13, cost: 35 },
+  ]),
+  territory('cove', 'Янтарный берег', 220, -58, 47, [
+    { id: 'shale', name: 'Сланцевые глыбы', kind: 'rocks', x: -25, y: 1, radius: 14, cost: 25 },
+    { id: 'copse', name: 'Густая роща', kind: 'grove', x: 25, y: 3, radius: 14, cost: 35 },
+    { id: 'amber', name: 'Янтарные камни', kind: 'rocks', x: 1, y: -16, radius: 12, cost: 40 },
+    { id: 'thicket', name: 'Лесная чаща', kind: 'grove', x: -3, y: 22, radius: 13, cost: 45 },
+  ]),
 ];
 const TERRACE_EDGE = [
   [0.06, 0.43],
@@ -86,20 +119,24 @@ const TERRACE_EDGE = [
   [0.17, 0.62],
   [0.07, 0.52],
 ];
-const TERRACE_SHORES = TERRITORIES.map((t) =>
-  TERRACE_EDGE.map(([u, v]) => [t.x + (u - 0.5) * t.width, t.y + (v - 0.5) * t.height]),
-);
+function terraceShore(t: { x: number; y: number; width: number; height: number }) {
+  return TERRACE_EDGE.map(([u, v]) => [t.x + (u - 0.5) * t.width, t.y + (v - 0.5) * t.height]);
+}
+const TERRACE_SHORES = TERRITORIES.map(terraceShore);
 
 export const BUILDINGS: Record<string, Plan> = {
   fire: { id: 'fire', kind: 'habitat', name: 'Огненное жилище', element: 'Огонь', cost: 45 },
   water: { id: 'water', kind: 'habitat', name: 'Водное жилище', element: 'Вода', cost: 45 },
   wood: { id: 'wood', kind: 'habitat', name: 'Лесное жилище', element: 'Лес', cost: 45 },
   ...farms,
+  ...facilityPlans,
 };
 
 export function newBuilding(slot: number, type: string, now: number, x: number, y: number): Building {
   const base = { slot, type, x, y, level: 1 };
   if (BUILDINGS[type].kind === 'farm') return { ...base, kind: 'farm', crop: null };
+  if (type === 'hatchery') return { ...base, kind: 'facility', type, eggs: [null] };
+  if (type === 'den') return { ...base, kind: 'facility', type, breeding: null };
   return {
     ...base,
     kind: 'habitat',
@@ -128,6 +165,7 @@ export function buildingAt(state: GameState, slot: number) {
 }
 
 function foundationRadius(type: string) {
+  if (type === 'hatchery' || type === 'den') return legacyFacilitySites[type].radius;
   return BUILDINGS[type].kind === 'farm' ? FARM_RADIUS : HABITAT_RADIUS;
 }
 
@@ -154,6 +192,32 @@ function fitsOnGrass(x: number, y: number, radius: number, shore: number[][]) {
   return inside;
 }
 
+const OLD_TERRACES = [
+  { x: 128, y: 55, width: 48, height: 55 },
+  { x: 180, y: 49, width: 42, height: 54 },
+];
+const OLD_TERRACE_SHORES = OLD_TERRACES.map(terraceShore);
+
+export function migrateBuildingPosition(
+  type: string,
+  x: number,
+  y: number,
+  territories: number,
+): [number, number] | null {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  if (x >= 0 && x <= 95) return [x, y];
+  const radius = foundationRadius(type);
+  const region = OLD_TERRACE_SHORES.findIndex((shore) =>
+    fitsOnGrass(x, foundationY(y, radius), radius, shore),
+  );
+  if (region < 0 || region >= territories) return null;
+  // Translate all foundations on a purchased terrace together, preserving their spacing.
+  return [
+    x - OLD_TERRACES[region].x + TERRITORIES[region].x,
+    y - OLD_TERRACES[region].y + TERRITORIES[region].y,
+  ];
+}
+
 function foundationsOverlap(
   x: number,
   centerY: number,
@@ -167,7 +231,7 @@ function foundationsOverlap(
 }
 
 export function placementCheck(
-  state: Pick<GameState, 'buildings' | 'territories'>,
+  state: Pick<GameState, 'buildings' | 'territories' | 'clearedPlots'>,
   type: string,
   x: number,
   y: number,
@@ -181,11 +245,20 @@ export function placementCheck(
   if (!lookup(BUILDINGS, type)) return { ok: false as const, x, y, message: 'Неизвестная постройка.' };
   const radius = foundationRadius(type);
   const centerY = foundationY(y, radius);
-  if (x > 95) {
-    const region = TERRACE_SHORES.findIndex((shore) => fitsOnGrass(x, centerY, radius, shore));
-    if (region < 0) return { ok: false as const, x, y, message: 'Здесь мало суши для постройки.' };
+  const region = TERRITORIES.findIndex((t) => Math.abs(x - t.x) <= t.width / 2);
+  if (region >= 0) {
+    if (!fitsOnGrass(x, centerY, radius, TERRACE_SHORES[region]))
+      return { ok: false as const, x, y, message: 'Здесь мало суши для постройки.' };
     if (region >= state.territories)
-      return { ok: false as const, x, y, message: 'Сначала откройте эту территорию.' };
+      return { ok: false as const, x, y, message: 'Сначала купите этот остров.' };
+    for (const plot of TERRITORIES[region].plots) {
+      if (
+        !state.clearedPlots.includes(plot.id) &&
+        foundationsOverlap(x, centerY, radius, plot, plot.radius)
+      ) {
+        return { ok: false as const, x, y, message: 'Сначала расчистите участок «' + plot.name + '».' };
+      }
+    }
   } else if (!fitsOnGrass(x, centerY, radius, SHORE)) {
     return { ok: false as const, x, y, message: 'Здесь мало суши для постройки.' };
   }
@@ -203,24 +276,47 @@ export function placementCheck(
 }
 
 export function expandIsland(state: GameState, id: string, now = Date.now()) {
+  if (state.tutorial) return reject('Расширение откроется после первых шагов.');
   const next = TERRITORIES[state.territories];
-  if (!next || next.id !== id) return reject('Этот участок сейчас нельзя открыть.');
-  if (state.gold < next.cost) return reject('Для расширения не хватает золота.');
+  if (!next || next.id !== id) return reject('Этот остров сейчас нельзя купить.');
+  if (state.gold < next.cost) return reject('Для покупки острова не хватает золота.');
   recordTime(state, now);
   state.gold -= next.cost;
   state.territories++;
-  return { ok: true as const, message: 'Открыта новая территория — ' + next.name + '.' };
+  return { ok: true as const, message: 'Куплен остров «' + next.name + '».' };
+}
+
+export function clearPlot(state: GameState, id: string, now = Date.now()) {
+  const plot = TERRITORIES.slice(0, state.territories)
+    .flatMap((island) => island.plots)
+    .find((p) => p.id === id);
+  if (!plot) return reject('Участок недоступен для расчистки.');
+  if (state.clearedPlots.includes(id)) return reject('Участок уже расчищен.');
+  if (state.gold < plot.cost) return reject('Для расчистки не хватает золота.');
+  recordTime(state, now);
+  state.gold -= plot.cost;
+  state.clearedPlots.push(id);
+  return { ok: true as const, message: 'Участок «' + plot.name + '» расчищен.' };
 }
 
 function construct(state: GameState, slot: number, type: string, x: number, y: number, now: number) {
+  if (state.tutorial && tutorial.buildPlan(state) !== type)
+    return reject('Сначала завершите текущий шаг обучения.');
   const plan = BUILDINGS[type];
   const spot = placementCheck(state, type, x, y);
   if (!spot.ok) return spot;
+  if ((type === 'hatchery' || type === 'den') && facilities.available(state, type) <= 0)
+    return reject('Дополнительные постройки открываются за прохождение экспедиций.');
   if (state.gold < plan.cost) return reject('Недостаточно золота для строительства.');
   const building = newBuilding(slot, type, recordTime(state, now), spot.x, spot.y);
   state.gold -= plan.cost;
   state.buildings.push(building);
+  if (type === 'hatchery') tutorial.advance(state, 'build-hatchery');
+  if (type === 'den') tutorial.advance(state, 'build-den');
   state.buildings.sort((a, b) => a.slot - b.slot);
+  if (type === 'fire') tutorial.advance(state, 'build-fire');
+  if (type === 'farm') tutorial.advance(state, 'build-farm');
+  if (type === 'water') tutorial.advance(state, 'build-water');
   return { ok: true as const, building, message: 'Строительство завершено.' };
 }
 
@@ -234,7 +330,12 @@ export function buildAt(state: GameState, type: string, x: number, y: number, no
   // IDs are independent of coordinates. Keep IDs used by existing saves and UI.
   const ids = new Set(state.buildings.map((b) => b.slot));
   let slot = 0;
-  while (ids.has(slot)) slot++;
+  if ((type === 'hatchery' || type === 'den') && facilities.building(state, type)) {
+    // The reward appears after the already placed building in the nursery.
+    slot = Math.max(...ids) + 1;
+  } else {
+    while (ids.has(slot)) slot++;
+  }
   return construct(state, slot, type, x, y, now);
 }
 

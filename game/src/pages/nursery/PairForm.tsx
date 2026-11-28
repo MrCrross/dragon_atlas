@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { DragonPortrait } from '../../entities/dragon';
-import { game, type GameState } from '../../entities/game';
+import { facilities, game, type Dragon, type GameState } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
 import { duration, type Pair } from './model';
@@ -9,11 +9,13 @@ function ParentSelect({
   pair,
   index,
   state,
+  parents,
   choose,
 }: {
   pair: Pair;
   index: 0 | 1;
   state: GameState;
+  parents: Dragon[];
   choose: (pair: Pair) => void;
 }) {
   const parent = game.owned(state, pair[index]);
@@ -31,7 +33,7 @@ function ParentSelect({
             choose(index === 0 ? [event.target.value, pair[1]] : [pair[0], event.target.value])
           }
         >
-          {state.dragons.map((dragon) => (
+          {parents.map((dragon) => (
             <option key={dragon.id} value={dragon.id} disabled={dragon.id === pair[1 - index]}>
               {game.dragonLabel(dragon)} · ур. {dragon.level}
             </option>
@@ -70,27 +72,30 @@ function Offspring({ choices, state }: { choices: string[]; state: GameState }) 
 }
 
 interface PairProps extends Pick<PageProps, 'state' | 'act' | 'notice'> {
+  slot: number;
+  parents: Dragon[];
   pair: Pair;
   choose: (pair: Pair) => void;
 }
-export function PairForm({ state, act, notice, pair, choose }: PairProps) {
+export function PairForm({ state, act, notice, slot, parents, pair, choose }: PairProps) {
   const first = game.owned(state, pair[0])?.species ?? '';
   const second = game.owned(state, pair[1])?.species ?? '';
   const choices = useMemo(() => game.breedingOptions(first, second), [first, second]);
   const cost = game.breedCost(first, second);
-  const times = choices.map((id) => game.breedDuration(id));
+  const denLevel = facilities.building(state, 'den', slot)?.level;
+  const times = choices.map((id) => game.breedDuration(id, denLevel));
   const min = Math.min(...times);
   const max = Math.max(...times);
   function breed() {
-    const result = act((draft) => game.breed(draft, ...pair));
+    const result = act((draft) => game.breed(draft, ...pair, Date.now(), Math.random, slot));
     notice(result.message);
   }
   return (
     <section className="panel nursery-sheet">
       <h2>Родительская пара</h2>
       <div className="nursery-parents">
-        <ParentSelect state={state} pair={pair} index={0} choose={choose} />
-        <ParentSelect state={state} pair={pair} index={1} choose={choose} />
+        <ParentSelect state={state} parents={parents} pair={pair} index={0} choose={choose} />
+        <ParentSelect state={state} parents={parents} pair={pair} index={1} choose={choose} />
       </div>
       <Offspring state={state} choices={choices} />
       <div className="nursery-terms">

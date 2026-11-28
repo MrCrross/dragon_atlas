@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '../src/app/App';
 import { createGameStore } from '../src/features/game-session';
@@ -18,6 +18,11 @@ const storage = {
 };
 beforeEach(() => entries.clear());
 
+function establishedIsland() {
+  const originalSave = JSON.stringify({ version: 1, dragons: [] });
+  return game.load({ getItem: () => originalSave, setItem() {} });
+}
+
 function launch() {
   const store = createGameStore(storage);
   render(
@@ -32,6 +37,9 @@ function launch() {
 }
 
 it('собирает ресурсы, открывает склад и покупает ускорение за игровое золото', () => {
+  const progress = establishedIsland();
+  game.tick(progress, progress.clockAt + 60_000);
+  storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
   const store = launch(),
     world = () => store.getState().world;
   const original = world().gold;
@@ -54,7 +62,7 @@ it('собирает ресурсы, открывает склад и покуп
 });
 
 it('ускоряет действующее разведение из питомника и возвращается к готовому яйцу', () => {
-  const progress = game.create();
+  const progress = establishedIsland();
   game.breed(progress, 'ember', 'tide');
   progress.boosts[1] = 1;
   storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
@@ -71,11 +79,53 @@ it('ускоряет действующее разведение из питом
   expect(screen.getByRole('button', { name: 'Перенести в инкубатор' })).toBeTruthy();
 });
 
+it('показывает запасы всех возрастов по уровням построенных ферм', () => {
+  const progress = establishedIsland();
+  progress.gold = 1000;
+  expect(game.build(progress, 4, 'farm-water').ok).toBe(true);
+  game.addFood(progress, 'fire-baby', 20);
+  game.addFood(progress, 'water-adult', 25);
+  storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
+  const store = launch();
+  fireEvent.click(screen.getByRole('button', { name: /Открыть запасы корма/ }));
+  const wallet = within(screen.getByRole('dialog'));
+  const age = wallet.getByLabelText<HTMLSelectElement>('Возраст');
+  expect(age.selectedOptions[0].textContent).toBe('Все возрасты');
+  expect(wallet.getByText('Мягкая смесь')).toBeTruthy();
+  expect(wallet.getByText('Капельная ряска')).toBeTruthy();
+  expect(wallet.queryByText('Искрозёрна')).toBeNull();
+  expect(wallet.queryByText('Приливная слива')).toBeNull();
+  expect(wallet.queryByText('Жемчужный лотос')).toBeNull();
+
+  act(() => {
+    store.getState().act((draft) => game.upgradeBuilding(draft, 4));
+  });
+  expect(wallet.getByText('Приливная слива')).toBeTruthy();
+  expect(wallet.queryByText('Жемчужный лотос')).toBeNull();
+  act(() => {
+    store.getState().act((draft) => game.upgradeBuilding(draft, 4));
+  });
+  expect(wallet.getByText('Жемчужный лотос')).toBeTruthy();
+  expect(wallet.getByText('Приливный сад, ур. 3')).toBeTruthy();
+
+  fireEvent.change(age, { target: { value: 'adult' } });
+  expect(wallet.queryByText('Мягкая смесь')).toBeNull();
+  expect(wallet.queryByText('Приливная слива')).toBeNull();
+  expect(wallet.getByText('Жемчужный лотос')).toBeTruthy();
+  fireEvent.change(age, { target: { value: '' } });
+  fireEvent.change(wallet.getByLabelText('Стихия'), { target: { value: 'Вода' } });
+  expect(wallet.queryByText('Мягкая смесь')).toBeNull();
+  expect(wallet.getAllByRole('listitem')).toHaveLength(3);
+});
+
 it('справка показывает действующие цены и бонусы, удерживает и возвращает фокус', () => {
   launch();
-  const help = screen.getByRole('button', { name: 'Как играть' });
-  help.focus();
-  fireEvent.click(help);
+  const menu = screen.getByRole('button', { name: 'Меню игры' });
+  menu.focus();
+  fireEvent.click(menu);
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: 'Меню игры' })).getByRole('button', { name: 'Как играть' }),
+  );
   const dialog = within(screen.getByRole('dialog'));
   const first = dialog.getByRole('button', { name: 'Закрыть' });
   const last = dialog.getByRole('button', { name: 'Вернуться в игру' });
@@ -86,5 +136,5 @@ it('справка показывает действующие цены и бо�
   fireEvent.keyDown(last, { key: 'Tab' });
   expect(document.activeElement).toBe(first);
   fireEvent.click(last);
-  expect(document.activeElement).toBe(help);
+  expect(document.activeElement).toBe(menu);
 });

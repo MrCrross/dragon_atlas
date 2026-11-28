@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { game } from '../src/entities/game';
 import { NurseryPage } from '../src/pages/nursery';
 import { duration } from '../src/pages/nursery/model';
+import { breedingDen, hatchery } from './established-island';
 import { renderScreen } from './atlas-react-fixture';
 
 afterEach(() => vi.useRealTimers());
@@ -32,18 +33,18 @@ describe('логово и инкубатор', () => {
     expect(view.world().gold).toBe(gold - game.breedCost('ember', 'tide'));
     expect(screen.queryByRole('button', { name: /Перенести в инкубатор/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ускорить' }));
-    expect(view.openShards).toHaveBeenCalledWith('breeding');
+    expect(view.openShards).toHaveBeenCalledWith('breeding', breedingDen(view.world()).slot);
     act(() => vi.advanceTimersByTime(game.breedDuration('mist')));
     fireEvent.click(screen.getByRole('button', { name: 'Перенести в инкубатор' }));
-    expect(view.world().egg?.species).toBe('mist');
-    expect(view.world().breeding).toBeNull();
+    expect(hatchery(view.world()).eggs[0]?.species).toBe('mist');
+    expect(breedingDen(view.world()).breeding).toBeNull();
     expect(screen.getByRole('heading', { name: 'Инкубатор' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ускорить' }));
-    expect(view.openShards).toHaveBeenCalledWith('egg');
+    expect(view.openShards).toHaveBeenCalledWith('egg', hatchery(view.world()).slot, undefined, 0);
     act(() => vi.advanceTimersByTime(game.hatchDuration('mist')));
     fireEvent.click(screen.getByRole('button', { name: 'Вылупить дракона' }));
     expect(game.owned(view.world(), 'mist')?.level).toBe(1);
-    expect(view.world().egg).toBeNull();
+    expect(hatchery(view.world()).eggs[0]).toBeNull();
     expect(screen.getByRole('heading', { name: 'Свободное гнездо' })).toBeTruthy();
   });
 
@@ -52,8 +53,13 @@ describe('логово и инкубатор', () => {
     const view = renderScreen(
       (props) => <NurseryPage {...props} />,
       (draft) => {
-        draft.egg = { species: 'mist', startedAt: now - 5000, readyAt: now - 1, parents: ['ember', 'tide'] };
-        draft.breeding = {
+        hatchery(draft).eggs[0] = {
+          species: 'mist',
+          startedAt: now - 5000,
+          readyAt: now - 1,
+          parents: ['ember', 'tide'],
+        };
+        breedingDen(draft).breeding = {
           species: 'amber',
           startedAt: now - 5000,
           readyAt: now - 1,
@@ -66,7 +72,7 @@ describe('логово и инкубатор', () => {
     expect(
       (screen.getByRole('button', { name: 'Перенести в инкубатор' }) as HTMLButtonElement).disabled,
     ).toBe(true);
-    expect(game.load(view.storage).breeding?.species).toBe('amber');
+    expect(breedingDen(game.load(view.storage)).breeding?.species).toBe('amber');
     fireEvent.click(screen.getByRole('button', { name: /Листокрыл/ }));
     expect(view.openDragon).toHaveBeenCalledWith('grove');
   });

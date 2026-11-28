@@ -1,7 +1,9 @@
 import { addFood, feedingOptions } from './food';
-import { levelBonus } from './growth';
+import { facilities } from './facilities';
+import { levelBonus, strengthMilestone } from './growth';
 import { shards as TimeShards } from './shards';
 import { MAX_LEVEL, SPECIES, dragonLabel, known, owned } from './species';
+import { tutorial } from './tutorial';
 import { MAX_RESOURCE, bounded, reject } from './world';
 import type { BattleEvent, Dragon, Fighter, GameState, Reward } from './types';
 
@@ -124,11 +126,11 @@ export function setTeam(state: GameState, ids: string[]) {
   return { ok: true as const, message: 'Отряд готов.' };
 }
 
-export function stats(id: string, level: number) {
+export function stats(id: string, level: number, strengthenedAt?: Dragon['strengthenedAt']) {
   const s = SPECIES[id];
   if (!known(id)) return null;
   const n = bounded(level, 1, 1, MAX_LEVEL) - 1;
-  const multiplier = levelBonus(n + 1);
+  const multiplier = levelBonus(strengthenedAt);
   return {
     hp: Math.round((s.hp + n * 15) * multiplier),
     attack: Math.round((s.attack + n * 4) * multiplier),
@@ -150,8 +152,9 @@ export function affinity(from: string, to: string) {
   return score > 0 ? 1.3 : 0.8;
 }
 
-function fighter(dragon: Pick<Dragon, 'species' | 'level'> & { id?: string }, side: string, index: number) {
-  const values = stats(dragon.species, dragon.level)!;
+function fighter(dragon: Omit<Dragon, 'id'> & { id?: string }, side: 'ally' | 'npc', index: number) {
+  const bonus = side === 'ally' ? dragon.strengthenedAt : strengthMilestone(dragon.level);
+  const values = stats(dragon.species, dragon.level, bonus)!;
   return {
     id: side + '-' + index,
     species: dragon.species,
@@ -222,6 +225,7 @@ function simulateBattle(
 }
 
 export function spar(state: GameState, speciesId: string, level: number, random = Math.random) {
+  if (!tutorial.shipDocked(state)) return reject('Дождитесь экспедиционного корабля.');
   if (!known(speciesId)) return reject('Выберите соперника из атласа.');
   if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL)
     return reject('Выберите доступный уровень соперника.');
@@ -236,10 +240,12 @@ export function expeditionReward(stageIndex: number, firstClear: boolean) {
     food: Math.floor(food * factor),
     boostHours,
     boostChance: firstClear ? 1 : repeatChance,
+    building: firstClear ? facilities.reward(stageIndex) : undefined,
   };
 }
 
 export function battle(state: GameState, stageIndex: number, random = Math.random) {
+  if (!tutorial.shipDocked(state)) return reject('Дождитесь экспедиционного корабля.');
   if (!Number.isInteger(stageIndex) || !STAGES[stageIndex]) return reject('Неизвестный остров.');
   if (stageIndex > state.cleared) return reject('Сначала пройдите предыдущий остров.');
   const destination = STAGES[stageIndex];
@@ -259,7 +265,10 @@ export function battle(state: GameState, stageIndex: number, random = Math.rando
     if ((firstClear || random() < loot.boostChance) && TimeShards.grant(state, loot.boostHours)) {
       reward.boostHours = loot.boostHours;
     }
-    if (firstClear) state.cleared += 1;
+    if (firstClear) {
+      state.cleared += 1;
+      if (loot.building) reward.building = loot.building;
+    }
   }
   return { ...result, firstClear, reward, stageIndex };
 }

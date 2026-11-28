@@ -3,15 +3,19 @@ import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 
 const focusable =
-  'button:not(:disabled), select:not(:disabled), input:not(:disabled), summary, [tabindex="0"]';
+  ':is(button:not(:disabled), select:not(:disabled), input:not(:disabled), summary, [tabindex="0"])';
 
 export function Modal({
   label,
   onClose,
+  className,
+  header,
   children,
 }: {
   label: string;
   onClose: () => void;
+  className?: string;
+  header?: ReactNode;
   children: ReactNode;
 }) {
   const overlay = useRef<HTMLDivElement>(null);
@@ -58,17 +62,27 @@ export function Modal({
         }
       }}
     >
-      <section className="dialog" role="dialog" aria-modal="true" aria-label={label}>
-        <button
-          type="button"
-          className="dialog-x icon-btn"
-          data-action="close"
-          aria-label="Закрыть"
-          onClick={onClose}
-        >
-          <Icon name="close" size={18} />
-        </button>
-        {children}
+      <section
+        className={className ? 'dialog ' + className : 'dialog'}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+      >
+        <div className="dialog-head">
+          <button
+            type="button"
+            className="dialog-x icon-btn"
+            data-action="close"
+            aria-label="Закрыть"
+            onClick={onClose}
+          >
+            <Icon name="close" size={18} />
+          </button>
+          {header ?? <h2 className="dialog-title">{label}</h2>}
+        </div>
+        <div className="dialog-body" tabIndex={0}>
+          {children}
+        </div>
       </section>
     </div>,
     document.getElementById('overlay-host') ?? document.body,

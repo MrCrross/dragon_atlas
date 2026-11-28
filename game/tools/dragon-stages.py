@@ -21,8 +21,8 @@ def species():
 
 
 def check_key(key):
-    if key not in NATIVES and not (re.fullmatch(r"dml-[0-9]+", key) and
-                                  (OUTPUT.parent / (key + ".webp")).is_file()):
+    if ((key not in NATIVES and not re.fullmatch(r"dml-[0-9]+", key)) or
+            not (OUTPUT.parent / (key + ".webp")).is_file()):
         raise ValueError(f"Missing adult sprite for {key}")
 
 

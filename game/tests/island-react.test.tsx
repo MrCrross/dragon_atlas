@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { game } from '../src/entities/game';
+import { facilities, game } from '../src/entities/game';
 import { IslandPage } from '../src/pages/island';
 import { sampleGround, residentScale } from '../src/pages/island/model';
 import { renderScreen } from './atlas-react-fixture';
@@ -88,13 +88,13 @@ it('opens building management, upgrades capacity, and relocates a resident betwe
 
 it('checks placement before building, moves the same slot at no cost, and restores the location', () => {
   const ui = island(),
-    count = ui.world().buildings.length;
+    existing = new Set(ui.world().buildings.map((b) => b.slot));
   fireEvent.click(screen.getByRole('button', { name: 'Строить' }));
   fireEvent.click(el('[data-ip-action="place"][data-ip-key="farm"]'));
   expect(el('#confirm-place').disabled).toBe(false);
   fireEvent.click(el('#confirm-place'));
-  expect(ui.world().buildings).toHaveLength(count + 1);
-  const added = ui.world().buildings.at(-1)!,
+  expect(ui.world().buildings).toHaveLength(existing.size + 1);
+  const added = ui.world().buildings.find((b) => !existing.has(b.slot))!,
     gold = ui.world().gold;
   fireEvent.click(el('[data-building="' + added.slot + '"] .structure'));
   fireEvent.click(el('[data-ip-action="move"]'));
@@ -123,12 +123,47 @@ it('unlocks islands in order and routes facilities separately', () => {
   fireEvent.click(el('[data-unlock="meadow"]'));
   expect(game.load(ui.storage).territories).toBe(1);
   expect(el('[data-territory="meadow"]').classList.contains('locked')).toBe(false);
-  fireEvent.click(el('[data-nursery-site="den"]'));
-  expect(ui.go).toHaveBeenCalledWith('nursery', 'den');
-  fireEvent.click(el('[data-nursery-site="hatchery"]'));
-  expect(ui.go).toHaveBeenCalledWith('nursery', 'hatchery');
+  for (const [type, label] of [
+    ['den', 'В логово разведения'],
+    ['hatchery', 'В инкубатор'],
+  ] as const) {
+    fireEvent.click(el('[data-nursery-site="' + type + '"]'));
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    const site = facilities.building(ui.world(), type)!;
+    expect(ui.go).toHaveBeenCalledWith('nursery', facilities.target(type, site.slot));
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+  }
   fireEvent.click(el('[data-go="expeditions"]'));
   expect(ui.go).toHaveBeenCalledWith('expeditions');
+});
+
+it('clears a marked plot on the western island and builds there after both purchases', () => {
+  const ui = island((s) => {
+    s.gold = 650;
+  });
+  const [east, west] = game.TERRITORIES;
+  for (const t of [east, west]) {
+    fireEvent.click(el('[data-territory="' + t.id + '"]'));
+    fireEvent.click(el('[data-unlock="' + t.id + '"]'));
+  }
+  const [plot, untouched] = west.plots;
+  expect(el('[data-plot="' + plot.id + '"]')).toBeTruthy();
+  const gold = ui.world().gold;
+  fireEvent.click(el('[data-plot="' + plot.id + '"]'));
+  fireEvent.click(el('[data-ip-action="clear"]'));
+  expect(document.querySelector('[data-plot="' + plot.id + '"]')).toBeNull();
+  expect(el('[data-plot="' + untouched.id + '"]')).toBeTruthy();
+  expect(ui.world().gold).toBe(gold - plot.cost);
+  const spot = sampleGround(ui.world(), 'farm', null, plot, 1).suggestion!;
+  expect(spot).toEqual({ x: plot.x, y: plot.y });
+  fireEvent.click(el('#build-open'));
+  fireEvent.click(el('[data-ip-action="place"][data-ip-key="farm"]'));
+  vi.spyOn(el('.map-world'), 'getBoundingClientRect').mockReturnValue(new DOMRect(150, 0, 100, 100));
+  fireEvent.click(el('.map-view'), { clientX: 150 + spot.x, clientY: spot.y });
+  fireEvent.click(el('#confirm-place'));
+  const saved = game.load(ui.storage);
+  expect(saved.buildings.some((b) => b.type === 'farm' && b.x === spot.x && b.y === spot.y)).toBe(true);
+  expect(saved.clearedPlots).toContain(plot.id);
 });
 
 it('opens speed-ups for the selected habitat and restores its management dialog', () => {

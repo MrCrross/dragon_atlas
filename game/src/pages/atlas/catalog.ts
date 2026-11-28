@@ -1,6 +1,9 @@
 import { game } from '../../entities/game';
 
-export const speciesIds = Object.keys(game.SPECIES);
+const nameOrder = new Intl.Collator('ru');
+export const speciesIds = Object.values(game.SPECIES)
+  .sort((a, b) => game.rarityRank(a.rarity) - game.rarityRank(b.rarity) || nameOrder.compare(a.name, b.name))
+  .map((species) => species.id);
 export const filterOptions = { all: 'Все виды', owned: 'На острове', missing: 'Не открыты' };
 export type Filter = keyof typeof filterOptions;
 const normalize = (value: string) => value.toLocaleLowerCase('ru').replace(/ё/g, 'е');

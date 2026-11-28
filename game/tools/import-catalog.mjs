@@ -9,6 +9,9 @@ const checklistFile = new URL('../DRAGONS.md', import.meta.url);
 const { dragons } = JSON.parse(await readFile(source, 'utf8'));
 const artFiles = new Set((await readdir(sprites, { withFileTypes: true }))
   .filter(entry => entry.isFile() && entry.name.endsWith('.webp')).map(entry => entry.name));
+for (const id of ['ember', 'tide', 'grove', 'mist', 'bloom', 'amber', 'aurora']) {
+  if (!artFiles.delete(id + '.webp')) throw new Error('Missing native dragon sprite: ' + id);
+}
 const ageFiles = new Set((await readdir(new URL('stages/', sprites), { withFileTypes: true }))
   .filter(entry => entry.isFile()).map(entry => entry.name));
 

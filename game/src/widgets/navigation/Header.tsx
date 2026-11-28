@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { game } from '../../entities/game';
+import { facilities, game, tutorial } from '../../entities/game';
 import type { Page, PageProps } from '../../features/game-session';
 import { useClock } from '../../shared/lib/useClock';
 import { Icon } from '../../shared/ui/Icon';
@@ -16,7 +16,7 @@ type HeaderProps = Pick<PageProps, 'state' | 'go' | 'act' | 'notice'> & {
   page: Page;
   inventory: () => void;
   crystals: () => void;
-  help: () => void;
+  openMenu: () => void;
 };
 export const Header = memo(function Header({
   state,
@@ -26,11 +26,12 @@ export const Header = memo(function Header({
   notice,
   inventory,
   crystals,
-  help,
+  openMenu,
 }: HeaderProps) {
   const home = page === 'home';
-  const now = useClock(home || Boolean(state.egg || state.breeding));
-  const ready = [state.egg, state.breeding].some((job) => job && job.readyAt <= Math.max(now, state.clockAt));
+  const jobs = facilities.jobs(state);
+  const now = useClock(home || jobs.length > 0 || state.shipArrivalAt > Math.max(Date.now(), state.clockAt));
+  const ready = jobs.some((job) => job.readyAt <= Math.max(now, state.clockAt));
   const yields = home ? game.production(state, now) : { gold: 0, food: 0 };
   const food = game.foodTotal(state);
   const timed = Object.values(state.boosts).reduce((a, b) => a + b, 0),
@@ -57,20 +58,22 @@ export const Header = memo(function Header({
       <div className="masthead-inner">
         <Brand home={() => go('home')} />
         <nav className="navigation" aria-label="Разделы игры">
-          {sections.map(([id, icon, label]) => (
-            <button
-              key={id}
-              data-go={id}
-              aria-current={id === page ? 'page' : undefined}
-              className={[id === page && 'active', id === 'nursery' && ready && 'egg-ready']
-                .filter(Boolean)
-                .join(' ')}
-              onClick={() => go(id)}
-            >
-              <Icon name={icon} size={19} />
-              <span>{label}</span>
-            </button>
-          ))}
+          {sections
+            .filter(([id]) => tutorial.canEnter(state, id, undefined, now))
+            .map(([id, icon, label]) => (
+              <button
+                key={id}
+                data-go={id}
+                aria-current={id === page ? 'page' : undefined}
+                className={[id === page && 'active', id === 'nursery' && ready && 'egg-ready']
+                  .filter(Boolean)
+                  .join(' ')}
+                onClick={() => go(id)}
+              >
+                <Icon name={icon} size={19} />
+                <span>{label}</span>
+              </button>
+            ))}
         </nav>
         <div className="balance" aria-label="Запасы острова">
           <span id="balance-gold">
@@ -91,21 +94,25 @@ export const Header = memo(function Header({
               {format(food)}
             </span>
           </button>
-          <i />
-          <button
-            id="balance-crystals"
-            className="resource"
-            data-action="crystals"
-            title={shardTitle}
-            aria-label={shardTitle}
-            onClick={crystals}
-          >
-            <Icon name="crystal" size={19} />
-            {boosts >= 10000 ? compact.format(boosts) : format(boosts)}
-            <span className="shard-plus" aria-hidden="true">
-              +
-            </span>
-          </button>
+          {state.tutorial === null && (
+            <>
+              <i />
+              <button
+                id="balance-crystals"
+                className="resource"
+                data-action="crystals"
+                title={shardTitle}
+                aria-label={shardTitle}
+                onClick={crystals}
+              >
+                <Icon name="crystal" size={19} />
+                {boosts >= 10000 ? compact.format(boosts) : format(boosts)}
+                <span className="shard-plus" aria-hidden="true">
+                  +
+                </span>
+              </button>
+            </>
+          )}
           <button
             className="collect-all"
             data-action="collect-all"
@@ -120,13 +127,13 @@ export const Header = memo(function Header({
           </button>
         </div>
         <button
-          className="help-button icon-btn"
-          data-action="help"
-          aria-label="Как играть"
-          title="Как играть"
-          onClick={help}
+          className="menu-button icon-btn"
+          aria-label="Меню игры"
+          aria-haspopup="dialog"
+          title="Меню игры"
+          onClick={openMenu}
         >
-          ?
+          <Icon name="menu" size={17} />
         </button>
       </div>
     </header>

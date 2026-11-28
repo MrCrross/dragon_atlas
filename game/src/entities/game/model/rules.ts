@@ -6,9 +6,11 @@ import {
   breedDuration,
   breedingOptions,
   buyCatalogEgg,
+  buyStarterEgg,
   catalogEggCost,
   hatch,
   hatchDuration,
+  parentBusy,
   recipe,
   transferEgg,
 } from './breeding';
@@ -19,37 +21,50 @@ import {
   TERRITORIES,
   build,
   buildAt,
+  clearPlot,
   expandIsland,
   moveBuilding,
   placementCheck,
 } from './construction';
 import { crops as CROPS, foods as FOODS, cropDuration, farmCrops } from './farms';
 import { addFood, feedingOptions, foodAmount, foodElements, foodTotal } from './food';
-import { evolve, feed, feedCost, growthInfo, levelBonus } from './growth';
-import { SAVE_KEY, create, load, save } from './persistence';
+import { evolve, feed, feedCost, growthInfo, levelBonus, strengthen, strengthMilestone } from './growth';
+import { SAVE_KEY, create, load, save, startNewGame } from './persistence';
 import {
   MAX_BUILDING_LEVEL,
   assignDragon,
   buildingInfo,
   collectAll,
   collectHabitat,
+  dragonGoldPerHour,
   harvest,
   plant,
   production,
   tick,
   upgradeBuilding,
 } from './production';
-import { MAX_LEVEL, NATIVE_SPECIES, SPECIES, STARTERS, collectionCount, dragonLabel, owned } from './species';
+import {
+  MAX_LEVEL,
+  NATIVE_SPECIES,
+  SPECIES,
+  STARTERS,
+  collectionCount,
+  dragonLabel,
+  owned,
+  rarityRank,
+} from './species';
 
 export const game = {
   SPECIES,
   NATIVE_SPECIES,
   STARTERS,
   MAX_LEVEL,
+  rarityRank,
   owned,
   dragonLabel,
   collectionCount,
   SAVE_KEY,
+  startNewGame,
   create,
   load,
   save,
@@ -62,6 +77,7 @@ export const game = {
   buildAt,
   placementCheck,
   expandIsland,
+  clearPlot,
   moveBuilding,
   buildingInfo,
   upgradeBuilding,
@@ -77,6 +93,7 @@ export const game = {
   production,
   foodAmount,
   foodTotal,
+  dragonGoldPerHour,
   addFood,
   foodElements,
   feedingOptions,
@@ -85,6 +102,8 @@ export const game = {
   feedCost,
   feed,
   evolve,
+  strengthen,
+  strengthMilestone,
   BREED_TIME,
   HATCH_TIME,
   breedingOptions,
@@ -93,8 +112,10 @@ export const game = {
   breedCost,
   breed,
   buyCatalogEgg,
+  buyStarterEgg,
   catalogEggCost,
   hatchDuration,
+  parentBusy,
   transferEgg,
   hatch,
   STAGES,

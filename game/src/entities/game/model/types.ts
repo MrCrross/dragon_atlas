@@ -1,8 +1,12 @@
+import type { TutorialStep } from './tutorial';
+
 export type Age = 'baby' | 'young' | 'adult';
+export type StrengthMilestone = 20 | 30;
 export interface Dragon {
   id: string;
   species: string;
   level: number;
+  strengthenedAt?: StrengthMilestone;
 }
 export interface Egg {
   species: string;
@@ -37,7 +41,15 @@ export interface Farm extends Site {
   kind: 'farm';
   crop: Crop | null;
 }
-export type Building = Habitat | Farm;
+export type FacilityType = 'hatchery' | 'den';
+interface FacilitySite extends Site {
+  kind: 'facility';
+  crop?: never;
+}
+export type FacilityBuilding =
+  | (FacilitySite & { type: 'hatchery'; eggs: (Egg | null)[] })
+  | (FacilitySite & { type: 'den'; breeding: Egg | null });
+export type Building = Habitat | Farm | FacilityBuilding;
 export interface GameState {
   version: number;
   clockAt: number;
@@ -48,10 +60,11 @@ export interface GameState {
   timeCrystals: number;
   cleared: number;
   territories: number;
+  clearedPlots: string[];
+  tutorial: TutorialStep | null;
+  shipArrivalAt: number;
   dragons: Dragon[];
   team: string[];
-  breeding: Egg | null;
-  egg: Egg | null;
   buildings: Building[];
 }
 export interface SaveStorage {
@@ -89,7 +102,7 @@ export interface Species {
 }
 export interface Plan {
   id: string;
-  kind: 'farm' | 'habitat';
+  kind: Building['kind'];
   name: string;
   element: string | null;
   cost: number;
@@ -129,6 +142,7 @@ export interface BattleEvent {
   round: number;
 }
 export interface Reward {
+  building?: FacilityType;
   gold: number;
   food: number;
   foodId: string | null;

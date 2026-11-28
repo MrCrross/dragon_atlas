@@ -1,26 +1,20 @@
 .modal-overlay:has(.island-panel) {
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  --dialog-edge: 12px;
   background: rgba(9, 35, 33, .69);
 }
 
-.modal-overlay .dialog:has(.island-panel) {
-  display: block;
+.dialog.island-panel {
   width: min(470px, 100%);
-  max-height: min(90vh, 760px);
-  max-height: min(90dvh, 760px);
-  overflow: auto;
-  overscroll-behavior: contain;
+  max-height: min(90vh, 760px, 100%);
+  max-height: min(90dvh, 760px, 100%);
   background: #fcf6e7;
   border: 1px solid #c1a56c;
   border-radius: 14px;
   box-shadow: 0 18px 70px #10272173, 0 0 0 3px #103d3740;
-  scrollbar-width: thin;
-  scrollbar-color: #c4b79c #f4ecd9;
 }
 
-.modal-overlay .dialog:has(.ip-catalog) { width: min(555px, 100%); }
-.modal-overlay .dialog:has(.island-panel) .dialog-x {
+.dialog.ip-catalog { width: min(555px, 100%); }
+.island-panel .dialog-x {
   z-index: 2;
   width: 34px;
   height: 34px;
@@ -226,7 +220,7 @@
 }
 
 @media (max-height: 450px) {
-  .modal-overlay .dialog:has(.island-panel) { max-height: calc(100dvh - 20px); }
+  .dialog.island-panel { max-height: 100%; }
   .ip-plan-art { height: 64px; }
   .ip-building-head { min-height: 82px; padding-block: 9px; }
   .ip-hero-art { min-height: 62px; }
@@ -249,13 +243,24 @@
 }
 .food-choice-hint { display: block; margin: 5px 0 12px; color: #5d654e; }
 .food-elements { margin: 0 0 12px; color: #536550; font-size: 13px; }
-.detail-copy .btn[data-action="evolve"] { background: #805d28; border-color: #715021; color: #fff5d6; }
+.detail-copy .btn[data-action="evolve"], .detail-copy .btn[data-action="strengthen"] {
+  background: #805d28; border-color: #715021; color: #fff5d6;
+}
+.strength-preview {
+  display: grid; gap: 4px; margin: 0 0 8px; padding: 7px 9px; border-radius: 6px;
+  background: #f0e6c9; color: #50482d; font-size: 13px;
+}
+.strength-preview > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; }
+.strength-preview dd { margin: 0; font-variant-numeric: tabular-nums; }
+.strength-preview dd strong { color: #285b42; }
+.dw-care .strength-preview { margin: 2px 0; background: #eeead01c; color: #f6edce; font-size: 11px; }
+.dw-care .strength-preview dd strong { color: #ffe09a; font: inherit; font-weight: 700; }
 .growth-bonus, .growth-banner { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
 .growth-bonus { color: #776025; margin: -5px 0 12px; }
 .dw-bonus { color: #ffde86; }
 .growth-banner {
-  position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); padding: 5px 10px;
-  white-space: nowrap; background: #604825; border: 1px solid #f3d488; border-radius: 12px; color: #fff0bf;
+  grid-column: 1 / -1; justify-self: center; padding: 5px 10px;
+  background: #604825; border: 1px solid #f3d488; border-radius: 12px; color: #fff0bf;
 }
 .detail-art.growth-milestone, .dw-care.growth-milestone { animation: growth-flash 1.25s ease-out; }
 @keyframes growth-flash { 20%, 55% { box-shadow: inset 0 0 35px #efc978d9, 0 0 17px #f9d98799; } }
@@ -263,7 +268,7 @@
   .detail-art.growth-milestone, .dw-care.growth-milestone { animation: none; }
 }
 .food-inventory .ip-body { padding-bottom: 16px; }
-.food-inventory section + section { margin-top: 16px; }
+.food-inventory-filters { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .food-inventory ul, .ip-farm-picker ul { margin: 0; padding: 0; list-style: none; }
 .food-inventory li { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #dfd4b7; }
 .food-inventory li > span:nth-child(2) { display: grid; }

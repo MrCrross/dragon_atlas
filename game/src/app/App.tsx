@@ -1,7 +1,7 @@
 import { Activity, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from 'zustand';
-import { game } from '../entities/game';
+import { tutorial } from '../entities/game';
 import type { GameStore } from '../features/game-session';
 import type { Page, PageProps } from '../features/game-session';
 import { IslandPage } from '../pages/island';
@@ -14,7 +14,9 @@ import { Inventory, TimeShop, type ShardTarget } from '../widgets/wallet';
 import { Help } from '../widgets/help';
 
 type Dialog =
-  { type: 'dragon'; id: string } | { type: 'shards'; target: ShardTarget } | { type: 'help' | 'inventory' };
+  | { type: 'dragon'; id: string }
+  | { type: 'shards'; target: ShardTarget }
+  | { type: 'help' | 'inventory' | 'menu' | 'new-game' | 'skip-tutorial' };
 interface Route {
   page: Page;
   target?: string;
@@ -63,17 +65,52 @@ export function App({ store }: { store: GameStore }) {
   const closeModal = useCallback(() => setDialog(null), []);
   const openDragon = useCallback((id: string) => setDialog({ type: 'dragon', id }), []);
   const openShards = useCallback<PageProps['openShards']>(
-    (kind, slot, onReturn) => setDialog({ type: 'shards', target: { kind, slot, onReturn } }),
-    [],
+    (kind, slot, onReturn, nest) => {
+      if (store.getState().world.tutorial) {
+        notice('Ускорения откроются после первых шагов.');
+        return;
+      }
+      setDialog({ type: 'shards', target: { kind, slot, onReturn, nest } });
+    },
+    [store, notice],
   );
   const inventory = useCallback(() => setDialog({ type: 'inventory' }), []);
   const crystals = useCallback(() => openShards(), [openShards]);
-  const help = useCallback(() => setDialog({ type: 'help' }), []);
-  const go = useCallback((page: Page, target?: string) => {
-    setDialog(null);
-    setRoute((old) => ({ page, target, visit: old.visit + 1, seenAtlas: old.seenAtlas || page === 'atlas' }));
+  const openMenu = useCallback(() => setDialog({ type: 'menu' }), []);
+  function startNewGame() {
+    if (!store.getState().startNewGame()) {
+      notice('Не удалось сохранить новую игру. Повторите попытку.');
+      return;
+    }
+    setRoute((old) => ({ page: 'home', visit: old.visit + 1, seenAtlas: false }));
+    closeModal();
     window.scrollTo(0, 0);
-  }, []);
+    notice('Новая игра началась.');
+  }
+  function skipTutorial() {
+    const result = act(tutorial.skip);
+    closeModal();
+    notice(result.message);
+  }
+  const go = useCallback(
+    (page: Page, target?: string) => {
+      const session = store.getState();
+      if (!tutorial.canEnter(session.world, page, target)) {
+        notice('Этот раздел откроется по ходу обучения.');
+        return;
+      }
+      if (session.world.tutorial) session.act((draft) => tutorial.visit(draft, page, target));
+      setDialog(null);
+      setRoute((old) => ({
+        page,
+        target,
+        visit: old.visit + 1,
+        seenAtlas: old.seenAtlas || page === 'atlas',
+      }));
+      window.scrollTo(0, 0);
+    },
+    [store, notice],
+  );
   useLayoutEffect(() => {
     document.body.classList.toggle('on-island', route.page === 'home');
     return () => document.body.classList.remove('on-island');
@@ -122,15 +159,6 @@ export function App({ store }: { store: GameStore }) {
     () => ({ state, act, notice, go, target: route.target, openDragon, openShards, closeModal, setBack }),
     [state, act, notice, go, route.target, openDragon, openShards, closeModal, setBack],
   );
-  const dragon = dialog?.type === 'dragon' ? game.owned(state, dialog.id) : undefined;
-  const label =
-    dialog?.type === 'dragon'
-      ? (game.SPECIES[dragon?.species ?? dialog.id]?.name ?? 'Дракон')
-      : dialog?.type === 'shards'
-        ? 'Ускорения времени'
-        : dialog?.type === 'inventory'
-          ? 'Запасы корма'
-          : 'Как играть';
   return (
     <>
       <Header
@@ -141,7 +169,7 @@ export function App({ store }: { store: GameStore }) {
         notice={notice}
         inventory={inventory}
         crystals={crystals}
-        help={help}
+        openMenu={openMenu}
       />
       <main id="main" className="layout">
         <Screens route={route} ui={ui} />
@@ -150,12 +178,55 @@ export function App({ store }: { store: GameStore }) {
         <span className="folio-mark">✧</span>
         <span id="save-status">{saved ? 'Прогресс сохранён на устройстве' : 'Сохранение недоступно'}</span>
       </footer>
-      {dialog && (
-        <Modal label={label} onClose={closeModal}>
-          {dialog.type === 'dragon' && <DragonDetail id={dialog.id} {...ui} />}
-          {dialog.type === 'shards' && <TimeShop {...ui} {...dialog.target} />}
-          {dialog.type === 'inventory' && <Inventory state={state} />}
-          {dialog.type === 'help' && <Help close={closeModal} />}
+      {dialog?.type === 'dragon' && <DragonDetail id={dialog.id} {...ui} />}
+      {dialog?.type === 'shards' && <TimeShop {...ui} {...dialog.target} />}
+      {dialog?.type === 'inventory' && <Inventory state={state} close={closeModal} />}
+      {dialog?.type === 'help' && <Help close={closeModal} />}
+      {dialog?.type === 'menu' && (
+        <Modal label="Меню игры" onClose={closeModal} className="menu-dialog">
+          <div className="menu-copy">
+            <button className="btn secondary" onClick={() => setDialog({ type: 'help' })}>
+              Как играть
+            </button>
+            <button className="btn secondary" onClick={() => setDialog({ type: 'new-game' })}>
+              Новая игра
+            </button>
+            {state.tutorial && (
+              <button className="btn secondary" onClick={() => setDialog({ type: 'skip-tutorial' })}>
+                Пропустить обучение
+              </button>
+            )}
+          </div>
+        </Modal>
+      )}
+      {dialog?.type === 'skip-tutorial' && (
+        <Modal label="Пропустить обучение?" onClose={closeModal} className="menu-dialog">
+          <div className="menu-copy">
+            <p>Подсказки исчезнут. Постройки, драконы и текущие таймеры сохранятся.</p>
+            <div className="menu-actions">
+              <button className="btn secondary" onClick={openMenu}>
+                Отмена
+              </button>
+              <button className="btn" onClick={skipTutorial}>
+                Пропустить
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {dialog?.type === 'new-game' && (
+        <Modal label="Начать новую игру?" onClose={closeModal} className="menu-dialog">
+          <div className="menu-copy">
+            <p>Текущий прогресс будет удалён. Вы начнёте с нового острова.</p>
+            <div className="menu-actions">
+              <button className="btn secondary" onClick={openMenu}>
+                Отмена
+              </button>
+              <button className="btn danger" onClick={startNewGame}>
+                Начать заново
+              </button>
+            </div>
+          </div>
         </Modal>
       )}
       {createPortal(

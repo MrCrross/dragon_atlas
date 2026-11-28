@@ -1,27 +1,45 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent, type MouseEvent } from 'react';
-import { game } from '../../entities/game';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent,
+  type MouseEvent,
+} from 'react';
+import { facilities, game, tutorial } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
 import { Building, CollectionFlight, type Collection } from './Building';
-import { Landmark, Road, Terraces, scenery, mapExtent } from './Landscape';
+import { FirstSteps, type GuideAction } from './FirstSteps';
+import { ExpeditionShip, Landmark, Road, Terraces, atlasSite, dock, scenery } from './Landscape';
 import { Panels, type Panel } from './Panels';
 import { Ghost, PlacementBar, placementKey } from './Placement';
 import { Care } from './Residents';
 import { useCamera } from './camera';
-import { picture, sampleGround, type Draft, type Point } from './model';
+import { mapBounds, picture, sampleGround, type Draft, type Point } from './model';
 
 export function IslandPage(page: PageProps) {
   const { state, act, notice, go, setBack } = page;
   const [timestamp, setTimestamp] = useState(Date.now),
     now = Math.max(timestamp, state.clockAt);
-  const [panel, setPanel] = useState<Panel | null>(null),
+  const [panel, setPanel] = useState<Panel | null>(() => {
+      if (page.target === 'build') return { kind: 'catalog' };
+      const slot = state.buildings.find((b) => page.target === 'building-' + b.slot)?.slot;
+      return slot === undefined ? null : { kind: 'building', slot };
+    }),
     [draft, setDraft] = useState<Draft | null>(null);
   const [care, setCare] = useState<string | null>(null),
     [bite, setBite] = useState<{ id: string; time: number } | null>(null);
   const [built, setBuilt] = useState<number | null>(null),
     [collection, setCollection] = useState<Collection | null>(null);
   const camera = useCamera(),
-    { view, world } = camera;
+    { view, world, center } = camera;
+  const step = state.tutorial;
+  const canBuild = !step || Boolean(tutorial.buildPlan(state));
+  const shipAtPort = tutorial.shipDocked(state, now);
+  const canSignal = tutorial.canCallShip(state);
   const drag = useRef<{
     id: number;
     x: number;
@@ -33,6 +51,11 @@ export function IslandPage(page: PageProps) {
   const suppress = useRef(0),
     lastPick = useRef<{ time: number; x: number; y: number } | null>(null);
   const arranging = !!draft;
+  useLayoutEffect(() => {
+    if (page.target === 'port' || step === 'open-expeditions' || (state.shipArrivalAt && !shipAtPort))
+      center(dock.x + 5, dock.y - 6);
+    else if (step === 'build-hatchery') center(50, 51);
+  }, [center, page.target, step, state.shipArrivalAt]);
   useEffect(() => {
     const update = () => setTimestamp(Date.now());
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -82,6 +105,10 @@ export function IslandPage(page: PageProps) {
     setCare(null);
     setPanel({ kind: 'territory', id });
   }, []);
+  const showPlot = useCallback((id: string, plot: string) => {
+    setCare(null);
+    setPanel({ kind: 'plot', id, plot });
+  }, []);
   const manage = (slot: number) => {
     setCare(null);
     setPanel({ kind: 'building', slot });
@@ -104,6 +131,41 @@ export function IslandPage(page: PageProps) {
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }),
     );
+  }
+  function openCatalog() {
+    setCare(null);
+    setPanel({ kind: 'catalog' });
+  }
+  function guide(action: GuideAction) {
+    switch (action) {
+      case 'hatchery':
+        go('nursery', 'hatchery');
+        break;
+      case 'nursery':
+        go('nursery', 'den');
+        break;
+      case 'atlas':
+        center(atlasSite.x, atlasSite.y);
+        restore('.landmark.atlas .structure');
+        break;
+      case 'signal': {
+        center(dock.x + 5, dock.y - 6);
+        const result = act((draft) => tutorial.callShip(draft));
+        notice(result.message);
+        break;
+      }
+      case 'port':
+        center(dock.x + 5, dock.y - 6);
+        if (shipAtPort) restore('.landmark.ship .structure');
+        break;
+      default: {
+        const site = state.buildings.find((building) => building.type === action);
+        if (site) {
+          center(site.x, site.y);
+          manage(site.slot);
+        }
+      }
+    }
   }
   function dismissCare() {
     setCare(null);
@@ -142,7 +204,7 @@ export function IslandPage(page: PageProps) {
       slot: slot ?? null,
       original: original ? { x: original.x, y: original.y } : null,
       grid: ground.grid,
-      end: ground.end,
+      bounds: ground.bounds,
       x: point.x,
       y: point.y,
     });
@@ -152,8 +214,8 @@ export function IslandPage(page: PageProps) {
   }
   function setPoint(p: Point) {
     if (!draft) return;
-    const x = Math.max(0, Math.min(mapExtent - 4, p.x)),
-      y = Math.max(0, Math.min(100, p.y));
+    const x = Math.max(mapBounds.x, Math.min(mapBounds.x + mapBounds.width, p.x)),
+      y = Math.max(mapBounds.y, Math.min(mapBounds.y + mapBounds.height, p.y));
     const checked = game.placementCheck(state, draft.type, x, y, draft.slot);
     setDraft({ ...draft, x: checked.x ?? x, y: checked.y ?? y });
   }
@@ -248,10 +310,41 @@ export function IslandPage(page: PageProps) {
         <div className="map-bed">
           <div className={'map-world' + (draft ? ' is-placing' : '')} ref={world}>
             <div style={{ display: 'contents' }} inert={arranging}>
-              <Terraces open={state.territories} onPick={showTerritory} />
+              {!step && (
+                <Terraces
+                  open={state.territories}
+                  cleared={state.clearedPlots}
+                  onPick={showTerritory}
+                  onPickPlot={showPlot}
+                />
+              )}
               <Road territories={state.territories} buildings={state.buildings} />
               {scenery}
               {state.buildings.map((b) => {
+                if (b.kind === 'facility') {
+                  const hatchery = b.type === 'hatchery';
+                  const deadline = hatchery
+                    ? b.eggs.reduce<number | undefined>(
+                        (earliest, egg) => (egg ? Math.min(earliest ?? egg.readyAt, egg.readyAt) : earliest),
+                        undefined,
+                      )
+                    : b.breeding?.readyAt;
+                  return (
+                    <Landmark
+                      key={b.slot}
+                      id={hatchery ? 'hatchery' : 'breeding-den'}
+                      x={b.x}
+                      y={b.y}
+                      title={game.BUILDINGS[b.type].name}
+                      deadline={deadline}
+                      now={now}
+                      slot={b.slot}
+                      origin={draft?.slot === b.slot}
+                      onOpen={() => manage(b.slot)}
+                      onReady={() => go('nursery', facilities.target(b.type, b.slot))}
+                    />
+                  );
+                }
                 const info = game.buildingInfo(state, b.slot, now);
                 return (
                   info && (
@@ -272,39 +365,37 @@ export function IslandPage(page: PageProps) {
                   )
                 );
               })}
-              <Landmark
-                id="breeding-den"
-                x={13}
-                y={65}
-                title="Логово разведения"
-                deadline={state.breeding?.readyAt}
-                now={now}
-                onOpen={() => go('nursery', 'den')}
-              />
-              <Landmark
-                id="hatchery"
-                x={76}
-                y={31}
-                title="Инкубатор"
-                deadline={state.egg?.readyAt}
-                now={now}
-                onOpen={() => go('nursery', 'hatchery')}
-              />
-              <Landmark
-                id="ship"
-                x={90}
-                y={94}
-                title="Экспедиции"
-                now={now}
-                onOpen={() => go('expeditions')}
-              />
+              {tutorial.canEnter(state, 'atlas') && (
+                <Landmark
+                  id="atlas"
+                  {...atlasSite}
+                  title="Открыть атлас на острове"
+                  now={now}
+                  onOpen={() => go('atlas')}
+                />
+              )}
+              {(state.shipArrivalAt > 0 || canSignal) && (
+                <ExpeditionShip
+                  key={state.shipArrivalAt}
+                  arrivalAt={state.shipArrivalAt || null}
+                  now={now}
+                  onSignal={() => guide('signal')}
+                  onOpen={() => go('expeditions')}
+                />
+              )}
             </div>
             {placement && <Ghost {...placement} />}
           </div>
         </div>
       </div>
       {collection && <CollectionFlight key={collection.time} collection={collection} />}
+      {step && !placement && <FirstSteps step={step} sailing={!shipAtPort} onAction={guide} />}
       <div className="camera-tools" role="group" aria-label="Масштаб карты">
+        {!step && canSignal && (
+          <button onClick={() => guide('port')} aria-label="К причалу" title="К причалу">
+            <Icon name="compass" size={19} />
+          </button>
+        )}
         <button
           data-camera="in"
           disabled={camera.zoom >= 1.59}
@@ -338,17 +429,12 @@ export function IslandPage(page: PageProps) {
           </svg>
         </button>
       </div>
-      <button
-        id="build-open"
-        className="build-trigger"
-        onClick={() => {
-          setCare(null);
-          setPanel({ kind: 'catalog' });
-        }}
-      >
-        <img src={picture('hammer')} alt="" />
-        <span>Строить</span>
-      </button>
+      {canBuild && (
+        <button id="build-open" className="build-trigger" onClick={openCatalog}>
+          <img src={picture('hammer')} alt="" />
+          <span>Строить</span>
+        </button>
+      )}
       {placement && <PlacementBar {...placement} />}
       {panel && (
         <Panels

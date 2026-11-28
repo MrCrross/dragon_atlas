@@ -2,11 +2,12 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { App } from '../src/app/App';
 import { createGameStore } from '../src/features/game-session/store';
+import { establishedSave } from './established-island';
 
 it('сохраняет выдачу атласа при переходах и возвращает фокус в прежнюю карточку после Android Back', () => {
   const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   try {
-    const store = createGameStore({ getItem: () => null, setItem() {} });
+    const store = createGameStore({ getItem: () => JSON.stringify(establishedSave()), setItem() {} });
     render(
       <>
         <div id="app">

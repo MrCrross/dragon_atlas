@@ -1,5 +1,15 @@
-import { SPECIES, inheritedElements, known, owned, dragonLabel, newDragon } from './species';
+import {
+  SPECIES,
+  eggPriceForRarity,
+  inheritedElements,
+  known,
+  owned,
+  dragonLabel,
+  newDragon,
+} from './species';
 import { recordTime, reject } from './world';
+import { facilities } from './facilities';
+import { tutorial } from './tutorial';
 import type { GameState } from './types';
 
 export const BREED_TIME = 30000;
@@ -43,25 +53,48 @@ export function breedCost(idA: string, idB: string) {
   return recipe(idA, idB) === 'aurora' ? 75 : 30;
 }
 
-export function breedDuration(id: string) {
+export function breedDuration(id: string, level = 1) {
   const seconds = SPECIES[id]?.catalog?.timingSeconds.breeding;
-  return seconds && seconds > 0 ? seconds * 1000 : BREED_TIME;
+  const base = seconds && seconds > 0 ? seconds * 1000 : BREED_TIME;
+  return Math.max(1, Math.round((base * (100 - facilities.breedingReduction(level))) / 100));
 }
 
-export function breed(state: GameState, idA: string, idB: string, now = Date.now(), random = Math.random) {
-  if (state.breeding) return reject('Логово уже занято.');
+export function breed(
+  state: GameState,
+  idA: string,
+  idB: string,
+  now = Date.now(),
+  random = Math.random,
+  slot?: number,
+) {
+  const den = facilities.building(state, 'den', slot);
+  if (!den || !tutorial.canEnter(state, 'nursery', 'den'))
+    return reject('Сначала постройте логово разведения.');
+  if (den.breeding) return reject('Логово уже занято.');
   const a = owned(state, idA),
     b = owned(state, idB);
   if (!a || !b) return reject('Оба родителя должны жить на острове.');
   if (a === b) return reject('Выберите двух разных драконов.');
+  if (parentBusy(state, idA) || parentBusy(state, idB)) return reject('Один из драконов уже занят в логове.');
   const cost = breedCost(a.species, b.species);
   if (state.gold < cost) return reject('Недостаточно золота.');
   const choices = breedingOptions(a.species, b.species);
   const id = choices[Math.floor(random() * choices.length)];
   now = recordTime(state, now);
   state.gold -= cost;
-  state.breeding = { species: id, parents: [idA, idB], startedAt: now, readyAt: now + breedDuration(id) };
-  return { ok: true as const, breeding: state.breeding, message: 'Драконы устроились в логове.' };
+  den.breeding = {
+    species: id,
+    parents: [idA, idB],
+    startedAt: now,
+    readyAt: now + breedDuration(id, den.level),
+  };
+  return { ok: true as const, breeding: den.breeding, message: 'Драконы устроились в логове.' };
+}
+
+export function parentBusy(state: GameState, id: string) {
+  return state.buildings.some(
+    (b) => b.kind === 'facility' && b.type === 'den' && b.breeding?.parents.includes(id),
+  );
 }
 
 export function hatchDuration(id: string) {
@@ -70,39 +103,68 @@ export function hatchDuration(id: string) {
 }
 
 export function catalogEggCost(id: string) {
-  // Island gold buys passage for one egg from the archipelago.
-  return known(id) && SPECIES[id].catalog ? 50 : 0;
+  return known(id) && SPECIES[id].catalog ? eggPriceForRarity(SPECIES[id].rarity) : 0;
 }
 
-export function buyCatalogEgg(state: GameState, id: string, now = Date.now()) {
-  const cost = catalogEggCost(id);
-  if (!cost) return reject('Такого яйца нет в атласе.');
-  if (state.egg) return reject('Освободите инкубатор для нового яйца.');
+function deliverEgg(state: GameState, id: string, cost: number, duration: number, now: number) {
+  if (!facilities.building(state, 'hatchery')) return reject('Сначала постройте инкубатор.');
+  const place = facilities.freeNest(state);
+  if (!place) return reject('В инкубаторах нет свободных гнёзд.');
   if (state.gold < cost) return reject('Недостаточно золота для доставки яйца.');
   now = recordTime(state, now);
   state.gold -= cost;
-  state.egg = { species: id, parents: [], startedAt: now, readyAt: now + hatchDuration(id) };
-  return { ok: true as const, egg: state.egg, message: 'Яйцо доставлено в инкубатор.' };
+  const egg = { species: id, parents: [], startedAt: now, readyAt: now + duration };
+  const { hatchery, nest } = place;
+  hatchery.eggs[nest] = egg;
+  return { ok: true as const, egg, nest, slot: hatchery.slot, message: 'Яйцо доставлено в инкубатор.' };
 }
 
-export function transferEgg(state: GameState, now = Date.now()) {
-  if (!state.breeding) return reject('В логове пока нет яйца.');
-  if (state.egg) return reject('Освободите инкубатор, чтобы перенести яйцо.');
-  now = Math.max(state.clockAt, now);
-  if (state.breeding.readyAt > now) return reject('Яйцо ещё не готово к переносу.');
-  recordTime(state, now);
-  state.egg = { ...state.breeding, startedAt: now, readyAt: now + hatchDuration(state.breeding.species) };
-  state.breeding = null;
-  return { ok: true as const, egg: state.egg, message: 'Яйцо перенесено в инкубатор.' };
+export function buyCatalogEgg(state: GameState, id: string, now = Date.now()) {
+  if (state.tutorial) return reject('Доставка из атласа откроется после первых шагов.');
+  const cost = catalogEggCost(id);
+  if (!cost) return reject('Такого яйца нет в атласе.');
+  return deliverEgg(state, id, cost, hatchDuration(id), now);
 }
 
-export function hatch(state: GameState, now = Date.now()) {
-  if (!state.egg) return reject('В инкубаторе нет яйца.');
+export function buyStarterEgg(state: GameState, id: string, now = Date.now()) {
+  if (state.tutorial && tutorial.eggOrder(state) !== id) return reject('Это яйцо пока недоступно.');
+  const cost = tutorial.starterEggCost(id);
+  if (!cost) return reject('Такого яйца нет в продаже.');
+  const result = deliverEgg(state, id, cost, state.tutorial ? tutorial.firstEggMs : hatchDuration(id), now);
+  if (result.ok) {
+    if (id === 'ember') tutorial.advance(state, 'buy-ember');
+    if (id === 'tide') tutorial.advance(state, 'buy-tide');
+  }
+  return result;
+}
+
+export function transferEgg(state: GameState, now = Date.now(), slot?: number) {
+  const den = facilities.building(state, 'den', slot);
+  if (!den?.breeding) return reject('В логове пока нет яйца.');
+  if (!facilities.building(state, 'hatchery')) return reject('Сначала постройте инкубатор.');
+  const place = facilities.freeNest(state);
+  if (!place) return reject('В инкубаторах нет свободных гнёзд.');
   now = Math.max(state.clockAt, now);
-  if (now < state.egg.readyAt) return reject('Дракон ещё не вылупился.');
+  if (den.breeding.readyAt > now) return reject('Яйцо ещё не готово к переносу.');
   recordTime(state, now);
-  const dragon = newDragon(state, state.egg.species);
-  state.egg = null;
+  const egg = { ...den.breeding, startedAt: now, readyAt: now + hatchDuration(den.breeding.species) };
+  const { hatchery, nest } = place;
+  hatchery.eggs[nest] = egg;
+  den.breeding = null;
+  return { ok: true as const, egg, nest, slot: hatchery.slot, message: 'Яйцо перенесено в инкубатор.' };
+}
+
+export function hatch(state: GameState, now = Date.now(), nest = 0, slot?: number) {
+  const hatchery = facilities.building(state, 'hatchery', slot);
+  const egg = hatchery?.eggs[nest];
+  if (!hatchery || !egg) return reject('В этом гнезде нет яйца.');
+  now = Math.max(state.clockAt, now);
+  if (now < egg.readyAt) return reject('Дракон ещё не вылупился.');
+  recordTime(state, now);
+  const dragon = newDragon(state, egg.species);
+  hatchery.eggs[nest] = null;
   state.dragons.push(dragon);
+  if (dragon.species === 'ember') tutorial.advance(state, 'hatch-ember');
+  if (dragon.species === 'tide') tutorial.advance(state, 'hatch-tide');
   return { ok: true as const, dragon, message: 'На острове появился ' + dragonLabel(dragon) + '!' };
 }

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { game, type SaveStorage } from '../src/entities/game';
 import { createGameStore } from '../src/features/game-session';
+import { establishedIsland, establishedSave } from './established-island';
 
 function memory() {
   const data = new Map<string, string>();
@@ -16,8 +17,9 @@ function memory() {
 
 describe('локальное сохранение', () => {
   it('записывает команду один раз и сохраняет ссылки на неизменившиеся части снимка', () => {
-    const storage = memory(),
-      store = createGameStore(storage, 100);
+    const storage = memory();
+    storage.setItem(game.SAVE_KEY, JSON.stringify(establishedSave(100)));
+    const store = createGameStore(storage, 100);
     const before = store.getState().world;
     let changes = 0;
     store.subscribe(() => {
@@ -37,8 +39,9 @@ describe('локальное сохранение', () => {
     expect(store.getState().world).toBe(after);
   });
   it('откатывает незавершённую команду и отдаёт результат после завершения транзакции', () => {
-    const storage = memory(),
-      store = createGameStore(storage, 100);
+    const storage = memory();
+    storage.setItem(game.SAVE_KEY, JSON.stringify(establishedSave(100)));
+    const store = createGameStore(storage, 100);
     const { act, world } = store.getState();
     expect(() =>
       act((s) => {
@@ -47,26 +50,31 @@ describe('локальное сохранение', () => {
       }),
     ).toThrow('interrupted');
     expect(store.getState().world).toBe(world);
-    expect(storage.data.size).toBe(0);
+    expect(storage.data.size).toBe(1);
+    expect(JSON.parse(storage.getItem(game.SAVE_KEY)!).gold).toBe(world.gold);
     const report = act((s) => game.plant(s, 3, 'grain', 100));
     expect(report.ok && report.crop.id).toBe('grain');
   });
   it('читает прежний JSON и использует резервную копию при повреждении основной записи', () => {
     const storage = memory();
-    const old = game.create(100);
+    const old = establishedSave(100);
     old.gold = 147;
     old.food = 40;
     old.dragons[0].level = 2;
     storage.setItem('dragon-atlas.v1', JSON.stringify(old));
     const store = createGameStore(storage, 100);
+    const opened = store.getState().world;
+    expect(opened.tutorial).toBeNull();
+    expect(opened.dragons[0]).toEqual(old.dragons[0]);
     store.getState().act((s) => game.plant(s, 3, 'grain', 100));
     expect(JSON.parse(storage.getItem('dragon-atlas.v1.previous')!)).toEqual(old);
     storage.setItem('dragon-atlas.v1', '{');
-    expect(createGameStore(storage, 100).getState().world).toEqual(old);
+    expect(createGameStore(storage, 100).getState().world).toEqual(opened);
   });
   it('сохраняет прогресс в памяти при переполнении хранилища и повторяет запись', () => {
     let full = true;
     const storage = memory();
+    storage.setItem(game.SAVE_KEY, JSON.stringify(establishedSave()));
     const flaky: SaveStorage = {
       getItem: storage.getItem,
       setItem(key, value) {
@@ -81,5 +89,38 @@ describe('локальное сохранение', () => {
     full = false;
     expect(store.getState().persist()).toBe(true);
     expect(createGameStore(storage).getState().world.food).toBe(40);
+  });
+  it('начинает новый мир и заменяет резервную копию', () => {
+    const storage = memory();
+    storage.setItem(game.SAVE_KEY, JSON.stringify(establishedSave(100)));
+    const store = createGameStore(storage, 100);
+    store.getState().act((world) => game.feed(world, 'ember', 100, 'grain'));
+    expect(store.getState().world.dragons[0].level).toBe(2);
+    expect(store.getState().startNewGame(200)).toBe(true);
+    expect(store.getState().world).toEqual(game.create(200));
+    expect(createGameStore(storage, 200).getState().world).toEqual(game.create(200));
+    storage.setItem(game.SAVE_KEY, '{');
+    expect(createGameStore(storage, 200).getState().world).toEqual(game.create(200));
+  });
+  it('оставляет текущий мир и резервную копию, если запись новой игры прервана', () => {
+    const storage = memory();
+    const old = establishedIsland(100);
+    old.gold = 220;
+    storage.setItem(game.SAVE_KEY, '{');
+    storage.setItem('dragon-atlas.v1.previous', JSON.stringify(old));
+    const store = createGameStore(
+      {
+        getItem: storage.getItem,
+        setItem(key, value) {
+          if (key === game.SAVE_KEY) throw new Error('quota');
+          storage.setItem(key, value);
+        },
+      },
+      100,
+    );
+    const before = store.getState().world;
+    expect(store.getState().startNewGame(200)).toBe(false);
+    expect(store.getState().world).toBe(before);
+    expect(createGameStore(storage, 100).getState().world).toEqual(before);
   });
 });

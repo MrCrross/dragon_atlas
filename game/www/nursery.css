@@ -1,6 +1,11 @@
 .nursery-page {
   color: #253c33;
 }
+.nursery-facility-level{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin:0 0 .75rem}
+.nursery-facility-level>span{font-weight:700}
+.nursery-nests{display:flex;flex-wrap:wrap;gap:.5rem;margin:0 0 .75rem}
+.nursery-nests button{display:grid;justify-items:start;gap:.2rem;flex:1 1 6rem}
+.nursery-nests button[aria-pressed="true"]{border-color:#806134;background:#f2ddaa;color:#513817}
 .nursery-heading,
 .nursery-total,
 .nursery-countdown,
@@ -26,6 +31,7 @@
   align-items: start;
   gap: clamp(1rem, 2.2vw, 2rem);
 }
+.nursery-layout.incubator-only{grid-template-columns:minmax(0,1fr);max-width:640px;margin-inline:auto}
 .nursery-nest,
 .nursery-sheet {
   min-width: 0;

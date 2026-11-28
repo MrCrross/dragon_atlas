@@ -1,4 +1,4 @@
-import { game, type GameState } from '../../entities/game';
+import { facilities as facilityRules, game, type Dragon, type GameState } from '../../entities/game';
 
 export const facilities = { den: 'Логово разведения', hatchery: 'Инкубатор' };
 export type Facility = keyof typeof facilities;
@@ -17,20 +17,21 @@ export function duration(ms: number) {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-export function firstPair(state: GameState): Pair {
+export function firstPair(state: GameState, parents: Dragon[]): Pair {
   const first = new Map<string, string>();
-  for (const dragon of state.dragons) {
+  for (const dragon of parents) {
     if (!first.has(dragon.species)) first.set(dragon.species, dragon.id);
   }
   const native = game.NATIVE_SPECIES.filter((id) => first.has(id));
+  const pending = new Set(facilityRules.jobs(state).map((egg) => egg.species));
   for (let i = 0; i < native.length; i++) {
     for (let j = i + 1; j < native.length; j++) {
       const child = game.recipe(native[i], native[j]);
-      if (child && !first.has(child) && child !== state.egg?.species) {
+      if (child && !first.has(child) && !pending.has(child)) {
         return [first.get(native[i])!, first.get(native[j])!];
       }
     }
   }
-  // The domain creates and restores all three starters in every save.
-  return [state.dragons[0].id, state.dragons[1].id];
+  // A pair can also consist of two dragons of the same species.
+  return [parents[0].id, parents[1].id];
 }

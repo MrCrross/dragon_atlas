@@ -11,9 +11,9 @@
 .on-island .balance #balance-crystals svg { display: block; }
 .on-island .balance #balance-crystals::before { display: none; }
 
-.modal-overlay .dialog:has(.shard-shop) { width: min(470px, 100%); }
-.shard-shop { width: 100%; padding: 27px clamp(18px, 4vw, 30px); color: var(--ink); }
-.shard-shop header { display: flex; align-items: center; gap: 12px; padding-right: 20px; }
+.dialog.shard-dialog { width: min(470px, 100%); }
+.shard-shop { padding: 16px clamp(14px, 4vw, 30px) 22px; color: var(--ink); }
+.shard-head { display: flex; align-items: center; gap: 12px; }
 .shard-emblem {
   display: grid;
   place-items: center;
@@ -24,11 +24,11 @@
   border: 1px solid #bcaa71;
   border-radius: 45% 45% 48% 48%;
 }
-.shard-shop h2 { margin: 0; font: 700 clamp(24px, 5vw, 31px)/1.05 var(--serif); }
+.shard-head h2 { font: 700 clamp(24px, 5vw, 31px)/1.05 var(--serif); }
 .shard-wallet, .shard-guide, .shard-process p { color: var(--muted); }
 .shard-wallet { margin: 0 0 12px; font-size: 13px; }
 .shard-hint { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
-.shard-guide { margin: 18px 0; line-height: 1.45; }
+.shard-guide { margin: 0 0 16px; line-height: 1.45; }
 .shard-shop h3 { margin: 0 0 9px; font: 650 22px/1.15 var(--serif); }
 .shard-process { padding-block: 13px 16px; margin-block: 15px; border-block: 1px solid var(--line); }
 .shard-process p { margin: -3px 0 10px; font-size: 14px; }

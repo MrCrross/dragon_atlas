@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 const paths: Record<string, ReactNode> = {
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   move: (
     <>
       <path d="M12 2v20M2 12h20M8.5 5.5 12 2l3.5 3.5M8.5 18.5 12 22l3.5-3.5M5.5 8.5 2 12l3.5 3.5m13-7L22 12l-3.5 3.5" />

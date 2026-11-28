@@ -5,6 +5,25 @@ export const MAX_LEVEL = 30;
 
 export const STARTERS = ['ember', 'tide', 'grove'];
 
+const rarityEggPrices = new Map([
+  ['Обычный', 20],
+  ['Редкий', 50],
+  ['Эпический', 80],
+  ['Легендарный', 120],
+  ['Величайший', 180],
+  ['Босс', 250],
+]);
+const rarityOrder = [...rarityEggPrices.keys()];
+
+export function rarityRank(rarity: string) {
+  const rank = rarityOrder.indexOf(rarity);
+  return rank < 0 ? rarityOrder.length : rank;
+}
+
+export function eggPriceForRarity(rarity: string) {
+  return rarityEggPrices.get(rarity) ?? 50;
+}
+
 function species(
   id: string,
   name: string,
@@ -28,7 +47,7 @@ function species(
     hp,
     attack,
     speed,
-    sprite: 'assets/settlement/' + id + '.webp',
+    sprite: 'assets/dragons/' + id + '.webp',
   };
 }
 
@@ -60,7 +79,7 @@ export const SPECIES: Record<string, Species> = {
   grove: species(
     'grove',
     'Листокрыл',
-    'Лес',
+    'Зелень',
     'Прячет гнездо в кронах. Весной на перепонках крыльев распускаются почки.',
     'Обычный',
     '#79b878',
@@ -155,7 +174,6 @@ for (const row of catalog) {
     16,
   );
   s.catalog = row;
-  s.sprite = 'assets/dragons/' + row.id + '.webp';
   SPECIES[row.id] = s;
 }
 
