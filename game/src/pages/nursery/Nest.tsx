@@ -1,7 +1,12 @@
-import { DragonPortrait } from '../../entities/dragon';
+import { AnimatedDragon, type DragonLane } from '../../entities/dragon';
 import { game, type Egg, type FacilityBuilding, type GameState } from '../../entities/game';
 import { Icon } from '../../shared/ui/Icon';
 import { duration, facilityImage } from './model';
+
+const denLanes: readonly DragonLane[] = [
+  [15, 37, 90, 96, 25],
+  [63, 85, 89, 95, 25],
+];
 
 interface NestProps {
   building: FacilityBuilding;
@@ -75,20 +80,14 @@ export function Nest({
             <strong>{status}</strong>
           </span>
           <img src={facilityImage(building.type, !den && Boolean(job))} className="nursery-facility" alt="" />
-          {den &&
-            job?.parents.map((id, index) => {
-              const dragon = game.owned(state, id);
-              return (
-                dragon && (
-                  <DragonPortrait
-                    key={id}
-                    className={'nursery-parent-walk nursery-parent-walk-' + index}
-                    species={dragon.species}
-                    level={dragon.level}
-                  />
-                )
-              );
-            })}
+          {den && job && (
+            <span className="dw-floor" aria-hidden="true">
+              {job.parents.map((id, index) => {
+                const dragon = game.owned(state, id);
+                return dragon && <AnimatedDragon key={id} dragon={dragon} lane={denLanes[index]} index={index} />;
+              })}
+            </span>
+          )}
           {den && ready && <img className="nursery-den-egg" src="assets/settlement/egg.webp" alt="" />}
         </span>
       </button>

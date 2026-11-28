@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { age, game, type Dragon, type GameState } from '../../game/@x/dragon';
-import { Icon } from '../../../shared/ui/Icon';
 
 interface FeedingProps {
   state: GameState;
@@ -46,30 +45,44 @@ export function useFeeding(id: string, { state, act, notice }: FeedingProps, onF
           ' (ур. ' +
           crop.minLevel +
           ')'
-        : 'В запасе ' + amount.format(selected.amount);
-    if (action === 'evolve' && dragon) {
-      const level = dragon.level + 1;
-      hint = age.stage(level).name + ' · Ур. ' + level + '. Двойная порция корма текущего возраста. ' + hint;
-    }
+        : '';
   }
-  const before =
-    dragon && milestone && game.stats(dragon.species, dragon.level, dragon.strengthenedAt, dragon.stars);
-  const after = dragon && milestone && game.stats(dragon.species, dragon.level, milestone, dragon.stars);
-  const preview = before && after ? { before, after } : null;
+  const evolving = action === 'evolve';
+  const nextLevel = dragon ? dragon.level + Number(evolving) : 0;
+  const evolution = evolving ? age.stage(nextLevel).name + ' · Ур. ' + nextLevel : '';
+  let preview = null;
+  if (dragon && (milestone || evolving)) {
+    const before = game.stats(dragon.species, dragon.level, dragon.strengthenedAt, dragon.stars);
+    const after = game.stats(dragon.species, nextLevel, milestone ?? dragon.strengthenedAt, dragon.stars);
+    const label = evolving ? 'Характеристики после взросления' : 'Характеристики после усиления';
+    if (before && after) preview = { before, after, label };
+  }
   function feed() {
     if (!ready || !selected || !command) return;
     const result = act((draft) => command.run(draft, id, Date.now(), selected.id));
     notice(result.message);
     if (result.ok) onFed?.();
   }
-  return { cost, action, command, preview, ready, hint, foods, foodId: selected?.id ?? '', selectFood, feed };
+  return {
+    cost,
+    action,
+    command,
+    preview,
+    evolution,
+    ready,
+    hint,
+    foods,
+    foodId: selected?.id ?? '',
+    selectFood,
+    feed,
+  };
 }
 
-export function StrengthPreview({ preview }: { preview: ReturnType<typeof useFeeding>['preview'] }) {
+export function GrowthPreview({ preview }: { preview: ReturnType<typeof useFeeding>['preview'] }) {
   if (!preview) return null;
-  const { before, after } = preview;
+  const { before, after, label: heading } = preview;
   return (
-    <dl className="strength-preview" aria-label="Характеристики после усиления">
+    <dl className="strength-preview" aria-label={heading}>
       {(
         [
           ['Здоровье', 'hp'],
@@ -85,50 +98,5 @@ export function StrengthPreview({ preview }: { preview: ReturnType<typeof useFee
         </div>
       ))}
     </dl>
-  );
-}
-
-export function FoodPicker({ feeding }: { feeding: ReturnType<typeof useFeeding> }) {
-  return (
-    <label className="food-choice" hidden={!feeding.cost}>
-      <span>Корм для дракона</span>
-      <select
-        data-food-choice=""
-        value={feeding.foodId}
-        onChange={(event) => feeding.selectFood(event.target.value)}
-      >
-        {feeding.foods.map((food) => (
-          <option key={food.id} value={food.id}>
-            {food.name} · {food.element || 'Общий'} · {amount.format(food.amount)}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-export function FeedingControls({ id, onFed, ...props }: FeedingProps & { id: string; onFed?: () => void }) {
-  const feeding = useFeeding(id, props, onFed);
-  if (!feeding.command)
-    return (
-      <div className="max-level">
-        <Icon name="check" /> Достигнут высший уровень
-      </div>
-    );
-  return (
-    <>
-      <StrengthPreview preview={feeding.preview} />
-      <FoodPicker feeding={feeding} />
-      <button
-        className="btn full"
-        data-growth=""
-        data-action={feeding.action ?? undefined}
-        disabled={!feeding.ready}
-        onClick={feeding.feed}
-      >
-        <Icon name={feeding.command.icon} size={18} /> {feeding.command.label} · {amount.format(feeding.cost)}
-      </button>
-      <small className="food-choice-hint">{feeding.hint}</small>
-    </>
   );
 }

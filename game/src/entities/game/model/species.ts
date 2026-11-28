@@ -5,13 +5,13 @@ export const MAX_LEVEL = 40;
 
 export const STARTERS = ['ember', 'tide', 'grove'];
 
-const rarityEggPrices = new Map([
-  ['Обычный', 20],
-  ['Редкий', 50],
-  ['Эпический', 80],
-  ['Легендарный', 120],
-  ['Величайший', 180],
-  ['Босс', 250],
+const rarityEggPrices = new Map<string, { minimum: number; hours: number; starter?: number }>([
+  ['Обычный', { minimum: 150, hours: 1, starter: 20 }],
+  ['Редкий', { minimum: 350, hours: 2 }],
+  ['Эпический', { minimum: 800, hours: 3 }],
+  ['Легендарный', { minimum: 1600, hours: 6 }],
+  ['Величайший', { minimum: 3200, hours: 12 }],
+  ['Босс', { minimum: 6400, hours: 16 }],
 ]);
 const rarityOrder = [...rarityEggPrices.keys()];
 
@@ -20,8 +20,10 @@ export function rarityRank(rarity: string) {
   return rank < 0 ? rarityOrder.length : rank;
 }
 
-export function eggPriceForRarity(rarity: string) {
-  return rarityEggPrices.get(rarity) ?? 50;
+export function eggPriceForRarity(rarity: string, hourlyIncome?: number) {
+  const price = rarityEggPrices.get(rarity) ?? rarityEggPrices.get('Редкий')!;
+  if (hourlyIncome === undefined) return price.starter ?? 0;
+  return Math.ceil(Math.max(price.minimum, price.hours * hourlyIncome) / 50) * 50;
 }
 
 function species(

@@ -135,11 +135,11 @@ export function IslandPage(page: PageProps) {
     (id: string) => {
       notice('');
       setCare(id);
-      // Keep touch interactions on the map; keyboard users can immediately act on their selection.
+      // Keep touch interactions on the map and move keyboard focus into the food choices.
       if (document.activeElement?.matches(':focus-visible'))
         requestAnimationFrame(() =>
           document
-            .querySelector<HTMLElement>('.dw-care [data-care-action]:enabled, .dw-care [data-care-close]')
+            .querySelector<HTMLElement>('.dw-care .food-picker input:checked, .dw-care [data-care-close]')
             ?.focus({ preventScroll: true }),
         );
     },

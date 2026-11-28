@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { game, type GameState, type Age } from '../../entities/game';
-import { FoodMark } from '../../entities/food';
+import { FoodIcon, FoodMark } from '../../entities/food';
+import { ChoiceFilter } from '../../shared/ui/ChoiceCard';
 import { Modal } from '../../shared/ui/Modal';
 
 const ages: Record<Age, string> = {
@@ -45,28 +46,28 @@ export function Inventory({ state, close }: { state: GameState; close: () => voi
     >
       <div className="ip-body">
         <div className="food-inventory-filters">
-          <label className="food-choice">
-            <span>Возраст</span>
-            <select value={age} onChange={(event) => setAge(event.target.value)}>
-              <option value="">Все возрасты</option>
-              {Object.entries(ages).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="food-choice">
-            <span>Стихия</span>
-            <select value={element} onChange={(event) => setElement(event.target.value)}>
-              <option value="">Все виды</option>
-              {elements.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ChoiceFilter
+            label="Возраст"
+            value={age}
+            options={[
+              { value: '', label: 'Все возрасты' },
+              ...Object.entries(ages).map(([value, label]) => ({ value, label })),
+            ]}
+            onChange={setAge}
+          />
+          <ChoiceFilter
+            label="Стихия"
+            value={element}
+            options={[
+              { value: '', label: 'Все виды' },
+              ...elements.map((value) => ({
+                value,
+                label: value,
+                icon: <FoodMark element={value} />,
+              })),
+            ]}
+            onChange={setElement}
+          />
         </div>
         {visible.length ? (
           <ul>
@@ -75,7 +76,7 @@ export function Inventory({ state, close }: { state: GameState; close: () => voi
               const farm = game.BUILDINGS[crop.farmType];
               return (
                 <li key={food.id}>
-                  <FoodMark element={food.element} />
+                  <FoodIcon id={food.id} />
                   <span>
                     <strong>{food.name}</strong>
                     <small>

@@ -9,6 +9,17 @@ const start = 1700000000000;
 const hour = 3600000;
 const longEgg = Object.keys(game.SPECIES).find(id => game.hatchDuration(id) > 42 * hour);
 
+test("Set costs twelve hours of base income rounded up, and incubation retains a full day", () => {
+  const state = establishedIsland(start);
+  const id = "dml-2188";
+  state.gold = 180;
+  assert.equal(game.buyCatalogEgg(state, id, start).ok, false);
+  assert.equal(game.catalogEggCost(id), 12150);
+  state.gold = game.catalogEggCost(id);
+  assert.ok(game.buyCatalogEgg(state, id, start).ok);
+  assert.equal(hatchery(state).eggs[0].earliestReadyAt, start + 24 * hour);
+});
+
 function storage() {
   const values = new Map();
   return {getItem: key => values.get(key), setItem: (key, value) => values.set(key, value)};
@@ -67,7 +78,7 @@ test("rare time crystals are bought with gold or common food and persist indepen
   assert.equal(state.gold, shards.CRYSTAL_PRICE.gold);
 });
 
-test("one rare crystal finishes only the selected process, regardless of duration, and never charges a finished process", () => {
+test("one rare crystal skips available time for the selected process and preserves mandatory incubation", () => {
   const state = establishedIsland(start);
   const store = storage();
   state.boosts[4] = 2;
@@ -80,13 +91,16 @@ test("one rare crystal finishes only the selected process, regardless of duratio
   const times = () => processes.map(([kind, slot]) => shards.quote(game, state, kind, slot, start).remainingMs);
   const deadlines = times();
   assert.ok(deadlines[0] > 42 * hour);
+  const earliest = hatchery(state).eggs[0].earliestReadyAt;
+  const minimum = earliest - start;
   assert.equal(shards.accelerate(game, state, "egg", null, "crystal", start).ok, false);
   state.timeCrystals = processes.length;
   for (const [index, [kind, slot]] of processes.entries()) {
     const result = shards.accelerate(game, state, kind, slot, "crystal", start);
-    assert.equal(result.skipped, deadlines[index]);
+    const remaining = index === 0 ? minimum : 0;
+    assert.equal(result.skipped, deadlines[index] - remaining);
     assert.deepEqual(result.used, {crystal: 1});
-    deadlines[index] = 0;
+    deadlines[index] = remaining;
     assert.deepEqual(times(), deadlines);
     assert.equal(shards.accelerate(game, state, kind, slot, "crystal", start).ok, false);
     assert.equal(state.timeCrystals, processes.length - index - 1);
@@ -95,10 +109,11 @@ test("one rare crystal finishes only the selected process, regardless of duratio
   assert.ok(game.save(state, store).ok);
   const loaded = game.load(store, start);
   assert.equal(loaded.timeCrystals, 0);
-  assert.ok(game.hatch(loaded, start).ok);
-  assert.ok(game.transferEgg(loaded, start).ok);
+  assert.equal(game.hatch(loaded, earliest - 1).ok, false);
   assert.ok(game.harvest(loaded, 3, start).ok);
   assert.ok(game.collectHabitat(loaded, 0, start).ok);
+  assert.ok(game.hatch(loaded, earliest).ok);
+  assert.ok(game.transferEgg(loaded, earliest).ok);
   assert.equal(loaded.boosts[4], 2);
 });
 
@@ -108,6 +123,7 @@ test("timed boosts and crystals shorten only the selected dragon's awakening and
   const dragons = [species, species + "~2"].map(id => ({ id, species, level: 20 }));
   state.dragons.push(...dragons);
   state.gold = 3000;
+  assert.ok(game.upgradeBuilding(state, 2, start).ok);
   assert.ok(game.upgradeBuilding(state, 2, start).ok);
   assert.ok(game.assignDragon(state, "grove", null, start).ok);
   for (const dragon of dragons) {
@@ -210,10 +226,11 @@ test("a crystal shortens only its selected timer and saved eggs keep the shorter
   assert.equal(offer.remainingMs, naturalEnd - start - skipped);
   assert.equal(shards.accelerate(game, restored, "egg", null, "all", start).ok, false);
   assert.equal(hatchery(restored).eggs[0].readyAt, hatchery(state).eggs[0].readyAt);
-  const needed = Math.ceil(offer.remainingMs / hour);
+  const needed = Math.ceil(offer.skippableMs / hour);
   shards.grant(restored, 1, needed);
   assert.deepEqual(shards.accelerate(game, restored, "egg", null, "all", start).used, {1: needed});
-  assert.equal(game.hatch(restored, start).ok, true);
+  assert.equal(game.hatch(restored, start).ok, false);
+  assert.equal(game.hatch(restored, hatchery(restored).eggs[0].earliestReadyAt).ok, true);
   assert.equal(restored.boosts[1], 0);
 });
 

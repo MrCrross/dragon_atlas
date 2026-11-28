@@ -1,8 +1,9 @@
-import { FoodMark } from '../../entities/food';
-import { useState } from 'react';
-import { facilities, game, age, tutorial, type Dragon, type GameState } from '../../entities/game';
-import { DragonPortrait } from '../../entities/dragon';
+import { useEffect, useState } from 'react';
+import { FoodIcon, FoodMark } from '../../entities/food';
+import { facilities, game, tutorial, type Dragon, type GameState } from '../../entities/game';
+import { DragonChoice, DragonPortrait } from '../../entities/dragon';
 import type { PageProps } from '../../features/game-session';
+import { ChoiceCard, ChoiceFilter } from '../../shared/ui/ChoiceCard';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 import { ageText, duration, emblems, number, picture, sprite, type BuildingInfo } from './model';
@@ -343,363 +344,365 @@ type DetailProps = {
   rush: (index?: number, cropReadyAt?: number) => void;
   close: () => void;
 };
-function FarmWorker({ info, page: { state }, run }: DetailProps) {
-  const [selected, select] = useState('');
-  const worker = info.workerId && game.owned(state, info.workerId);
-  const element = game.BUILDINGS[info.type].element;
-  const available = game.farmWorkers(state, info.slot);
-  const current = available.some((dragon) => dragon.id === selected) ? selected : (available[0]?.id ?? '');
-  const assign = (id: string | null) => run((s) => game.assignFarmWorker(s, info.slot, id));
+
+function CropPicture({ crop }: { crop: (typeof game.CROPS)[string] }) {
+  return crop.farmType === 'farm' ? (
+    <img src={picture('farm-' + crop.sprite + '-ready')} alt="" />
+  ) : (
+    <FoodIcon id={crop.foodId} />
+  );
+}
+
+function DragonSummary({ dragon }: { dragon: Dragon }) {
   return (
-    <section className="ip-farm-worker">
-      <div className="ip-section-heading">
-        <h3>Дракон на ферме</h3>
-        {info.level < game.FARM_WORKER_LEVEL && (
-          <span className="ip-locked">
-            <Icon name="lock" size={14} /> Ур. {game.FARM_WORKER_LEVEL}
-          </span>
+    <>
+      <DragonPortrait species={dragon.species} level={dragon.level} />
+      <div>
+        <strong>{game.dragonLabel(dragon)}</strong>
+        <small>
+          Ур. {dragon.level} · {game.dragonElementLabel(dragon)}
+        </small>
+      </div>
+    </>
+  );
+}
+
+function FarmWorker({ info, page: { state }, run }: DetailProps) {
+  const [picking, setPicking] = useState(false);
+  const worker = info.workerId ? game.owned(state, info.workerId) : undefined;
+  const unlocked = info.level >= game.FARM_WORKER_LEVEL;
+  const available = picking ? game.farmWorkers(state, info.slot).filter((d) => d.id !== worker?.id) : [];
+  const close = () => setPicking(false);
+  const assign = (id: string | null) => run((s) => game.assignFarmWorker(s, info.slot, id), close);
+  return (
+    <section className="ip-farm-worker" aria-label="Дракон на ферме">
+      <h3>Дракон на ферме</h3>
+      <div className="ip-resident">
+        {worker ? <DragonSummary dragon={worker} /> : <small>Место свободно</small>}
+        {unlocked ? (
+          <button className="ip-minor" onClick={() => setPicking(true)}>
+            {worker ? 'Изменить' : 'Назначить'}
+          </button>
+        ) : (
+          <small>
+            <Icon name="lock" size={14} /> Ферма ур. {game.FARM_WORKER_LEVEL}
+          </small>
         )}
       </div>
-      {worker ? (
-        <div className="ip-resident">
-          <DragonPortrait species={worker.species} level={worker.level} />
-          <div>
-            <strong>{game.dragonLabel(worker)}</strong>
-            <small>Собирает урожай и повторяет посев на выбранных грядках.</small>
+      {picking && (
+        <Modal
+          label={worker ? 'Изменить дракона на ферме' : 'Назначить дракона'}
+          className="choice-dialog"
+          onClose={close}
+          footer={
+            worker && (
+              <button className="btn secondary" onClick={() => assign(null)}>
+                Снять с работы
+              </button>
+            )
+          }
+        >
+          <div className="choice-list">
+            {available.map((dragon) => (
+              <DragonChoice key={dragon.id} dragon={dragon} onClick={() => assign(dragon.id)} />
+            ))}
+            {!available.length && (
+              <p>Нужен свободный дракон подходящей стихии с 6-го уровня. Дракон сохраняет своё жилище.</p>
+            )}
           </div>
-          <button className="ip-minor" onClick={() => assign(null)}>
-            Снять с работы
-          </button>
-        </div>
-      ) : (
-        <p className="ip-hint">
-          {element ? 'Подходит дракон со стихией «' + element + '».' : 'Подходит любая стихия.'} Нужен 6-й
-          уровень дракона. Дракон сохраняет своё жилище.
-        </p>
+        </Modal>
       )}
-      {!worker &&
-        info.level >= game.FARM_WORKER_LEVEL &&
-        (current ? (
-          <div className="ip-farm-worker-choice">
-            <select
-              aria-label="Дракон для работы на ферме"
-              value={current}
-              onChange={(event) => select(event.target.value)}
-            >
-              {available.map((dragon) => (
-                <option key={dragon.id} value={dragon.id}>
-                  {game.dragonLabel(dragon)} · Ур. {dragon.level}
-                </option>
-              ))}
-            </select>
-            <button className="ip-btn" onClick={() => assign(current)}>
-              Назначить
-            </button>
-          </div>
-        ) : (
-          <p className="ip-hint">Нет свободных подходящих драконов.</p>
-        ))}
     </section>
   );
 }
-function Farm({
-  info,
-  page: { state },
-  run,
-  rush,
-  close,
-  initialPlot,
-}: DetailProps & { initialPlot: number }) {
-  const [index, select] = useState(initialPlot);
+
+function CropPicker({ info, page: { state }, run, index, close }: DetailProps & { index: number }) {
   const plot = info.plots[index];
-  const crop = plot.cropId ? game.CROPS[plot.cropId] : null;
-  const repeat = plot.repeatId ? game.CROPS[plot.repeatId] : null;
-  const seeds = game.farmCrops(info.type).filter((c) => !state.tutorial || c.id === 'grain');
+  const [mode, setMode] = useState(plot.repeatId ? 'auto' : 'manual');
+  const auto = mode === 'auto';
+  const seeds = game.farmCrops(info.type).filter((crop) => !state.tutorial || crop.id === 'grain');
+  const canPlant = !plot.cropId && !plot.repeatId;
+  function choose(id: string) {
+    if (auto) run((s) => game.setFarmCrop(s, info.slot, index, id), close);
+    else run((s) => game.plant(s, info.slot, id, Date.now(), index), close);
+  }
+  return (
+    <Modal label={'Посев · грядка ' + (index + 1)} className="choice-dialog" onClose={close}>
+      <div className="choice-list">
+        {info.workerId && (
+          <ChoiceFilter
+            label="Режим посева"
+            value={mode}
+            options={[
+              { value: 'manual', label: 'Ручной посев' },
+              { value: 'auto', label: 'Автопосев' },
+            ]}
+            onChange={setMode}
+          />
+        )}
+        {auto ? (
+          <small>
+            Дракон собирает урожай и повторяет посев, пока нужен корм и в казне остаётся{' '}
+            {game.FARM_GOLD_RESERVE} золота.
+          </small>
+        ) : plot.repeatId ? (
+          <button
+            className="btn secondary"
+            onClick={() => run((s) => game.setFarmCrop(s, info.slot, index, null))}
+          >
+            Переключить на ручной посев
+          </button>
+        ) : plot.cropId ? (
+          <small>Новый посев станет доступен после сбора урожая.</small>
+        ) : null}
+        {seeds.map((seed) => {
+          const level = Math.max(seed.minLevel, info.level);
+          const locked = seed.minLevel > info.level;
+          const food = game.FOODS[seed.foodId];
+          const harvest = number(game.cropYield(seed, level));
+          const detail = [
+            food.element ?? 'Общий корм',
+            ageText[food.age],
+            duration(game.cropDuration(seed, level)),
+            locked ? 'Ферма ур. ' + seed.minLevel : null,
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          return (
+            <ChoiceCard
+              key={seed.id}
+              name={seed.name}
+              image={<CropPicture crop={seed} />}
+              detail={
+                <>
+                  <strong className="ip-crop-yield">
+                    {seed.farmType === 'farm' && <FoodIcon id={food.id} />}
+                    <span>
+                      Урожай {harvest} ед.{food.name !== seed.name && ' · ' + food.name}
+                    </span>
+                  </strong>{' '}
+                  {detail}
+                </>
+              }
+              end={<Quantity value={seed.cost} />}
+              selected={auto ? plot.repeatId === seed.id : undefined}
+              disabled={locked || (!auto && (!canPlant || state.gold < seed.cost))}
+              onClick={() => choose(seed.id)}
+            />
+          );
+        })}
+      </div>
+    </Modal>
+  );
+}
+
+function Farm({ initialPlot, ...detail }: DetailProps & { initialPlot?: number }) {
+  const {
+    info,
+    page: { state },
+    run,
+    rush,
+  } = detail;
+  const [picking, setPicking] = useState<number>();
+  useEffect(() => {
+    if (initialPlot !== undefined) setPicking(initialPlot);
+  }, [initialPlot]);
   return (
     <>
-      {!state.tutorial && (
-        <div className="ip-farm-plots" role="group" aria-label="Грядки фермы">
-          {game.FARM_PLOT_LEVELS.map((level, slot) => {
-            const field = info.plots[slot];
-            return (
-              <button
-                className="ip-plot-choice"
-                key={level}
-                disabled={!field}
-                aria-pressed={index === slot}
-                onClick={() => select(slot)}
-              >
-                <strong>Грядка {slot + 1}</strong>
-                <small>
-                  {field
-                    ? field.canHarvest
-                      ? 'Созрела'
-                      : field.cropId
-                        ? 'Растёт'
-                        : 'Свободна'
-                    : 'Ур. ' + level}
-                </small>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {info.workerId && (
-        <section className="ip-farm-repeat">
-          <label htmlFor="farm-repeat">Автопосев на грядке {index + 1}</label>
-          <select
-            id="farm-repeat"
-            value={plot.repeatId ?? ''}
-            onChange={(event) => {
-              const id = event.target.value || null;
-              run((s) => game.setFarmCrop(s, info.slot, index, id));
-            }}
-          >
-            <option value="">Ручной посев</option>
-            {seeds
-              .filter((seed) => seed.minLevel <= info.level)
-              .map((seed) => (
-                <option key={seed.id} value={seed.id}>
-                  {seed.name} · {seed.cost} золота
-                </option>
-              ))}
-          </select>
-          {repeat && (
-            <small>
-              Посев стоит {repeat.cost} золота. Дракон оставляет в казне {game.FARM_GOLD_RESERVE} золота и
-              делает паузу, когда корма этой культуры достаточно.
-            </small>
-          )}
-        </section>
-      )}
-      {crop ? (
-        <section className="ip-growing">
-          <div className="ip-section-label">
-            <Icon name="food" size={16} />
-            {ageText[crop.age]}
-          </div>
-          <h3>{crop.name}</h3>
-          <div className="ip-growth-meta">
-            <span data-ip-value="cropStatus" role="status" aria-live={plot.canHarvest ? 'polite' : 'off'}>
-              {plot.canHarvest ? 'Урожай созрел' : 'До сбора ' + duration(plot.remainingMs)}
-            </span>
-            <Quantity kind="food" value={plot.food} />
-          </div>
-          <progress
-            className="ip-meter"
-            data-ip-value="cropMeter"
-            aria-label="Созревание урожая"
-            max={1}
-            value={plot.cropProgress}
-          />
-          <button
-            className="ip-btn"
-            data-ip-action="harvest"
-            disabled={!plot.canHarvest}
-            onClick={() => run((s) => game.harvest(s, info.slot, Date.now(), index))}
-          >
-            <Icon name="food" size={17} />
-            Собрать урожай
-          </button>
-          {!plot.canHarvest && !state.tutorial && (
-            <button className="ip-minor" data-ip-action="rush" onClick={() => rush(index, plot.readyAt)}>
-              <Icon name="crystal" size={15} /> Ускорить созревание
-            </button>
-          )}
-        </section>
-      ) : repeat ? (
-        <p className="ip-hint">Автопосев возобновится, когда понадобится корм и хватит золота.</p>
-      ) : (
-        <section className="ip-seeds">
-          <h3>Что посадить?</h3>
-          {!game.BUILDINGS[info.type].element && (
-            <p className="ip-hint">Из этих культур получается общий корм «{game.FOODS.grain.name}».</p>
-          )}
-          {seeds.map((c) => {
-            const level = Math.max(c.minLevel, info.level);
-            return (
-              <div className="ip-crop" key={c.id}>
-                <div>
-                  <strong>{c.name}</strong>
-                  <small>{ageText[c.age]}</small>
-                  <small>
-                    <Icon name="clock" size={13} />
-                    {duration(game.cropDuration(c, level))}
-                    <span className="ip-dot">·</span>
-                    <Quantity kind="food" value={game.cropYield(c, level)} />
-                  </small>
-                </div>
-                {c.minLevel > info.level ? (
-                  <span className="ip-locked">
-                    <Icon name="lock" size={14} />
-                    Ферма ур. {c.minLevel}
-                  </span>
-                ) : (
-                  <Purchase
-                    cost={c.cost}
-                    gold={state.gold}
-                    caption="Посеять"
-                    action="plant"
-                    id={c.id}
-                    onClick={() =>
-                      run(
-                        (s) => game.plant(s, info.slot, c.id, Date.now(), index),
-                        info.plots.length === 1 ? close : undefined,
-                      )
-                    }
+      <section className="ip-fields" aria-label="Грядки фермы">
+        {info.plots.map((plot, index) => {
+          const crop = plot.cropId ? game.CROPS[plot.cropId] : null;
+          const repeat = plot.repeatId ? game.CROPS[plot.repeatId] : null;
+          const food = crop ?? repeat;
+          return (
+            <div className="ip-field" key={index}>
+              <ChoiceCard
+                name={'Грядка ' + (index + 1)}
+                image={food ? <CropPicture crop={food} /> : <Icon name="food" size={25} />}
+                detail={
+                  crop
+                    ? crop.name + ' · ' + (plot.canHarvest ? 'Созрела' : duration(plot.remainingMs))
+                    : repeat
+                      ? repeat.name + ' · Ожидает посева'
+                      : 'Свободна'
+                }
+                end={<Icon name="chevronRight" size={16} />}
+                onClick={() => setPicking(index)}
+              />
+              {!state.tutorial && (
+                <button className="ip-minor" onClick={() => setPicking(index)}>
+                  {repeat ? 'Автопосев' : 'Ручной посев'}
+                </button>
+              )}
+              {crop && (
+                <div className="ip-field-actions">
+                  <progress
+                    className="ip-meter"
+                    aria-label={'Созревание · грядка ' + (index + 1)}
+                    max={1}
+                    value={plot.cropProgress}
                   />
-                )}
-              </div>
-            );
-          })}
-        </section>
+                  {plot.canHarvest ? (
+                    <button
+                      className="ip-btn"
+                      data-ip-action="harvest"
+                      onClick={() => run((s) => game.harvest(s, info.slot, Date.now(), index))}
+                    >
+                      Собрать <Quantity kind="food" value={plot.food} />
+                    </button>
+                  ) : (
+                    !state.tutorial && (
+                      <button
+                        className="ip-minor"
+                        data-ip-action="rush"
+                        aria-label={'Ускорить созревание · грядка ' + (index + 1)}
+                        onClick={() => rush(index, plot.readyAt)}
+                      >
+                        <Icon name="crystal" size={16} />
+                      </button>
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </section>
+      {picking !== undefined && info.plots[picking] && (
+        <CropPicker {...detail} index={picking} close={() => setPicking(undefined)} />
       )}
     </>
   );
 }
+
 function Habitat({ info, page: { state, openDragon }, run, rush, close }: DetailProps) {
-  const [selected, select] = useState('');
+  const [picking, setPicking] = useState(false);
   const homes = new Map<string, number>();
-  for (const b of state.buildings) {
-    if (b.kind === 'habitat') for (const id of b.residents) homes.set(id, b.slot);
+  for (const building of state.buildings) {
+    if (building.kind === 'habitat') for (const id of building.residents) homes.set(id, building.slot);
   }
-  const space = info.capacity > info.residents.length;
-  const residents = state.dragons.filter((d) => homes.get(d.id) === info.slot);
-  const options = space
-    ? state.dragons.filter((d) => homes.get(d.id) !== info.slot && game.habitatMatches(info.type, d))
+  const residents = info.residents.flatMap((id) => game.owned(state, id) ?? []);
+  const options = picking
+    ? state.dragons.filter(
+        (dragon) => homes.get(dragon.id) !== info.slot && game.habitatMatches(info.type, dragon),
+      )
     : [];
-  const assign = (d: string, slot: number | null) => run((s) => game.assignDragon(s, d, slot));
-  function row(d: Dragon, resident: boolean) {
-    const old = homes.get(d.id);
-    const action = resident ? 'Выселить' : old === undefined ? 'Заселить' : 'Переселить';
-    return (
-      <div key={d.id} className="ip-resident">
-        <DragonPortrait species={d.species} level={d.level} draggable={false} />
+  const auto = info.level >= game.HABITAT_AUTO_LEVEL;
+  return (
+    <>
+      <section className="ip-income" aria-label="Запас золота">
         <div>
-          <strong>{game.dragonLabel(d)}</strong>
+          <span className="ip-section-label">
+            <Icon name="chest" size={15} /> Запас золота
+          </span>
+          <div className="ip-gold">
+            <strong data-ip-value="stock">{number(info.storedGold)}</strong> / {number(info.goldCap)}
+          </div>
           <small>
-            {age.stage(d.level).name} · ур. {d.level}
-            {old !== undefined && !resident ? ' · Постройка № ' + (old + 1) : ''}
+            {number(info.goldPerHour)} золота/ч{auto && ' · Автосбор'}
           </small>
-          {resident && game.hasAwakening(d.species) && d.awakenedAt !== 30 && (
+        </div>
+        <div className="ip-inline-actions">
+          <button
+            className="ip-btn"
+            data-ip-action="collect"
+            disabled={!info.storedGold}
+            onClick={() => run((s) => game.collectHabitat(s, info.slot))}
+          >
+            Собрать
+          </button>
+          {!state.tutorial && info.goldPerHour > 0 && info.storedGold < info.goldCap && (
             <button
-              className="text-btn"
-              aria-label={'Пробуждение стихий · ' + game.dragonLabel(d)}
-              onClick={() => {
-                close();
-                openDragon(d.id);
-              }}
+              className="ip-minor"
+              data-ip-action="rush"
+              aria-label="Ускорить накопление"
+              onClick={() => rush()}
             >
-              Пробуждение стихий
+              <Icon name="crystal" size={16} />
             </button>
           )}
         </div>
-        {(!resident || !state.tutorial) && (
-          <button
-            className="ip-minor"
-            aria-label={action + ' · ' + game.dragonLabel(d)}
-            data-ip-action={resident ? 'evict' : 'assign'}
-            data-ip-key={d.id}
-            onClick={() => assign(d.id, resident ? null : info.slot)}
-          >
-            {action}
-          </button>
-        )}
-      </div>
-    );
-  }
-  options.sort((a, b) => game.dragonLabel(a).localeCompare(game.dragonLabel(b), 'ru', { numeric: true }));
-  const current = options.find((d) => d.id === selected)?.id || options[0]?.id;
-  return (
-    <>
-      <section className="ip-income">
-        <div>
-          <div className="ip-section-label">
-            <Icon name="chest" size={16} />
-            Запас золота
-          </div>
-          <div className="ip-gold">
-            <strong data-ip-value="stock">{info.storedGold}</strong>
-            <span> / {info.goldCap}</span>
-          </div>
-        </div>
-        <button
-          className="ip-btn"
-          data-ip-action="collect"
-          disabled={!info.storedGold}
-          onClick={() => run((s) => game.collectHabitat(s, info.slot))}
-        >
-          <Icon name="coin" size={18} />
-          Собрать
-        </button>
-        <progress
-          className="ip-meter"
-          data-ip-value="goldMeter"
-          aria-label="Заполнение хранилища"
-          max={info.goldCap}
-          value={info.storedGold}
-        />
-        <small>
-          Доход{' '}
-          {Number.isInteger(info.goldPerMinute)
-            ? info.goldPerMinute + ' золота в минуту'
-            : info.goldPerHour + ' золота в час'}
-        </small>
-        {!state.tutorial && info.goldPerHour > 0 && info.storedGold < info.goldCap && (
-          <button className="ip-minor" data-ip-action="rush" onClick={() => rush()}>
-            <Icon name="crystal" size={15} /> Ускорить накопление
-          </button>
-        )}
       </section>
       <section className="ip-residents">
         <div className="ip-section-heading">
-          <h3>Драконы</h3>
+          <h3>Места для драконов</h3>
           <span>
             {residents.length} / {info.capacity}
           </span>
         </div>
-        {residents.map((d) => row(d, true))}
-        {space &&
-          (options.length ? (
-            <>
-              <h4>Можно заселить</h4>
-              {options.length <= 12 ? (
-                options.map((d) => row(d, false))
+        {Array.from({ length: info.capacity }, (_, index) => {
+          const dragon = residents[index];
+          return (
+            <div key={dragon?.id ?? 'free-' + index} className="ip-resident">
+              {dragon ? (
+                <>
+                  <DragonSummary dragon={dragon} />
+                  {game.hasAwakening(dragon.species) && dragon.awakenedAt !== 30 && (
+                    <button
+                      className="ip-minor"
+                      aria-label={'Пробуждение стихий · ' + game.dragonLabel(dragon)}
+                      onClick={() => {
+                        close();
+                        openDragon(dragon.id);
+                      }}
+                    >
+                      <Icon name="spark" size={16} />
+                    </button>
+                  )}
+                  {!state.tutorial && (
+                    <button
+                      className="ip-minor"
+                      aria-label={'Выселить · ' + game.dragonLabel(dragon)}
+                      data-ip-action="evict"
+                      data-ip-key={dragon.id}
+                      onClick={() => run((s) => game.assignDragon(s, dragon.id, null))}
+                    >
+                      Выселить
+                    </button>
+                  )}
+                </>
               ) : (
-                <div className="ip-pick-resident">
-                  <select
-                    data-ip-resident=""
-                    aria-label="Дракон для заселения"
-                    value={current}
-                    onChange={(e) => select(e.target.value)}
-                  >
-                    {options.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {game.dragonLabel(d)} · Ур. {d.level}
-                        {homes.has(d.id) ? ' · Постройка № ' + (homes.get(d.id)! + 1) : ''}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    className="ip-minor"
-                    data-ip-action="assign"
-                    onClick={() => assign(current, info.slot)}
-                  >
+                <>
+                  <small>Свободное место {index + 1}</small>
+                  <button className="ip-minor" onClick={() => setPicking(true)}>
                     Заселить
                   </button>
-                </div>
+                </>
               )}
-            </>
-          ) : (
-            <p className="ip-hint">В коллекции пока нет других драконов подходящей стихии.</p>
-          ))}
+            </div>
+          );
+        })}
       </section>
+      {picking && (
+        <Modal label="Заселить дракона" className="choice-dialog" onClose={() => setPicking(false)}>
+          <div className="choice-list">
+            {options.map((dragon) => {
+              const old = homes.get(dragon.id);
+              return (
+                <DragonChoice
+                  key={dragon.id}
+                  dragon={dragon}
+                  note={old === undefined ? 'Без жилища' : 'Переселить из постройки № ' + (old + 1)}
+                  onClick={() =>
+                    run(
+                      (s) => game.assignDragon(s, dragon.id, info.slot),
+                      () => setPicking(false),
+                    )
+                  }
+                />
+              );
+            })}
+            {!options.length && <p>В коллекции пока нет других драконов подходящей стихии.</p>}
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
+
 function BuildingPanel({
   slot,
-  plot = 0,
+  plot,
   page,
   close,
   place,
@@ -726,20 +729,23 @@ function BuildingPanel({
     page.openShards(
       farm ? 'farm' : 'habitat',
       slot,
-      () => show({ kind: 'building', slot, plot: index }),
+      () => show({ kind: 'building', slot }),
       index,
       cropReadyAt,
     );
   }
   const detail = { info, page, run, rush, close };
-  const unlock = farm ? game.farmUpgradeUnlock(info.level + 1) : 1;
-  let benefit = 'Места для драконов · ' + info.level + ' → ' + (info.level + 1);
+  const unlock = game.buildingUpgradeUnlock(info.kind, info.level + 1);
+  const nextLevel = info.level + 1;
+  const nextCapacity = game.habitatCapacity(nextLevel);
+  let benefit =
+    (nextCapacity > game.habitatCapacity(info.level) ? 'Мест для драконов: ' + nextCapacity + '. ' : '') +
+    (nextLevel === game.HABITAT_AUTO_LEVEL ? 'Откроется автосбор золота.' : 'Вырастут доход и запас золота.');
   if (info.type === 'hatchery') benefit = 'Гнёзда · ' + info.level + ' → ' + (info.level + 1);
   if (info.type === 'den')
     benefit = 'Сокращение времени новых скрещиваний до ' + facilities.breedingReduction(info.level + 1) + '%';
   if (farm && info.upgradeCost) {
     const crops = game.farmCrops(info.type);
-    const nextLevel = info.level + 1;
     const newPlot = game.FARM_PLOT_LEVELS.findIndex((level) => level === nextLevel);
     const increase = game.cropYield(crops[0], nextLevel) / game.cropYield(crops[0], info.level);
     benefit =
@@ -758,6 +764,14 @@ function BuildingPanel({
         .map((c) => ' Откроется «' + c.name + '».')
         .join('');
   }
+  const upgradeProblem =
+    game.playerLevel(page.state) < unlock
+      ? 'Для улучшения нужен уровень игрока ' + unlock + '.'
+      : busyDen
+        ? 'Сначала перенесите яйцо из логова.'
+        : page.state.gold < info.upgradeCost
+          ? 'Не хватает ' + number(info.upgradeCost - page.state.gold) + ' золота.'
+          : '';
   return (
     <Modal
       label={plan.name}
@@ -774,24 +788,46 @@ function BuildingPanel({
               )}
               {farm ? (plan.element || 'Общий корм') + ' · № ' + (slot + 1) : 'Постройка № ' + (slot + 1)}
             </div>
-            <h2>{plan.name}</h2>
-            <span className="ip-level">
-              <Icon name="spark" size={12} />
-              Уровень {info.level}
-            </span>
-            <button className="ip-relocate" data-ip-action="move" onClick={() => place(info.type, slot)}>
-              <Icon name="move" size={15} />
-              Переместить
-            </button>
-            {!page.state.tutorial && (
+            <div className="ip-title-line">
+              <h2>{plan.name}</h2>
+              <span className="ip-level">Ур. {info.level}</span>
+            </div>
+            <div className="ip-inline-actions">
               <button
-                type="button"
-                className="ip-relocate ip-demolish"
-                onClick={() => show({ kind: 'demolish', slot })}
+                className="ip-minor"
+                title="Переместить"
+                aria-label="Переместить"
+                data-ip-action="move"
+                onClick={() => place(info.type, slot)}
               >
-                Снести
+                <Icon name="move" size={17} />
               </button>
-            )}
+              {!page.state.tutorial && (
+                <button
+                  type="button"
+                  className="ip-minor ip-demolish"
+                  title="Снести"
+                  aria-label="Снести"
+                  onClick={() => show({ kind: 'demolish', slot })}
+                >
+                  <Icon name="trash" size={17} />
+                </button>
+              )}
+              {!page.state.tutorial && !!info.upgradeCost && (
+                <button
+                  type="button"
+                  className="ip-btn"
+                  data-ip-action="upgrade"
+                  aria-label={'Улучшить · ' + number(info.upgradeCost) + ' золота'}
+                  title={upgradeProblem || benefit}
+                  disabled={Boolean(upgradeProblem)}
+                  onClick={() => run((s) => game.upgradeBuilding(s, slot))}
+                >
+                  <Icon name="upgrade" size={17} />
+                  <Quantity value={info.upgradeCost} />
+                </button>
+              )}
+            </div>
           </div>
           <div className="ip-hero-art">
             <img className="ip-sprite" alt="" src={sprite(info)} />
@@ -818,33 +854,11 @@ function BuildingPanel({
         ) : (
           <Habitat {...detail} />
         )}
-        {!page.state.tutorial &&
-          (info.upgradeCost ? (
-            <section className="ip-upgrade">
-              <div>
-                <h3>Улучшение</h3>
-                <small>{benefit}</small>
-              </div>
-              {game.playerLevel(page.state) < unlock ? (
-                <small>Для улучшения нужен уровень игрока {unlock}.</small>
-              ) : busyDen ? (
-                <small>Сначала перенесите яйцо из логова.</small>
-              ) : (
-                <Purchase
-                  action="upgrade"
-                  caption={info.type === 'hatchery' ? 'Купить гнездо' : 'Улучшить'}
-                  gold={page.state.gold}
-                  cost={info.upgradeCost}
-                  onClick={() => run((s) => game.upgradeBuilding(s, slot))}
-                />
-              )}
-            </section>
-          ) : (
-            <div className="ip-max">
-              <Icon name="check" size={17} />
-              Высший уровень постройки
-            </div>
-          ))}
+        {!page.state.tutorial && !!info.upgradeCost && (
+          <p className="ip-upgrade-note">
+            <small>{upgradeProblem || benefit}</small>
+          </p>
+        )}
       </div>
     </Modal>
   );

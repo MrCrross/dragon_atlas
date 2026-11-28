@@ -1,14 +1,25 @@
 import { FoodMark } from '../../entities/food';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { DragonPortrait } from '../../entities/dragon';
+import { DragonPortrait, type DragonLane } from '../../entities/dragon';
 import { game, type Dragon } from '../../entities/game';
-import { floors } from './motion';
 import { Resident } from './Residents';
 import { duration, picture, sprite, number, type BuildingInfo } from './model';
 import { position } from './Landscape';
 
 export type Collection = { slot: number; amount: number; farm: boolean; start: DOMRect; time: number };
 const buildingLevels = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+const floors: readonly (readonly DragonLane[])[] = [
+  [[29, 70, 64, 79, 36]],
+  [
+    [24, 38, 69, 82, 30],
+    [62, 77, 63, 74, 28],
+  ],
+  [
+    [25, 34, 78, 83, 25],
+    [66, 75, 78, 83, 25],
+    [48, 52, 55, 58, 21],
+  ],
+];
 function StructureArt({ url }: { url: string }) {
   const [previous, setPrevious] = useState<string | null>(null),
     [last, setLast] = useState(url);
@@ -66,6 +77,7 @@ export function Building({
 }: BuildingProps) {
   const plan = game.BUILDINGS[info.type],
     farm = plan.kind === 'farm';
+  const autoGold = info.kind === 'habitat' && info.level >= game.HABITAT_AUTO_LEVEL;
   const amount = farm ? info.readyFood : info.storedGold;
   const worker = info.workerId ? dragons.get(info.workerId) : undefined;
   const freePlot = info.plots.findIndex((plot) => !plot.cropId && !plot.repeatId);
@@ -171,7 +183,7 @@ export function Building({
         )}
       </div>
       <button
-        hidden={!amount}
+        hidden={!amount && !autoGold}
         className="map-manage"
         data-plot={info.slot}
         aria-label={'Управление: ' + name}

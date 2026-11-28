@@ -33,7 +33,7 @@ test("all pairs of released species can breed in either order, including two ind
 test("purchased and bred siblings keep separate identity, parents, levels, homes and team slots across relaunch", () => {
   const avocado = "dml-1042";
   let state = establishedIsland(0);
-  state.gold = 300;
+  state.gold = 3 * Game.catalogEggCost(avocado) + 300;
   let now = 0;
   for (const id of [avocado, avocado + "~2"]) {
     assert.ok(Game.buyCatalogEgg(state, avocado, now).ok);

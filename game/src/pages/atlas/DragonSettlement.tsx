@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
-import { FoodMark } from '../../entities/food';
-import { age, game, tutorial, type Dragon, type Farm, type Plan } from '../../entities/game';
+import { useState } from 'react';
+import { FoodMark, FoodStockItem } from '../../entities/food';
+import { age, game, habitatPicture, tutorial, type Dragon, type Farm, type Plan } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
+import { ChoiceCard } from '../../shared/ui/ChoiceCard';
 import { Icon } from '../../shared/ui/Icon';
+import { Modal } from '../../shared/ui/Modal';
 
 type SettlementProps = Pick<PageProps, 'state' | 'go'>;
 type Resident = Pick<Dragon, 'species' | 'level' | 'awakenedAt'> & { id?: string };
@@ -52,32 +54,24 @@ export function DragonResidence({
   dragon,
 }: SettlementProps & Pick<PageProps, 'act' | 'notice'> & { dragon: Dragon }) {
   const [picking, setPicking] = useState(false);
-  const [slot, setSlot] = useState<number>();
-  const heading = useRef<HTMLHeadingElement>(null);
   const homes = state.buildings.filter((site) => site.kind === 'habitat');
   const current = homes.find((home) => home.residents.includes(dragon.id));
   const choices = homes.filter(
     (home) =>
-      home !== current && home.residents.length < home.level && game.habitatMatches(home.type, dragon),
+      home !== current &&
+      home.residents.length < game.habitatCapacity(home.level) &&
+      game.habitatMatches(home.type, dragon),
   );
-  const selected = choices.find((home) => home.slot === slot) ?? choices[0];
-  function settle() {
-    if (!selected) return;
-    const result = act((draft) => game.assignDragon(draft, dragon.id, selected.slot));
+  function settle(slot: number) {
+    const result = act((draft) => game.assignDragon(draft, dragon.id, slot));
     notice(result.message);
-    if (result.ok) {
-      setPicking(false);
-      setSlot(undefined);
-      heading.current?.focus({ preventScroll: true });
-    }
+    if (result.ok) setPicking(false);
   }
   return (
     <section className="detail-sources" aria-label="Жилище дракона">
       <div className="detail-residence-head">
         <div>
-          <h3 ref={heading} tabIndex={-1}>
-            Жилище
-          </h3>
+          <h3>Жилище</h3>
           <small>
             {current ? game.BUILDINGS[current.type].name + ' · № ' + (current.slot + 1) : 'Без жилища'}
           </small>
@@ -88,44 +82,44 @@ export function DragonResidence({
               К жилищу
             </button>
           )}
-          {(!current || selected) && (
+          {(!current || choices.length > 0) && (
             <button
               type="button"
               className={current ? 'btn secondary' : 'btn'}
-              aria-expanded={picking && Boolean(selected)}
-              disabled={!selected}
-              onClick={() => setPicking(!picking)}
+              aria-haspopup="dialog"
+              disabled={!choices.length}
+              onClick={() => setPicking(true)}
             >
               {current ? 'Сменить жилище' : 'Поселить'}
             </button>
           )}
         </div>
       </div>
-      {!current && !selected && (
+      {!current && !choices.length && (
         <small className="detail-habitat-empty">Нет свободных подходящих жилищ.</small>
       )}
-      {picking && selected && (
-        <form
-          className="detail-habitat-picker"
-          onSubmit={(event) => {
-            event.preventDefault();
-            settle();
-          }}
-        >
-          <label>
-            Свободное жилище
-            <select autoFocus value={selected.slot} onChange={(event) => setSlot(Number(event.target.value))}>
-              {choices.map((home) => (
-                <option key={home.slot} value={home.slot}>
-                  {game.BUILDINGS[home.type].name} · № {home.slot + 1}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="submit" className="btn">
-            {current ? 'Переселить' : 'Заселить'}
-          </button>
-        </form>
+      {picking && (
+        <Modal label="Свободное жилище" className="choice-dialog" onClose={() => setPicking(false)}>
+          <div className="choice-list">
+            {choices.map((home) => {
+              const plan = game.BUILDINGS[home.type];
+              const element = home.type === 'wood' ? 'Зелень' : plan.element;
+              return (
+                <ChoiceCard
+                  key={home.slot}
+                  name={plan.name + ' · № ' + (home.slot + 1)}
+                  image={<img src={habitatPicture(home.type, home.level)} alt="" loading="lazy" />}
+                  detail={
+                    (element ?? '') +
+                    ' · Свободно ' +
+                    (game.habitatCapacity(home.level) - home.residents.length)
+                  }
+                  onClick={() => settle(home.slot)}
+                />
+              );
+            })}
+          </div>
+        </Modal>
       )}
     </section>
   );
@@ -142,7 +136,7 @@ export function DragonHabitats({ state, go, dragon }: SettlementProps & { dragon
         {plans.map((plan) => {
           const sites = homes.filter((site) => site.type === plan.id);
           const home = id ? sites.find((site) => site.residents.includes(id)) : undefined;
-          const vacancy = sites.find((site) => site.residents.length < site.level);
+          const vacancy = sites.find((site) => site.residents.length < game.habitatCapacity(site.level));
           const target = home ?? vacancy ?? sites[0];
           const status = home ? 'Здесь живёт дракон' : vacancy ? 'Есть свободное место' : 'Все места заняты';
           return (
@@ -175,7 +169,7 @@ export function DragonHabitats({ state, go, dragon }: SettlementProps & { dragon
 
 export function DragonDiet({ state, go, dragon }: SettlementProps & { dragon: Resident }) {
   return (
-    <section className="detail-sources" aria-label="Подходящий корм">
+    <section className="detail-sources detail-diet" aria-label="Подходящий корм">
       <h3>
         Подходящий корм <small>{age.stage(dragon.level).name}</small>
       </h3>
@@ -191,14 +185,11 @@ export function DragonDiet({ state, go, dragon }: SettlementProps & { dragon: Re
           const destination = farm && farm.level < crop.minLevel ? 'К улучшению' : 'К ферме';
           return (
             <li key={food.id}>
-              <FoodMark element={food.element} />
-              <div className="detail-source-copy">
-                <strong>{food.name}</strong>
+              <FoodStockItem food={{ ...food, amount: game.foodAmount(state, food.id) }}>
                 <small>
                   {plan.name} · ур. {crop.minLevel}
                 </small>
-                <small>На складе · {number.format(game.foodAmount(state, food.id))}</small>
-              </div>
+              </FoodStockItem>
               <div className="detail-source-actions">
                 {farm ? (
                   <button

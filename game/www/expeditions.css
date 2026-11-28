@@ -8,20 +8,18 @@
   color: var(--ex-ink);
 }
 .ex button:disabled { opacity: .5; }
-.ex button:focus-visible { outline: 3px solid #ad7338; outline-offset: 2px; }
+.ex button:where(:not(.page-back)):focus-visible { outline: 3px solid #ad7338; outline-offset: 2px; }
 .ex-overview {
-  height: 100vh; height: 100dvh;
-  min-height: 260px;
-  display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 7px;
-  padding: max(7px, env(safe-area-inset-top)) max(clamp(8px, 2vw, 26px), env(safe-area-inset-right))
-    max(7px, env(safe-area-inset-bottom)) max(clamp(8px, 2vw, 26px), env(safe-area-inset-left));
-  background: #f3ecd8;
+  --ex-edge-top: max(7px, env(safe-area-inset-top));
+  --ex-edge-bottom: max(7px, env(safe-area-inset-bottom));
+  max-width: 1440px; margin-inline: auto;
+  display: grid; gap: 7px;
+  padding: var(--ex-edge-top) max(clamp(8px, 2vw, 26px), env(safe-area-inset-right))
+    var(--ex-edge-bottom) max(clamp(8px, 2vw, 26px), env(safe-area-inset-left));
 }
 .ex-toolbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
 }
-.ex-toolbar > button { flex: none; }
-.ex .ex-toolbar > button:focus-visible { outline-color: #815737; }
 .ex-modes { margin: 0; min-width: 0; }
 .ex-modes button { min-height: 38px; }
 .ex-map, .ex-location-preview {
@@ -29,15 +27,21 @@
   border: 1px solid #958762; border-radius: 12px;
 }
 .ex-map {
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
-  background: #d4c5a1 url("assets/map.jpg") center / cover no-repeat;
-  box-shadow: inset 0 0 0 5px #f8ebc46b;
+  display: grid;
+  background: #f6ebd1;
 }
+.ex-chapter-bar { display: flex; align-items: center; min-width: 0; }
 .ex-chapters {
-  display: flex; align-items: center; gap: 6px; padding: 6px 8px 3px;
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; flex: 1; min-width: 0;
   overflow-x: auto; overscroll-behavior-x: contain;
   scrollbar-color: #9b825d transparent; scrollbar-width: thin;
 }
+.ex-chapter-arrow {
+  display: grid; place-items: center; flex: none; width: 40px; min-height: 44px; margin-inline: 4px;
+  padding: 0; border: 1px solid #876d46; border-radius: 6px;
+  background: #fbf2d9; color: var(--ex-ink);
+}
+.ex button.ex-chapter-arrow:focus-visible { outline-offset: -4px; }
 .ex-chapters label {
   flex: none; display: flex; align-items: center; gap: 6px; cursor: pointer;
   min-height: 36px; padding: 4px 9px; border: 1px solid #876d46; border-radius: 6px;
@@ -52,18 +56,28 @@
 }
 .ex-chapters label:has(input:checked) { background: #284e40; color: #fff4d4; border-color: #315445; }
 .ex-chapters label:has(input:focus-visible) { outline: 2px solid #90602c; outline-offset: 2px; }
-.ex-map-track { position: relative; min-height: 0; }
-.ex-route { pointer-events: none; width: 100%; height: 100%; position: absolute; inset: 0; }
-.ex-route-portrait { display: none; }
+.ex-map-track {
+  position: relative; aspect-ratio: 2 / 1;
+  background: #eeddba url("assets/map.jpg") center / cover no-repeat;
+}
+.ex-portrait-route { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ex-stop {
+  --pin-size: 30px;
+  --pin-x: var(--map-x); --pin-y: var(--map-y);
+  position: absolute; inset: 0; pointer-events: none;
+}
 .ex-pin {
-  position: absolute; left: var(--map-x); top: var(--map-y); transform: translate(-50%, -15px);
-  display: grid; justify-items: center; gap: 2px; min-width: 45px; min-height: 44px;
-  max-width: clamp(85px, 13vw, 153px);
+  position: absolute; left: var(--pin-x); top: var(--pin-y);
+  transform: translate(-50%, calc(var(--pin-size) / -2));
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 44px;
+  width: max-content; max-width: 125px;
   border: 0; border-radius: 5px; background: transparent;
   padding: 0; z-index: 1; color: #403725;
 }
+/* The empty corners of a pin's box must leave neighbouring pins clickable. */
+.ex-pin-icon, .ex-pin-name { pointer-events: auto; }
 .ex-pin-icon {
-  border: 2px solid #75694b; width: 30px; height: 30px;
+  border: 2px solid #75694b; width: var(--pin-size); height: var(--pin-size);
   display: grid; place-items: center; border-radius: 50%;
   background: #eee6cc; color: #534f3d; box-shadow: 0 2px 5px #302e264c;
   font-weight: 750; font-size: .76rem;
@@ -78,15 +92,29 @@
 .ex-pin[aria-current="step"] { z-index: 2; }
 .ex-pin[aria-current="step"] .ex-pin-icon { outline: 2px solid #855a35; outline-offset: 1px; }
 .ex-pin[aria-current="step"] .ex-pin-name { background: #23493a; border-color: #23493a; color: #fff4db; }
+.ex-depart {
+  position: absolute; z-index: 4; pointer-events: auto; white-space: nowrap;
+  --departure-x: -50%; --departure-y: 0px;
+  left: calc(var(--pin-x) + 42px); top: calc(var(--pin-y) + 38px);
+  transform: translate(var(--departure-x), var(--departure-y));
+  gap: 5px; padding: 5px 9px; font-size: .82rem;
+}
+.ex .btn.ex-depart { min-height: 44px; }
+.ex-depart:active:not(:disabled) { transform: translate(var(--departure-x), calc(var(--departure-y) + 1px)); }
+.ex-stop:nth-of-type(-n+5) .ex-depart {
+  left: calc(var(--pin-x) - 22px); top: auto; bottom: calc(100% - var(--pin-y) + clamp(49px, 10%, 58px));
+}
+.ex-stop:nth-of-type(5) .ex-depart { left: calc(var(--pin-x) - 48px); }
 @media (hover: hover) {
   .ex-pin:hover { z-index: 3; }
   .ex-pin:hover .ex-pin-name { box-shadow: 0 2px 4px #4f38275e; }
 }
 .ex-progress {
-  justify-self: end; margin: 0 9px 7px 0; padding: 3px 8px; border-radius: 999px;
-  background: #fbf0d5; border: 1px solid #957c4e; color: #463d2a; font-size: .75rem; font-weight: 700;
+  justify-self: end; padding: 5px 10px;
+  color: #463d2a; font-size: .77rem; font-weight: 700;
 }
 .ex-location-preview {
+  aspect-ratio: 2 / 1;
   display: flex; align-items: flex-end; justify-content: center;
   background: #527a70 var(--ex-scene, url("assets/arena.webp")) center var(--scene-position, 50%) / cover no-repeat;
   color: #fff4d3;
@@ -103,8 +131,6 @@
 .ex-location-entry h1 { font-size: clamp(24px, 4vw, 54px); line-height: 1.05; }
 .ex-location-entry p { color: #fff4d3; font-weight: 650; }
 .ex-location-entry button { margin-top: 4px; text-shadow: none; }
-.ex-stage-summary { display: grid; gap: 5px; padding: 12px 20px; color: var(--ex-faded); }
-.ex-stage-dialog .dialog-foot .btn { width: 100%; }
 .ex-res { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; font-size: .88rem; }
 .ex-res svg { color: #9a7139; }
 
@@ -122,10 +148,13 @@
 .ex-rival-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
 .ex-rival-controls label { display: grid; gap: 3px; min-width: 0; color: var(--ex-faded); font-size: .82rem; }
 .ex-rival-controls label:first-child { grid-column: 1 / -1; }
-.ex-rival-controls :is(input, select) {
+.ex-rival-controls input {
   min-width: 0; width: 100%; min-height: 40px; border: 1px solid #c6bda2; border-radius: 7px;
   background: #fffaf0; color: var(--ex-ink); font: inherit; padding: 6px 9px;
 }
+.ex-rival-controls input[type="range"] { min-height: 36px; padding: 0; }
+.ex-rival-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 6px; }
+.ex-rival-choices > :is(p, .btn) { grid-column: 1 / -1; }
 .ex-rival-detail { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 5px; font-size: .85rem; }
 .ex-rival-detail .btn { min-height: 36px; font-size: .8rem; padding: 4px 8px; }
 .ex-rival-dialog .dialog-foot .btn { width: 100%; }
@@ -133,7 +162,7 @@
 .dialog.ex-team-dialog { width: min(100%, 520px); }
 .ex-team-dialog-body { padding: 10px clamp(10px, 2vw, 20px); }
 .ex-count { font-size: .8rem; font-weight: 650; color: var(--ex-faded); }
-.ex button.btn { min-height: 42px; }
+.ex .btn:where(:not(.page-back)) { min-height: 42px; }
 .ex-roster { display: grid; gap: 6px; margin: 8px 0; }
 .ex-roster-row {
   width: 100%; display: flex; align-items: center; gap: 8px; text-align: left;
@@ -150,23 +179,71 @@
   display: grid; place-items: center; flex-shrink: 0;
 }
 .ex-choice[aria-pressed="true"] .ex-box { background: #3a594a; color: #fff8e9; border-color: #3a594a; }
+@media (min-width: 581px), (orientation: landscape) {
+  .ex-stop:nth-of-type(even) .ex-pin {
+    flex-direction: column-reverse;
+    transform: translate(-50%, calc(-100% + var(--pin-size) / 2));
+  }
+}
+@media (min-width: 1080px) and (min-height: 531px) {
+  .ex-stop:nth-of-type(5) .ex-pin {
+    flex-direction: column-reverse;
+    transform: translate(-50%, calc(-100% + var(--pin-size) / 2));
+  }
+}
 @media (orientation: portrait) and (max-width: 580px) {
-  .ex-route-wide { display: none; }
-  .ex-route-portrait { display: block; }
-  .ex-pin { left: var(--portrait-x); top: var(--portrait-y); max-width: 42%; }
+  .ex-map-track {
+    aspect-ratio: auto; height: max(485px, calc(100vh - 145px)); height: max(485px, calc(100dvh - 145px));
+    background-image: linear-gradient(#f6ebd1cb, #f6ebd1cb), url("assets/map.jpg");
+    background-position: 68% center;
+  }
+  .ex-portrait-route { display: block; }
+  .ex-stop { --pin-x: var(--portrait-x); --pin-y: var(--portrait-y); }
+  .ex-pin { max-width: 42%; }
   .ex-pin-name { font-size: .84rem; }
+  .ex-stop:nth-of-type(n) .ex-depart {
+    --departure-x: 0px; --departure-y: -70%;
+    top: var(--pin-y); bottom: auto; left: calc(var(--pin-x) + 16px);
+    gap: 3px; padding-inline: 4px; font-size: .78rem;
+  }
+  .ex-stop:nth-of-type(even) .ex-depart { --departure-x: -100%; left: calc(var(--pin-x) - 16px); }
+  .ex-location-preview { aspect-ratio: 3 / 4; }
   .ex-training-scene { --scene-position: 50%; }
 }
+@media (orientation: portrait) and (max-width: 360px) {
+  .ex-depart svg { display: none; }
+}
 @media (max-height: 530px) and (orientation: landscape) {
+  .ex-overview {
+    max-width: none; min-height: 100vh; min-height: 100dvh;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+  .ex-map { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .ex-map-track { aspect-ratio: auto; min-height: 140px; background-size: 100% 133.333%; background-position: center 20%; }
+  /* The compact map shows 75% of the original height, starting at 5%. */
+  .ex-stop { --pin-size: 26px; --pin-y: calc((var(--map-y) - 5%) * 4 / 3); }
+  .ex-pin { max-width: 86px; }
+  .ex-stop:last-of-type .ex-pin { flex-direction: column; transform: translate(-50%, calc(var(--pin-size) / -2)); }
+  .ex-location-preview { aspect-ratio: auto; min-height: 180px; }
+  .ex-pin-name { font-size: .71rem; padding-inline: 3px; }
   .ex-chapters label { min-height: 34px; }
   .ex-rival-dialog .dialog-head .dialog-title { font-size: 1.4rem; }
   .ex-rival-editor { gap: 6px; padding-block: 6px; }
-  .ex-rival-controls { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .ex-rival-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ex-rival-controls label:first-child { grid-column: auto; }
-  .ex-rival-controls :is(input, select) { min-height: 36px; padding: 4px; }
+  .ex-rival-controls input { min-height: 36px; padding: 4px; }
   .dialog.ex-team-dialog { width: min(710px, 100%); }
   .ex-team-dialog-body .ex-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
   .ex-team-dialog-body .ex-roster-portrait { width: 34px; height: 34px; }
+}
+@media (max-height: 350px) and (orientation: landscape) {
+  .ex-stop:nth-of-type(6) .ex-depart {
+    left: calc(var(--pin-x) - 22px); top: auto; bottom: calc(100% - var(--pin-y) + 49px);
+  }
+  .ex-stop:is(:nth-of-type(7), :nth-of-type(8)) .ex-depart {
+    left: calc(var(--pin-x) + 72px); top: min(calc(var(--pin-y) + 38px), calc(100% - 48px));
+  }
 }
 
 /* The battle takes over the whole camera. The arena's ground extends behind
@@ -209,7 +286,7 @@
 .ex-arena-btn:hover { background: #416767; }
 .ex-arena-btn:active { transform: translateY(1px); }
 .ex button.ex-arena-btn:focus-visible { outline-color: #fff2bd; }
-.ex-map-btn { justify-self: start; }
+.ex-battle-head > .page-back { justify-self: start; }
 
 .ex-field { position: relative; isolation: isolate; min-height: 0; }
 .ex-field-side {

@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { game, type TrainingOpponent } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
+import { BackButton } from '../../shared/ui/BackButton';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 import { BattlePreparation } from './BattlePreparation';
 import { BattleScene, type Encounter } from './BattleScene';
-import { ExpeditionMap, stageNumber } from './encounters';
+import { ExpeditionMap } from './encounters';
 import { TeamPanel } from './TeamPanel';
 import { defaultOpponent, TrainingOpponents } from './TrainingOpponents';
 
@@ -31,7 +32,7 @@ export function ExpeditionsPage({
     challenge ? { species: challenge, level: 1 } : defaultOpponent,
   ]);
   const [stage, setStage] = useState(() => Math.min(state.cleared, game.STAGES.length - 1));
-  const [destination, setDestination] = useState(false);
+  const [showDeparture, setShowDeparture] = useState(false);
   const [draft, setDraft] = useState<string[] | null>(null);
   const [pickingOpponents, setPickingOpponents] = useState(false);
   const [encounter, setEncounter] = useState<Encounter | null>(null);
@@ -42,7 +43,6 @@ export function ExpeditionsPage({
   const playing = encounter !== null;
   const editing = draft !== null;
   const stageName = game.STAGES[stage].name;
-  const stageLocked = stage > state.cleared;
   const rank = state.arenaCleared + 1;
   const arenaUnlocked = game.playerLevel(state) >= game.ARENA_PLAYER_LEVEL;
   const arenaOpponent = useMemo(
@@ -67,8 +67,10 @@ export function ExpeditionsPage({
     setBack(() => {
       if (editing) setDraft(null);
       else if (pickingOpponents) setPickingOpponents(false);
-      else if (destination) setDestination(false);
-      else if (playing || preparing) {
+      else if (showDeparture) {
+        setShowDeparture(false);
+        overviewAction.current?.focus({ preventScroll: true });
+      } else if (playing || preparing) {
         restoreOverviewFocus.current = true;
         setEncounter(null);
         setPreparing(false);
@@ -76,10 +78,10 @@ export function ExpeditionsPage({
       return true;
     });
     return () => setBack(null);
-  }, [playing, preparing, destination, editing, pickingOpponents, setBack]);
+  }, [playing, preparing, showDeparture, editing, pickingOpponents, setBack]);
 
   function prepare() {
-    setDestination(false);
+    setShowDeparture(false);
     setPreparing(true);
   }
   function start() {
@@ -189,12 +191,19 @@ export function ExpeditionsPage({
   return (
     <section className="ex ex-overview" aria-label="Экспедиции">
       <header className="ex-toolbar">
-        <button className="ex-arena-btn" type="button" onClick={onExit}>
-          <Icon name="chevronLeft" size={16} /> Назад
-        </button>
+        <BackButton onClick={onExit} />
         <div className="filters ex-modes" role="group" aria-label="Режим боя">
           {modes.map(([id, title]) => (
-            <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}>
+            <button
+              key={id}
+              type="button"
+              aria-pressed={mode === id}
+              onClick={() => {
+                if (id === mode) return;
+                setMode(id);
+                setShowDeparture(false);
+              }}
+            >
               {title}
             </button>
           ))}
@@ -206,11 +215,15 @@ export function ExpeditionsPage({
           state={state}
           selected={stage}
           activePin={overviewAction}
-          select={setStage}
-          open={(id) => {
+          changeChapter={(id) => {
             setStage(id);
-            setDestination(true);
+            setShowDeparture(false);
           }}
+          selectStage={(id) => {
+            setStage(id);
+            setShowDeparture(id <= state.cleared && (id !== stage || !showDeparture));
+          }}
+          depart={showDeparture ? prepare : undefined}
         />
       ) : (
         <div className={mode === 'arena' ? 'ex-location-preview' : 'ex-location-preview ex-training-scene'}>
@@ -237,25 +250,6 @@ export function ExpeditionsPage({
             )}
           </div>
         </div>
-      )}
-      {destination && (
-        <Modal
-          label={stageName}
-          onClose={() => setDestination(false)}
-          className="ex ex-stage-dialog"
-          footer={
-            !stageLocked && (
-              <button className="btn" type="button" onClick={prepare}>
-                <Icon name="compass" size={18} /> В путь
-              </button>
-            )
-          }
-        >
-          <p className="ex-stage-summary">
-            Этап {stageNumber(stage)}
-            {stageLocked && <span>Сначала пройдите этап «{game.STAGES[state.cleared].name}».</span>}
-          </p>
-        </Modal>
       )}
     </section>
   );

@@ -8,7 +8,7 @@ import { IslandPage } from '../pages/island';
 import { AtlasPage, DragonDetail } from '../pages/atlas';
 import { NurseryPage } from '../pages/nursery';
 import { ExpeditionsPage } from '../pages/expeditions';
-import { Modal } from '../shared/ui/Modal';
+import { closeNestedModal, Modal } from '../shared/ui/Modal';
 import { Header, IslandNavigation } from '../widgets/navigation';
 import { Inventory, TimeShop, type ShardTarget } from '../widgets/wallet';
 import { Help } from '../widgets/help';
@@ -136,7 +136,9 @@ export function App({ store }: { store: GameStore }) {
         } else if (page !== old.page && page !== 'home') {
           let ancestor = old.previous;
           while (ancestor && ancestor.page !== page) ancestor = ancestor.previous;
-          previous = ancestor ? ancestor.previous : { page: old.page, target: old.target, previous };
+          // Island targets open a panel on entry. Only the port is a camera destination.
+          const returnTarget = old.page === 'home' && old.target !== 'port' ? undefined : old.target;
+          previous = ancestor ? ancestor.previous : { page: old.page, target: returnTarget, previous };
         }
         return {
           page,
@@ -172,6 +174,7 @@ export function App({ store }: { store: GameStore }) {
         closeLevel();
         return true;
       }
+      if (closeNestedModal()) return true;
       if (dialog) {
         closeModal();
         return true;
@@ -215,7 +218,7 @@ export function App({ store }: { store: GameStore }) {
   useEffect(() => {
     if (!farming) return;
     function update() {
-      if (!document.hidden) store.getState().refreshFarms();
+      if (!document.hidden) store.getState().refreshProduction();
     }
     update();
     const interval = window.setInterval(update, 1000);

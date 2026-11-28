@@ -34,14 +34,17 @@ export function TimeShop({
   const quote = kind ? shards.quote(game, state, kind, targetId, now, index, cropReadyAt) : null;
   const ms = quote?.remainingMs ?? 0,
     cooldown = quote?.cooldownMs ?? 0;
-  const plan = shards.finishPlan(state.boosts, ms);
+  const skippable = quote?.skippableMs ?? 0;
+  const plan = shards.finishPlan(state.boosts, skippable);
   function back() {
     closeModal();
     onReturn?.();
   }
   function spend(amount: number | 'all' | 'crystal') {
     if (!kind) return;
-    const result = act((s) => shards.accelerate(game, s, kind, targetId, amount, Date.now(), index, cropReadyAt));
+    const result = act((s) =>
+      shards.accelerate(game, s, kind, targetId, amount, Date.now(), index, cropReadyAt),
+    );
     notice(result.message);
     if (result.ok) back();
   }
@@ -64,6 +67,7 @@ export function TimeShop({
           <section className="shard-process">
             <h3>{quote?.name ?? 'Процесс завершён'}</h3>
             <p>{ms ? 'Осталось ' + remaining(ms) : 'Ожидание завершено'}</p>
+            {ms > skippable && <p>Обязательное ожидание · {remaining(ms - skippable)}</p>}
             {kind === 'habitat' && (
               <p>
                 {cooldown
@@ -79,7 +83,7 @@ export function TimeShop({
                   key={h}
                   className="btn secondary"
                   data-shard-spend={h}
-                  disabled={!ms || cooldown > 0 || !state.boosts[h]}
+                  disabled={!skippable || cooldown > 0 || !state.boosts[h]}
                   aria-label={'Применить ускорение на ' + h + ' ч. В запасе ' + state.boosts[h]}
                   onClick={() => spend(h)}
                 >
@@ -89,7 +93,7 @@ export function TimeShop({
             </div>
             {cooldown === 0 && plan && Object.values(plan).reduce((a, b) => a + b, 0) >= 2 && (
               <button className="btn shard-finish" onClick={() => spend('all')}>
-                Завершить ·{' '}
+                {skippable === ms ? 'Завершить' : 'Сократить ожидание'} ·{' '}
                 {Object.entries(plan)
                   .map(([h, n]) => n + ' × ' + h + ' ч')
                   .join(' + ')}
@@ -98,16 +102,18 @@ export function TimeShop({
             <button
               className="btn shard-finish"
               data-shard-spend="crystal"
-              disabled={!ms || !state.timeCrystals}
+              disabled={!skippable || !state.timeCrystals}
               onClick={() => spend('crystal')}
             >
-              Завершить за 1 кристалл времени
+              {ms > skippable
+                ? 'Сократить ожидание за 1 кристалл времени'
+                : 'Завершить за 1 кристалл времени'}
             </button>
           </section>
         ) : (
           <p className="shard-guide">
-            Чтобы применить ускорение, откройте логово, инкубатор, засеянную ферму, жилище с доходом
-            или карточку дракона с идущим пробуждением.
+            Чтобы применить ускорение, откройте логово, инкубатор, засеянную ферму, жилище с доходом или
+            карточку дракона с идущим пробуждением.
           </p>
         )}
         <section>
@@ -155,7 +161,7 @@ export function TimeShop({
             </tbody>
           </table>
           <p className="shard-hint">
-            Один редкий кристалл времени мгновенно завершает один процесс любой длительности.
+            Кристалл времени пропускает всё доступное для ускорения время одного процесса.
           </p>
         </section>
         {(kind || onReturn) && (

@@ -18,7 +18,14 @@ import { cropDuration, cropYield, FARM_PLOT_LEVELS, FARM_WORKER_LEVEL, MAX_FARM_
 import { facilities, facilityTypes, legacyFacilitySites } from './facilities';
 import { addFood } from './food';
 import { strengthMilestone } from './growth';
-import { GOLD_CAPS, MAX_BUILDING_LEVEL, buildingInvestment, tick } from './production';
+import {
+  GOLD_CAPS,
+  MAX_BUILDING_LEVEL,
+  MAX_HABITAT_LEVEL,
+  buildingInvestment,
+  habitatCapacity,
+  tick,
+} from './production';
 import {
   ARENA_RANKS,
   buildingUnlock,
@@ -40,7 +47,7 @@ import type { Building, Crop, Dragon, Egg, Farm, FarmPlot, GameState, Habitat, S
 
 export const SAVE_KEY = 'dragon-atlas.v1'; // Keep the original key across schema upgrades.
 const BACKUP_KEY = SAVE_KEY + '.previous';
-const SAVE_VERSION = 18;
+const SAVE_VERSION = 19;
 
 // Historical JSON fields are validated during restoration before entering the live store.
 type RawBuilding = Omit<Habitat, 'kind'> & {
@@ -176,7 +183,12 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
       return false;
     const building = newBuilding(raw.slot, raw.type, now, position.x, position.y);
     if (legacyPosition) building.legacyPosition = true;
-    const maxLevel = building.kind === 'farm' && version >= 12 ? MAX_FARM_LEVEL : MAX_BUILDING_LEVEL;
+    const maxLevel =
+      building.kind === 'habitat' && version >= 19
+        ? MAX_HABITAT_LEVEL
+        : building.kind === 'farm' && version >= 12
+          ? MAX_FARM_LEVEL
+          : MAX_BUILDING_LEVEL;
     building.level = bounded(raw.level, 1, 1, maxLevel);
     const gifted = state.buildings.some((initial) => initial.slot === raw.slot && initial.type === type);
     const estimatedSpend = buildingInvestment(building, gifted ? 0 : BUILDINGS[type].cost);
@@ -187,14 +199,16 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
       const legacyCarry = bounded(raw.goldRemainder, 0, 0, MINUTE - 1) * 60;
       building.goldHourRemainder = bounded(raw.goldHourRemainder, legacyCarry, 0, HOUR - 1);
       building.producedAt = bounded(raw.producedAt, now, 0, now);
-      building.rushReadyAt = bounded(raw.rushReadyAt, 0, 0, now + GOLD_CAPS[MAX_BUILDING_LEVEL] * HOUR);
+      building.rushReadyAt = bounded(raw.rushReadyAt, 0, 0, now + GOLD_CAPS[building.level] * HOUR);
+      // Old level II and III homes may still have their original residents.
+      const capacity = Math.max(habitatCapacity(building.level), Math.min(3, building.level));
       if (Array.isArray(raw.residents)) {
         for (const id of raw.residents) {
           const dragon = owned(state, id);
           if (!dragon || assigned.has(id) || !habitatMatches(building.type, dragon)) continue;
           building.residents.push(id);
           assigned.add(id);
-          if (building.residents.length === building.level) break;
+          if (building.residents.length >= capacity) break;
         }
       }
     } else if (building.kind === 'farm') {
@@ -290,7 +304,12 @@ function restore(raw: HistoricalSave, now: number, settle = true) {
     for (const [type, level] of Object.entries(raw.demolishedLevels)) {
       const plan = lookup(BUILDINGS, type);
       if (plan) {
-        const maxLevel = plan.kind === 'farm' ? MAX_FARM_LEVEL : MAX_BUILDING_LEVEL;
+        const maxLevel =
+          plan.kind === 'farm'
+            ? MAX_FARM_LEVEL
+            : plan.kind === 'habitat' && raw.version >= 19
+              ? MAX_HABITAT_LEVEL
+              : MAX_BUILDING_LEVEL;
         state.demolishedLevels[type] = bounded(level, 0, 0, maxLevel);
       }
     }
@@ -413,11 +432,16 @@ function restore(raw: HistoricalSave, now: number, settle = true) {
           ? tutorial.firstEggMs
           : hatchDuration(job.species);
     const readyAt = bounded(job.readyAt, now, 0, now + duration);
+    const earliestReadyAt =
+      raw.version >= 19 && denLevel === undefined && duration >= 24 * HOUR
+        ? bounded(job.earliestReadyAt, 0, 0, readyAt)
+        : 0;
     return {
       species: job.species,
       parents: job.parents.slice(),
       startedAt: readyAt - duration,
       readyAt,
+      ...(earliestReadyAt ? { earliestReadyAt } : {}),
     };
   }
   const rawFacilities =

@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { DragonPortrait, FeedingControls, growthMilestone } from '../../entities/dragon';
+import {
+  DragonChoice,
+  DragonPortrait,
+  growthMilestone,
+  GrowthPreview,
+  useFeeding,
+} from '../../entities/dragon';
+import { FoodPicker } from '../../entities/food';
 import { age, facilities, game, tutorial, type Species } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
@@ -145,6 +152,40 @@ function EggDelivery({
   );
 }
 
+type FeedingProps = Pick<PageProps, 'state' | 'act' | 'notice'> & { id: string; onFed: () => void };
+
+function DragonFeeding({ id, onFed, ...props }: FeedingProps) {
+  const feeding = useFeeding(id, props, onFed);
+  if (!feeding.command)
+    return (
+      <div className="max-level">
+        <Icon name="check" /> Достигнут высший уровень
+      </div>
+    );
+  return (
+    <>
+      {feeding.action === 'strengthen' && <GrowthPreview preview={feeding.preview} />}
+      <FoodPicker foods={feeding.foods} selectedId={feeding.foodId} onSelect={feeding.selectFood} />
+      <button
+        type="button"
+        className="btn full"
+        data-growth=""
+        data-action={feeding.action ?? undefined}
+        disabled={!feeding.ready}
+        onClick={feeding.feed}
+      >
+        <Icon name={feeding.command.icon} size={18} /> {feeding.command.label} · {number.format(feeding.cost)}
+      </button>
+      {(feeding.evolution || feeding.hint) && (
+        <small className="food-choice-hint">
+          {feeding.evolution && feeding.evolution + '. Двойная порция корма текущего возраста.'}{' '}
+          {feeding.hint}
+        </small>
+      )}
+    </>
+  );
+}
+
 type DetailProps = PageProps & { id: string };
 
 // Entering a different dragon from another screen begins a fresh detail view.
@@ -156,6 +197,7 @@ function DetailBody({ id, ...props }: DetailProps) {
   const { state, go } = props;
   const [selectedId, setSelectedId] = useState(id);
   const [meal, setMeal] = useState(0);
+  const [picking, setPicking] = useState(false);
   const dragon = game.owned(state, selectedId) ?? state.dragons.find((d) => d.species === selectedId);
   const species = game.SPECIES[dragon?.species ?? selectedId];
   if (!species) return null;
@@ -190,26 +232,17 @@ function DetailBody({ id, ...props }: DetailProps) {
         <StageGallery species={species.id} level={dragon?.level} meal={meal} milestone={milestone} />
         <div className="detail-copy">
           {dragon && siblings.length > 1 && (
-            <label className="detail-instance">
-              Мои драконы этого вида
-              <select
-                data-instance=""
-                value={dragon.id}
-                onChange={(event) => {
-                  setSelectedId(event.target.value);
-                  setMeal(0);
-                }}
-              >
-                {siblings.map((other) => (
-                  <option key={other.id} value={other.id}>
-                    {game.dragonLabel(other)} · Ур. {other.level}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <button
+              className="btn secondary"
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => setPicking(true)}
+            >
+              Мои драконы этого вида · {siblings.length}
+            </button>
           )}
           {dragon && (
-            <FeedingControls
+            <DragonFeeding
               key={dragon.id}
               {...props}
               id={dragon.id}
@@ -328,6 +361,24 @@ function DetailBody({ id, ...props }: DetailProps) {
           )}
         </div>
       </div>
+      {picking && dragon && (
+        <Modal label="Мои драконы этого вида" className="choice-dialog" onClose={() => setPicking(false)}>
+          <div className="choice-list">
+            {siblings.map((other) => (
+              <DragonChoice
+                key={other.id}
+                dragon={other}
+                selected={other.id === dragon.id}
+                onClick={() => {
+                  setSelectedId(other.id);
+                  setMeal(0);
+                  setPicking(false);
+                }}
+              />
+            ))}
+          </div>
+        </Modal>
+      )}
     </Modal>
   );
 }

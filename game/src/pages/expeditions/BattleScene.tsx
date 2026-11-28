@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { DragonPortrait } from '../../entities/dragon';
 import { game, type Fighter, type BattleEvent as Hit } from '../../entities/game';
+import { BackButton } from '../../shared/ui/BackButton';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 import { RewardList, stageNumber } from './encounters';
@@ -168,7 +169,6 @@ export function Battlefield({
   label,
   location,
   name,
-  backLabel,
   leave,
   round,
   enemyLabel,
@@ -180,7 +180,6 @@ export function Battlefield({
   label: string;
   location: string;
   name: string;
-  backLabel: string;
   leave: () => void;
   round?: string;
   enemyLabel: string;
@@ -196,10 +195,7 @@ export function Battlefield({
   return (
     <section className={training ? 'ex ex-battle ex-training-scene' : 'ex ex-battle'} aria-label={label}>
       <header className="ex-battle-head">
-        <button className="ex-arena-btn ex-map-btn" type="button" data-map autoFocus onClick={leave}>
-          <Icon name="chevronLeft" size={16} />
-          {backLabel}
-        </button>
+        <BackButton autoFocus onClick={leave} />
         <div className="ex-location">
           <small>{location}</small>
           <h1>{name}</h1>
@@ -324,7 +320,6 @@ export function BattleScene({
               ? 'Тренировка'
               : game.STAGES[encounter.stage].name
         }
-        backLabel="Назад"
         leave={() => leave()}
         round={round}
         enemyLabel={arena || training ? 'Соперники' : 'Местные драконы'}

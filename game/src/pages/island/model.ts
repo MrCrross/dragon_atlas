@@ -1,4 +1,4 @@
-import { game, type GameState } from '../../entities/game';
+import { game, habitatPicture, type GameState } from '../../entities/game';
 
 export type BuildingInfo = NonNullable<ReturnType<typeof game.buildingInfo>>;
 export type Plan = (typeof game.BUILDINGS)[string];
@@ -57,8 +57,7 @@ export function sprite(info: {
 }) {
   if (info.type === 'hatchery') return picture('hatchery-empty');
   if (info.type === 'den') return picture('breeding-den');
-  if (info.type.startsWith('home-')) return picture('habitats/' + info.type);
-  if (game.BUILDINGS[info.type].kind !== 'farm') return picture(info.type + '-' + info.level);
+  if (game.BUILDINGS[info.type].kind === 'habitat') return habitatPicture(info.type, info.level);
   if (info.type !== 'farm') return picture('farms/' + info.type);
   if (info.level >= game.FARM_PLOT_LEVELS[1]) return picture('farms/farm-meadow');
   const id = info.cropId && game.CROPS[info.cropId]?.sprite;
@@ -107,14 +106,4 @@ export function placementGround(
   }
   finishRow();
   return { grid, bounds, suggestion };
-}
-
-export function residentScale(level: number) {
-  const steps = level - 1;
-  return (
-    0.84 +
-    Math.min(steps, 4) * 0.075 +
-    Math.min(Math.max(steps - 4, 0), 6) * 0.035 +
-    Math.max(steps - 10, 0) * 0.004
-  );
 }

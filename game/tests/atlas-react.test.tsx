@@ -4,6 +4,14 @@ import { facilities, game } from '../src/entities/game';
 import { AtlasPage, DragonDetail } from '../src/pages/atlas';
 import { renderScreen } from './atlas-react-fixture';
 
+function chooseSecondDragon() {
+  const picker = screen.getByRole('button', { name: /^Мои драконы этого вида/ });
+  fireEvent.click(picker);
+  const dialog = within(screen.getByRole('dialog', { name: 'Мои драконы этого вида' }));
+  fireEvent.click(dialog.getByRole('button', { name: /№2/ }));
+  return picker;
+}
+
 describe('атлас видов', () => {
   it('переиспользует карточку и поле поиска при фильтрации и учитывает состояние открытия', () => {
     const { container, openDragon } = renderScreen((props) => <AtlasPage {...props} />);
@@ -48,8 +56,12 @@ describe('атлас видов', () => {
     const filters = screen.getByRole('button', { name: 'Фильтры' });
     fireEvent.click(filters);
     fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Стихия' }), { target: { value: 'Огонь' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Редкость' }), { target: { value: 'Обычный' } });
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Стихия' })).getByRole('button', { name: 'Огонь' }),
+    );
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Редкость' })).getByRole('button', { name: 'Обычный' }),
+    );
     expect(screen.getByRole('status').textContent).toBe('1–2 из 2');
     fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     const twin = screen.getByRole('button', { name: /Искрик №2.*Без жилища/ });
@@ -57,7 +69,9 @@ describe('атлас видов', () => {
     fireEvent.click(twin);
     expect(openDragon).toHaveBeenCalledWith('ember~2');
     fireEvent.click(filters);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Редкость' }), { target: { value: 'Босс' } });
+    fireEvent.click(
+      within(screen.getByRole('group', { name: 'Редкость' })).getByRole('button', { name: 'Босс' }),
+    );
     expect(screen.getByRole('status').textContent).toMatch(/не найдены/);
   });
 
@@ -124,8 +138,10 @@ describe('подробная карточка', () => {
     expect(go).toHaveBeenLastCalledWith('home', 'building-0');
     fireEvent.click(habitats.getByRole('button', { name: 'Построить «Огненное жилище»' }));
     expect(go).toHaveBeenLastCalledWith('home', 'build:fire:ember');
-    expect(diet.getByText('Мягкая смесь')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Мои драконы этого вида'), { target: { value: 'ember~2' } });
+    const starterFood = diet.getByText('Мягкая смесь').closest('li')!;
+    expect(starterFood.querySelector('img')?.getAttribute('src')).toBe('assets/food/grain.webp');
+    expect(starterFood.textContent).toContain('На складе');
+    chooseSecondDragon();
     expect(habitats.queryByText('Здесь живёт дракон')).toBeNull();
     expect(diet.queryByText('Мягкая смесь')).toBeNull();
     expect(diet.getByText('Лавовый гранат')).toBeTruthy();
@@ -160,7 +176,7 @@ describe('подробная карточка', () => {
       );
       const section = within(screen.getByRole('region', { name: 'Пробуждение стихий' }));
       expect(section.queryByRole('button')).toBeNull();
-      fireEvent.change(screen.getByLabelText('Мои драконы этого вида'), { target: { value: duplicate } });
+      chooseSecondDragon();
       expect(section.getByText(/поселите дракона в жилище/)).toBeTruthy();
       const start = section.getByRole<HTMLButtonElement>('button', { name: 'Пробудить «Тень» · 750 золота' });
       expect(start.disabled).toBe(true);
@@ -211,8 +227,7 @@ describe('подробная карточка', () => {
         draft.food = 3000;
       },
     );
-    const selector = screen.getByLabelText('Мои драконы этого вида');
-    fireEvent.change(selector, { target: { value: 'ember~2' } });
+    const selector = chooseSecondDragon();
     expect(screen.getByRole('heading', { name: 'Искрик №2' })).toBeTruthy();
     const button = screen.getByRole('button', { name: /Повзрослеть/ });
     button.focus();
@@ -226,14 +241,19 @@ describe('подробная карточка', () => {
     );
     expect(screen.getByRole('status').textContent).toMatch(/Подросток · Ур. 6/);
     expect(dialog.querySelector('.detail-feed-fruit')).toBeTruthy();
-    expect(screen.getByLabelText('Мои драконы этого вида')).toBe(selector);
+    expect(screen.getByRole('button', { name: /^Мои драконы этого вида/ })).toBe(selector);
     expect(screen.getByRole('button', { name: /Покормить/ })).toBe(button);
   });
 
   it('проверяет наличие корма отдельно для выбранного вида корма', () => {
     const view = renderScreen((props) => <DragonDetail {...props} id="ember" />);
     const empty = game.feedingOptions(view.world(), 'ember').find((food) => !food.amount)!;
-    fireEvent.change(screen.getByLabelText('Корм для дракона'), { target: { value: empty.id } });
+    const picker = within(screen.getByRole('group', { name: 'Корм для дракона' }));
+    const unavailable = picker.getByRole<HTMLInputElement>('radio', {
+      name: `${empty.name} ${empty.element} · На складе 0`,
+    });
+    fireEvent.click(unavailable);
+    expect(unavailable.checked).toBe(true);
     expect((screen.getByRole('button', { name: /Покормить/ }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText(/Нужно ещё/).textContent).toContain(
       game.BUILDINGS[game.CROPS[empty.id].farmType].name,
@@ -252,20 +272,25 @@ describe('подробная карточка', () => {
     const preview = screen.getByLabelText('Характеристики после усиления');
     expect(preview.textContent).toContain('623 → 727 (+104)');
     expect(preview.textContent).toContain('163 → 190 (+27)');
-    const select = screen.getByLabelText<HTMLSelectElement>('Корм для дракона');
-    expect(Array.from(select.options).map((option) => option.value)).toEqual([
+    const picker = within(screen.getByRole('group', { name: 'Корм для дракона' }));
+    expect(picker.getAllByRole<HTMLInputElement>('radio').map((option) => option.value)).toEqual([
       'fire-adult',
       'water-adult',
       'steam-adult',
     ]);
-    fireEvent.change(select, { target: { value: 'steam-adult' } });
+    fireEvent.click(picker.getByRole('radio', { name: 'Гейзерная дыня Пар · На складе 0' }));
     const button = screen.getByRole<HTMLButtonElement>('button', { name: /Усилить · 376/ });
     expect(button.disabled).toBe(true);
-    fireEvent.change(select, { target: { value: 'water-adult' } });
+    const waterFood = picker.getByRole('radio', { name: 'Жемчужный лотос Вода · На складе 400' });
+    expect(waterFood.closest('label')?.querySelector('img')?.getAttribute('src')).toBe(
+      'assets/food/water-adult.webp',
+    );
+    fireEvent.click(waterFood);
     fireEvent.click(button);
     expect(game.foodAmount(view.world(), 'fire-adult')).toBe(376);
     expect(game.foodAmount(view.world(), 'water-adult')).toBe(24);
     expect(game.owned(game.load(view.storage), 'mist')?.strengthenedAt).toBe(30);
+    expect(picker.getByRole('radio', { name: 'Жемчужный лотос Вода · На складе 24' })).toBe(waterFood);
     expect(screen.getByRole('button', { name: /Покормить/ })).toBeTruthy();
   });
 
@@ -274,7 +299,7 @@ describe('подробная карточка', () => {
     const view = renderScreen(
       (props) => <DragonDetail {...props} id={id} />,
       (draft) => {
-        draft.gold = 300;
+        draft.gold = game.catalogEggCost(id) + 300;
         const hatchery = facilities.building(draft, 'hatchery')!;
         game.upgradeBuilding(draft, hatchery.slot);
         game.buyStarterEgg(draft, 'ember');
@@ -297,7 +322,8 @@ describe('подробная карточка', () => {
     fireEvent.click(screen.getByRole('button', { name: /Вызвать на бой/ }));
     expect(view.go).toHaveBeenCalledWith('expeditions', id);
     const gold = view.world().gold;
-    fireEvent.click(screen.getByRole('button', { name: 'Доставить яйцо · 80 золота' }));
+    const price = game.catalogEggCost(id).toLocaleString('ru-RU');
+    fireEvent.click(screen.getByRole('button', { name: 'Доставить яйцо · ' + price + ' золота' }));
     const hatchery = facilities.building(view.world(), 'hatchery')!;
     expect(hatchery.eggs.map((egg) => egg?.species)).toEqual(['ember', id]);
     expect(view.world().gold).toBe(gold - game.catalogEggCost(id));

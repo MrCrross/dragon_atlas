@@ -60,6 +60,7 @@ function quote(
   const slot = typeof target === 'number' ? target : undefined;
   let remainingMs, name;
   let cooldownMs = 0;
+  let minimumMs = 0;
   if (kind === 'awakening') {
     const dragon = typeof target === 'string' && owned(state, target);
     if (!dragon || dragon.awakeningReadyAt === undefined) return null;
@@ -74,6 +75,7 @@ function quote(
     if (!job) return null;
     name = (kind === 'egg' ? 'Вылупление' : 'Скрещивание') + ' · ' + game.SPECIES[job.species].name;
     remainingMs = job.readyAt - now;
+    if (kind === 'egg') minimumMs = Math.max(0, (job.earliestReadyAt ?? 0) - now);
   } else if (kind === 'farm' || kind === 'habitat') {
     const info = game.buildingInfo(state, slot ?? -1, now);
     if (!info || info.kind !== kind) return null;
@@ -97,7 +99,7 @@ function quote(
     }
   } else return null;
   remainingMs = Math.max(0, remainingMs);
-  return { name, remainingMs, cooldownMs };
+  return { name, remainingMs, cooldownMs, skippableMs: Math.max(0, remainingMs - minimumMs) };
 }
 
 // Each duration is a multiple of the previous one. At each size, consider
@@ -134,6 +136,7 @@ function accelerate(
   now = Math.max(state.clockAt, now);
   const offer = quote(game, state, kind, target, now, index, cropReadyAt);
   if (!offer || !offer.remainingMs) return { ok: false, message: 'Ожидание уже закончилось.' };
+  if (!offer.skippableMs) return { ok: false, message: 'Идёт обязательная часть инкубации.' };
   const crystal = amount === 'crystal';
   if (!crystal && offer.cooldownMs)
     return { ok: false, message: 'Жилище восстанавливается после ускорения.' };
@@ -142,10 +145,10 @@ function accelerate(
     return { ok: false, message: 'Выберите ускорение.' };
   if (typeof amount === 'number' && HOURS.includes(amount) && !state.boosts[amount])
     return { ok: false, message: 'Такого ускорения нет в запасе.' };
-  const used = amount === 'all' ? finishPlan(state.boosts, offer.remainingMs) : { [amount]: 1 };
+  const used = amount === 'all' ? finishPlan(state.boosts, offer.skippableMs) : { [amount]: 1 };
   if (!used) return { ok: false, message: 'В запасе мало ускорений для завершения.' };
   const skipped =
-    crystal || amount === 'all' ? offer.remainingMs : Math.min(offer.remainingMs, amount * HOUR);
+    crystal || amount === 'all' ? offer.skippableMs : Math.min(offer.skippableMs, amount * HOUR);
   game.tick(state, now);
   const slot = typeof target === 'number' ? target : undefined;
   if (kind === 'awakening' && typeof target === 'string') {
@@ -181,7 +184,11 @@ function accelerate(
     used,
     skipped,
     message:
-      skipped === offer.remainingMs ? 'Ожидание завершено.' : 'Ожидание сокращено на ' + amount + ' ч.',
+      skipped === offer.remainingMs
+        ? 'Ожидание завершено.'
+        : skipped === offer.skippableMs
+          ? 'Осталась обязательная часть инкубации.'
+          : 'Ожидание сокращено.',
   };
 }
 

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { facilities, game } from '../src/entities/game';
 import { IslandPage } from '../src/pages/island';
-import { placementGround, residentScale } from '../src/pages/island/model';
+import { placementGround } from '../src/pages/island/model';
 import { renderScreen } from './atlas-react-fixture';
 
 const island = (prepare?: Parameters<typeof renderScreen>[1]) =>
@@ -82,8 +82,18 @@ it('plants, grows each crop stage and harvests food by tapping its token', () =>
   const ui = island(),
     food = ui.world().food;
   fireEvent.click(el('[data-building="3"] .sow'));
-  fireEvent.click(el('[data-ip-action="plant"][data-ip-key="grain"]'));
-  expect(screen.queryByRole('dialog')).toBeNull();
+  const seeds = within(screen.getByRole('dialog', { name: 'Посев · грядка 1' }));
+  for (const crop of game.farmCrops('farm')) {
+    const seed = seeds.getByRole('button', { name: new RegExp(crop.name) });
+    expect(Array.from(seed.querySelectorAll('img'), (image) => image.getAttribute('src'))).toEqual([
+      `assets/settlement/farm-${crop.sprite}-ready.webp`,
+      'assets/food/grain.webp',
+    ]);
+    expect(seed.textContent).toContain(`Урожай ${game.cropYield(crop, 1)} ед. · Мягкая смесь`);
+  }
+  const grain = seeds.getByRole('button', { name: /Златозёрка/ });
+  fireEvent.click(grain);
+  fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
   const image = el<HTMLImageElement>('[data-building="3"] .structure-art');
   const crop = game.CROPS.grain;
   expect(image.src).toContain('farm-grain-sprout.webp');
@@ -112,16 +122,25 @@ it('shows the selected farm artwork, unlocks the fields, and assigns an elementa
   fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
   expect(el<HTMLImageElement>('[data-building="4"] .structure-art').src).toContain('/farms/farm-fire.webp');
   fireEvent.click(el('[data-building="4"] .structure'));
-  expect(screen.queryByLabelText('Дракон для работы на ферме')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Назначить' })).toBeNull();
   fireEvent.click(el('[data-ip-action="upgrade"]'));
-  const choice = screen.getByLabelText<HTMLSelectElement>('Дракон для работы на ферме');
-  expect(Array.from(choice.options, (option) => option.value)).toEqual(['ember']);
   fireEvent.click(screen.getByRole('button', { name: 'Назначить' }));
+  const assignment = within(screen.getByRole('dialog', { name: 'Назначить дракона' }));
+  expect(assignment.getAllByRole('button', { name: /Ур. 6/ })).toHaveLength(1);
+  fireEvent.click(assignment.getByRole('button', { name: /Искрик.*Огонь/ }));
+  expect(screen.getByRole('button', { name: 'Изменить' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /Грядка 2/ }));
-  fireEvent.change(screen.getByLabelText('Автопосев на грядке 2'), { target: { value: 'fire-baby' } });
+  const crops = within(screen.getByRole('dialog', { name: 'Посев · грядка 2' }));
+  fireEvent.click(crops.getByRole('button', { name: 'Автопосев' }));
+  const seed = crops.getByRole('button', { name: /Искрозёрна/ });
+  expect(seed.querySelector('img')?.getAttribute('src')).toBe('assets/food/fire-baby.webp');
+  expect(seed.textContent).toContain(
+    `Урожай ${game.cropYield(game.CROPS['fire-baby'], game.FARM_WORKER_LEVEL)} ед.`,
+  );
+  fireEvent.click(seed);
   const info = game.buildingInfo(ui.world(), 4)!;
   expect(info.plots.map((plot) => plot.cropId)).toEqual([null, 'fire-baby', null]);
-  fireEvent.click(screen.getByRole('button', { name: 'Ускорить созревание' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Ускорить созревание · грядка 2' }));
   expect(ui.openShards).toHaveBeenCalledWith('farm', 4, expect.any(Function), 1, info.plots[1].readyAt);
 });
 
@@ -131,13 +150,30 @@ it('keeps the same resident target while feeding an individual, switching stages
     s.food = 500;
     const starter = s.dragons[0];
     starter.level = 5;
+    game.addFood(s, 'fire-baby', 500);
     s.dragons.push({ id: 'ember~2', species: 'ember', level: 2 });
   });
   const resident = el('[data-care-dragon="ember"]');
   fireEvent.click(resident);
   const size = parseFloat(resident.style.width);
   const evolve = el('[data-care-action="evolve"]');
+  const preview = within(screen.getByLabelText('Характеристики после взросления'));
+  expect(screen.getByText('Подросток · Ур. 6')).toBeTruthy();
+  expect(preview.getByText('(+15)')).toBeTruthy();
+  expect(preview.getByText('(+4)')).toBeTruthy();
+  const picker = within(screen.getByRole('group', { name: 'Корм для дракона' }));
+  const sparks = picker.getByRole('radio', { name: 'Искрозёрна Огонь · На складе 500' });
+  expect(sparks.closest('label')?.querySelector('img')?.getAttribute('src')).toBe(
+    'assets/food/fire-baby.webp',
+  );
+  const cost = game.growthInfo(ui.world(), 'ember').cost;
+  fireEvent.click(sparks);
   fireEvent.click(evolve);
+  expect(game.foodAmount(ui.world(), 'fire-baby')).toBe(500 - cost);
+  expect(game.foodAmount(ui.world(), 'grain')).toBe(500);
+  const grownPicker = within(screen.getByRole('group', { name: 'Корм для дракона' }));
+  expect(grownPicker.queryByRole('radio', { name: /Искрозёрна/ })).toBeNull();
+  expect(grownPicker.getByRole('radio', { name: 'Угольная вишня Огонь · На складе 0' })).toBeTruthy();
   expect(ui.world().dragons.find((d) => d.id === 'ember')?.level).toBe(6);
   expect(ui.world().dragons.find((d) => d.id === 'ember~2')?.level).toBe(2);
   expect(document.querySelectorAll('.dw-snack')).toHaveLength(2);
@@ -146,6 +182,40 @@ it('keeps the same resident target while feeding an individual, switching stages
   expect(parseFloat(resident.style.width)).toBeGreaterThan(size);
   act(() => vi.advanceTimersByTime(1500));
   expect(document.querySelectorAll('.dw-snack')).toHaveLength(0);
+});
+
+it('browses two food cards at a time and feeds the selected stock after changing the visible cards', () => {
+  const ui = island((state) => {
+    state.food = 100;
+    state.dragons.push({ id: 'mist', species: 'mist', level: 1 });
+    game.assignDragon(state, 'tide', null);
+    const assigned = game.assignDragon(state, 'mist', 1);
+    if (!assigned.ok) throw new Error(assigned.message);
+    game.addFood(state, 'steam-baby', 100);
+  });
+  fireEvent.click(el('[data-care-dragon="mist"]'));
+  const picker = within(screen.getByRole('group', { name: 'Корм для дракона' }));
+  expect(picker.getAllByRole('radio')).toHaveLength(2);
+  expect(picker.getByRole<HTMLInputElement>('radio', { name: /Мягкая смесь/ }).checked).toBe(true);
+  const next = screen.getByRole('button', { name: 'Следующие корма' });
+  const previous = screen.getByRole('button', { name: 'Предыдущие корма' });
+  expect(previous.getAttribute('aria-disabled')).toBe('true');
+  for (let index = 2; index < game.feedingOptions(ui.world(), 'mist').length; index++) {
+    fireEvent.click(next);
+    expect(picker.getAllByRole('radio')).toHaveLength(2);
+  }
+  expect(next.getAttribute('aria-disabled')).toBe('true');
+  const steam = picker.getByRole<HTMLInputElement>('radio', { name: /Туманные зёрна/ });
+  expect(steam.checked).toBe(false);
+  fireEvent.click(steam);
+  fireEvent.click(previous);
+  expect(picker.queryByRole('radio', { name: /Туманные зёрна/ })).toBeNull();
+  fireEvent.click(next);
+  expect(picker.getByRole<HTMLInputElement>('radio', { name: /Туманные зёрна/ }).checked).toBe(true);
+  const cost = game.growthInfo(ui.world(), 'mist').cost;
+  fireEvent.click(screen.getByRole('button', { name: /Покормить.*Туманные зёрна/ }));
+  expect(game.foodAmount(ui.world(), 'steam-baby')).toBe(100 - cost);
+  expect(ui.world().food).toBe(100);
 });
 
 it('opens building management, upgrades capacity, and relocates a resident between homes', () => {
@@ -157,7 +227,12 @@ it('opens building management, upgrades capacity, and relocates a resident betwe
   fireEvent.click(el('[data-building="4"] .structure'));
   fireEvent.click(el('[data-ip-action="upgrade"]'));
   expect(game.buildingInfo(ui.world(), 4)?.level).toBe(2);
-  fireEvent.click(el('[data-ip-action="assign"][data-ip-key="ember"]'));
+  expect(screen.getAllByRole('button', { name: 'Заселить' })).toHaveLength(1);
+  fireEvent.click(el('[data-ip-action="upgrade"]'));
+  expect(screen.getAllByRole('button', { name: 'Заселить' })).toHaveLength(2);
+  fireEvent.click(screen.getAllByRole('button', { name: 'Заселить' })[0]);
+  const settler = within(screen.getByRole('dialog', { name: 'Заселить дракона' }));
+  fireEvent.click(settler.getByRole('button', { name: /Искрик.*Огонь/ }));
   expect(game.buildingInfo(ui.world(), 4)?.residents).toContain('ember');
   expect(game.buildingInfo(ui.world(), 0)?.residents).not.toContain('ember');
   fireEvent.click(el('[data-ip-action="evict"][data-ip-key="ember"]'));
@@ -295,5 +370,4 @@ it('opens speed-ups for the selected habitat and restores its management dialog'
   expect([kind, slot]).toEqual(['habitat', 0]);
   act(() => back());
   expect(screen.getByRole('dialog', { name: 'Огненное жилище' })).toBeTruthy();
-  expect(residentScale(6)).toBeGreaterThan(residentScale(5));
 });

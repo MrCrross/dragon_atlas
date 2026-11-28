@@ -46,8 +46,6 @@ it('gives each farm type its own sprite and opens separate fields at levels 3 an
   levelUp(state, 3, 10);
   expect(info(state).upgradeCost).toBe(0);
   expect(game.upgradeBuilding(state, 3, start).ok).toBe(false);
-  levelUp(state, 0, 3);
-  expect(game.upgradeBuilding(state, 0, start).ok).toBe(false);
 });
 
 it('accelerates and harvests different fields independently and totals all ripe crops', () => {

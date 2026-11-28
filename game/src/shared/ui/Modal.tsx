@@ -5,7 +5,13 @@ import { Icon } from './Icon';
 const focusable =
   ':is(button:not(:disabled), select:not(:disabled), input:not(:disabled), summary, [tabindex="0"])';
 
-const overlays: HTMLDivElement[] = [];
+const overlays: { element: HTMLDivElement; close: () => void }[] = [];
+
+export function closeNestedModal() {
+  if (overlays.length < 2) return false;
+  overlays.at(-1)?.close();
+  return true;
+}
 
 function focusClose(overlay?: HTMLDivElement) {
   overlay?.querySelector<HTMLElement>('.dialog-x')?.focus({ preventScroll: true });
@@ -27,21 +33,26 @@ export function Modal({
   children: ReactNode;
 }) {
   const overlay = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
   useLayoutEffect(() => {
     const current = overlay.current!;
+    const entry = { element: current, close: () => close.current() };
     const previous = document.activeElement;
     const app = document.querySelector<HTMLElement>('#app');
-    const covered = overlays.at(-1);
+    const covered = overlays.at(-1)?.element;
     if (covered) covered.hidden = true;
-    overlays.push(current);
+    overlays.push(entry);
     if (app) app.inert = true;
     document.body.classList.add('modal-open');
     focusClose(current);
     return () => {
-      const wasTop = overlays.at(-1) === current;
-      overlays.splice(overlays.indexOf(current), 1);
+      const wasTop = overlays.at(-1) === entry;
+      overlays.splice(overlays.indexOf(entry), 1);
       if (!wasTop) return;
-      const top = overlays.at(-1);
+      const top = overlays.at(-1)?.element;
       if (top) top.hidden = false;
       else {
         if (app) app.inert = false;

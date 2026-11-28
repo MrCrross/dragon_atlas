@@ -70,14 +70,10 @@
 }
 
 /* Keep the existing image as a static fallback and preserve its aspect ratio. */
-.dw-body > img.island-dragon, .dw-body > .dw-preview-image {
+.dw-image {
   display: block;
-  position: static;
   width: 100%;
   height: auto;
-  transform: none;
-  animation: none;
-  filter: none;
 }
 
 .dw-pose {
@@ -90,21 +86,25 @@
 }
 
 .dw-painted > .dw-pose { display: block; }
-.dw-painted > img.island-dragon, .dw-painted > .dw-preview-image { opacity: 0; }
+.dw-painted > .dw-image { opacity: 0; }
 
 .dw-care {
+  --dw-edge: max(var(--edge), env(safe-area-inset-left), env(safe-area-inset-right));
+  --dw-bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 62px);
   position: absolute;
   z-index: 2;
-  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  bottom: var(--dw-bottom);
   left: 50%;
   transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  width: max-content;
-  max-width: calc(100% - 16px);
-  min-height: 88px;
-  padding: 8px 31px 8px 9px;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  width: min(510px, calc(100% - 2 * var(--dw-edge)));
+  max-height: calc(100% - var(--dw-bottom) - max(56px, env(safe-area-inset-top)));
+  padding: 8px 10px;
+  gap: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
   border: 2px solid #eac98a;
   border-radius: 18px;
   background: linear-gradient(120deg,#345e50,#193e3c 73%);
@@ -116,7 +116,6 @@
   align-items: end;
   justify-items: center;
   position: relative;
-  flex: none;
   width: 70px;
   height: 68px;
   isolation: isolate;
@@ -131,13 +130,48 @@
   background: radial-gradient(ellipse,#253e287d,transparent 72%);
 }
 .dw-portrait .dw-body { margin-bottom: 3px; }
-.dw-care-copy { display: grid; gap: 3px; }
-.dw-care .food-choice { margin: 3px 0; color: #e5eccf; }
-.dw-care .food-choice > span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-.dw-care .food-choice select { min-height: 34px; max-width: 34ch; }
-.dw-care-copy strong { font: 700 22px/1.04 var(--serif); }
+.dw-care:not(:has(.dw-care-actions)) { width: min(250px, calc(100% - 2 * var(--dw-edge))); grid-template-columns: minmax(0, 1fr); }
+.dw-care-info { display: grid; justify-items: center; gap: 3px; text-align: center; overflow-wrap: anywhere; }
+.dw-care-info > strong { font: 700 21px/1.05 var(--serif); }
 .dw-rank { color: #ffdc90; font: 700 13px/1.25 var(--sans); }
-.dw-care-hint { color: #dce8cd; font: 500 11px/1.24 var(--sans); max-width: 36ch; }
+.dw-evolution { color: #ffdc90; font: 500 11px/1.24 var(--sans); }
+.dw-evolution strong { display: block; }
+.dw-care-actions { display: grid; gap: 5px; padding-inline-start: 10px; border-inline-start: 1px solid #d2bd8266; }
+.dw-care-hint { color: #dce8cd; font: 500 11px/1.24 var(--sans); }
+.dw-carousel { position: relative; }
+.dw-carousel-nav { position: absolute; inset: 0 26px auto auto; display: flex; gap: 4px; }
+.dw-carousel-nav button {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #bda778;
+  border-radius: 7px;
+  background: #345e50;
+  color: #fff1d0;
+}
+.dw-carousel-nav [aria-disabled="true"] { opacity: .45; cursor: default; }
+.dw-carousel-nav button:focus-visible, .dw-feed:focus-visible, .dw-close:focus-visible {
+  outline: 2px solid #fff1bd;
+  outline-offset: 2px;
+}
+.dw-carousel .food-picker { margin: 0; }
+.dw-carousel legend { display: flex; align-items: center; min-height: 32px; padding-inline-end: 26px; }
+.dw-carousel:has(.dw-carousel-nav) legend { padding-inline-end: 103px; }
+.dw-carousel .food-picker-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dw-carousel .food-picker-option > .food-stock {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  padding: 4px 5px 5px;
+  text-align: center;
+}
+.dw-carousel .food-stock-icon { width: 38px; height: 38px; }
+.dw-carousel .food-stock-name { font-size: 12px; }
+.dw-carousel .food-stock-amount { font-size: 11px; }
+.dw-carousel .food-picker-option > input { inset: 6px 6px auto auto; }
 .dw-feed {
   display: inline-flex;
   align-items: center;
@@ -211,25 +245,32 @@
   54%,86% { opacity: 1; transform: translate(-50%,-80%); }
   100% { opacity: 0; transform: translate(-50%,-120%); }
 }
-@media(max-width: 1100px) {
-  .dw-care { bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 61px); }
-}
-@media(max-width: 500px), (max-height: 520px) {
-  .dw-care { gap: 8px; min-height: 68px; padding: 6px 28px 6px 7px; }
-  .dw-care-copy { gap: 2px; }
-  .dw-care-copy strong { font-size: 19px; }
+@media(max-width: 510px), (max-height: 400px) {
+  .dw-care { gap: 7px; padding: 6px 8px; }
+  .dw-care-info > strong { font-size: 18px; }
   .dw-rank { font-size: 12px; }
   .dw-portrait { width: 52px; height: 54px; }
-  .dw-feed { min-height: 37px; padding: 4px 7px; font-size: 13px; }
+  .dw-care-actions { padding-inline-start: 7px; }
+  .dw-feed { min-height: 38px; padding: 4px 7px; font-size: 13px; }
 }
-@media(max-height: 520px) and (orientation: landscape) {
-  .dw-care { bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 46px); }
+@media(min-width: 511px) and (max-height: 400px) {
+  .dw-portrait { width: 48px; height: 48px; }
+  .dw-carousel .food-picker-option > .food-stock {
+    grid-template-columns: 34px minmax(0, 1fr);
+    justify-items: start;
+    align-content: center;
+    min-height: 66px;
+    gap: 4px;
+    padding-inline-end: 21px;
+    text-align: start;
+  }
+  .dw-carousel .food-stock-icon { width: 34px; height: 34px; }
 }
-@media(max-width: 500px) {
-  .dw-care { display: grid; grid-template-columns: auto minmax(0, 1fr); width: min(355px, calc(100% - 16px)); }
-  .dw-care-copy { min-width: 0; }
-  .dw-feed { grid-column: 2; justify-self: start; }
-  .dw-portrait { grid-row: 1 / 3; }
+@media(max-width: 510px) {
+  .dw-care { --dw-bottom: calc(max(var(--edge), env(safe-area-inset-bottom)) + 115px); }
+  .dw-carousel legend { font-size: 12px; }
+  .dw-carousel-nav button { width: 29px; }
+  .dw-carousel:has(.dw-carousel-nav) legend { padding-inline-end: 93px; }
 }
 @media(prefers-reduced-motion:reduce) {
   .dw-snack { display: none; }

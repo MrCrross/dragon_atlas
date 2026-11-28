@@ -95,11 +95,11 @@ it('заселяет выбранную особь из списка без жи
     fireEvent.click(screen.getByRole('button', { name: /Искрик №2.*Без жилища/ }));
     const residence = within(screen.getByRole('region', { name: 'Жилище дракона' }));
     fireEvent.click(residence.getByRole('button', { name: 'Поселить' }));
-    const picker = residence.getByRole<HTMLSelectElement>('combobox', { name: 'Свободное жилище' });
-    expect([...picker.options].map((option) => option.value)).toEqual(['4', '8']);
-    expect(document.activeElement).toBe(picker);
-    fireEvent.change(picker, { target: { value: '8' } });
-    fireEvent.click(residence.getByRole('button', { name: 'Заселить' }));
+    const picker = within(screen.getByRole('dialog', { name: 'Свободное жилище' }));
+    const homes = picker.getAllByRole('button', { name: /Огненное жилище.*Свободно 1/ });
+    expect(homes).toHaveLength(2);
+    expect(homes[0].querySelector('img')?.getAttribute('src')).toContain('fire-1.webp');
+    fireEvent.click(picker.getByRole('button', { name: /Огненное жилище · № 9/ }));
     expect(residence.getByText('Огненное жилище · № 9')).toBeTruthy();
     expect(game.buildingInfo(game.load(storage), 8)?.residents).toEqual(['ember~2']);
     fireEvent.click(residence.getByRole('button', { name: 'К жилищу' }));

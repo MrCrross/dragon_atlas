@@ -44,8 +44,6 @@
 .shard-finish[data-shard-spend="crystal"] { display: block; }
 .shard-shop [hidden], .island-panel [data-ip-action="rush"][hidden] { display: none; }
 .shard-back { display: inline-flex; gap: 5px; align-items: center; margin-top: 18px; padding: 5px 0; color: var(--green); }
-.ip-income [data-ip-action="rush"] { grid-column: 1 / -1; justify-self: start; }
-.ip-growing [data-ip-action="rush"] { margin-top: 7px; }
 @media (max-width: 430px) {
   .on-island .balance #balance-crystals { padding-inline: 4px; gap: 2px; }
   .on-island .island-heading { min-width: 0; overflow: hidden; }

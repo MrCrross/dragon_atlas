@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { DragonPortrait } from '../../entities/dragon';
 import { age, game, type TrainingOpponent } from '../../entities/game';
+import { ChoiceCard } from '../../shared/ui/ChoiceCard';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 import { searchText } from './playback';
 
 const rivals = Object.values(game.SPECIES).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-const levels = Array.from({ length: game.MAX_LEVEL }, (_, index) => index + 1);
+const pageSize = 12;
 export const defaultOpponent: TrainingOpponent = { species: 'grove', level: 1 };
 
 export function TrainingOpponents({
@@ -21,6 +22,7 @@ export function TrainingOpponents({
   const [draft, setDraft] = useState(opponents);
   const [slot, setSlot] = useState(0);
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(pageSize);
   const active = draft[slot];
   const awakenedAt = game.strengthMilestone(active.level);
   const terms = searchText(query);
@@ -34,6 +36,7 @@ export function TrainingOpponents({
   function selectSlot(next: number) {
     setSlot(next);
     setQuery('');
+    setLimit(pageSize);
   }
   function changeOpponent(opponent: TrainingOpponent) {
     setDraft((old) => old.map((item, index) => (index === slot ? opponent : item)));
@@ -88,36 +91,41 @@ export function TrainingOpponents({
               type="search"
               value={query}
               placeholder="Название или стихия"
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setLimit(pageSize);
+              }}
             />
           </label>
           <label>
-            Соперник
-            <select
-              value={matching.some(({ id }) => id === active.species) ? active.species : ''}
-              onChange={(event) => changeOpponent({ ...active, species: event.target.value })}
-            >
-              <option value="" disabled>
-                {matching.length ? 'Выберите дракона' : 'Драконы не найдены'}
-              </option>
-              {matching.map(({ id, name }) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Уровень
-            <select
+            Уровень · {active.level}
+            <input
+              type="range"
+              aria-label="Уровень"
+              min={1}
+              max={game.MAX_LEVEL}
               value={active.level}
               onChange={(event) => changeOpponent({ ...active, level: Number(event.target.value) })}
-            >
-              {levels.map((level) => (
-                <option key={level}>{level}</option>
-              ))}
-            </select>
+            />
           </label>
+        </div>
+        <div className="ex-rival-choices" role="group" aria-label="Доступные соперники">
+          {matching.slice(0, limit).map(({ id, name }) => (
+            <ChoiceCard
+              key={id}
+              name={name}
+              image={<DragonPortrait species={id} level={active.level} loading="lazy" />}
+              detail={game.dragonElementLabel({ species: id, awakenedAt })}
+              selected={id === active.species}
+              onClick={() => changeOpponent({ ...active, species: id })}
+            />
+          ))}
+          {!matching.length && <p>Драконы не найдены</p>}
+          {matching.length > limit && (
+            <button type="button" className="btn secondary" onClick={() => setLimit(limit + pageSize)}>
+              Показать ещё
+            </button>
+          )}
         </div>
         <div className="ex-rival-detail">
           <p>

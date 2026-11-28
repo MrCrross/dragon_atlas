@@ -1,11 +1,13 @@
-import { useMemo } from 'react';
-import { DragonPortrait } from '../../entities/dragon';
+import { useMemo, useState } from 'react';
+import { DragonChoice, DragonPortrait } from '../../entities/dragon';
 import { facilities, game, type Dragon, type GameState } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
+import { ChoiceCard } from '../../shared/ui/ChoiceCard';
+import { Modal } from '../../shared/ui/Modal';
 import { duration, type Pair } from './model';
 
-function ParentSelect({
+function ParentChoice({
   pair,
   index,
   state,
@@ -20,27 +22,36 @@ function ParentSelect({
 }) {
   const parent = game.owned(state, pair[index]);
   const label = index === 0 ? 'Первый родитель' : 'Второй родитель';
+  const [picking, setPicking] = useState(false);
   return (
-    <label className="nursery-parent">
-      {parent && <DragonPortrait className="nursery-thumb" species={parent.species} level={parent.level} />}
-      <span>
-        <small>{label}</small>
-        <select
-          data-parent={index}
-          aria-label={label}
-          value={pair[index]}
-          onChange={(event) =>
-            choose(index === 0 ? [event.target.value, pair[1]] : [pair[0], event.target.value])
-          }
-        >
-          {parents.map((dragon) => (
-            <option key={dragon.id} value={dragon.id} disabled={dragon.id === pair[1 - index]}>
-              {game.dragonLabel(dragon)} · ур. {dragon.level}
-            </option>
-          ))}
-        </select>
-      </span>
-    </label>
+    <>
+      <ChoiceCard
+        name={label}
+        image={parent && <DragonPortrait species={parent.species} level={parent.level} />}
+        detail={parent && game.dragonLabel(parent) + ' · Ур. ' + parent.level}
+        end={<Icon name="chevronRight" size={16} />}
+        onClick={() => setPicking(true)}
+      />
+      {picking && (
+        <Modal label={label} className="choice-dialog" onClose={() => setPicking(false)}>
+          <div className="choice-list">
+            {parents
+              .filter((dragon) => dragon.id !== pair[1 - index])
+              .map((dragon) => (
+                <DragonChoice
+                  key={dragon.id}
+                  dragon={dragon}
+                  selected={dragon.id === pair[index]}
+                  onClick={() => {
+                    choose(index === 0 ? [dragon.id, pair[1]] : [pair[0], dragon.id]);
+                    setPicking(false);
+                  }}
+                />
+              ))}
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -96,8 +107,8 @@ export function PairForm({ state, act, notice, slot, parents, pair, choose }: Pa
     <section className="nursery-pair">
       <h3>Родительская пара</h3>
       <div className="nursery-parents">
-        <ParentSelect state={state} parents={parents} pair={pair} index={0} choose={choose} />
-        <ParentSelect state={state} parents={parents} pair={pair} index={1} choose={choose} />
+        <ParentChoice state={state} parents={parents} pair={pair} index={0} choose={choose} />
+        <ParentChoice state={state} parents={parents} pair={pair} index={1} choose={choose} />
       </div>
       <div className="nursery-terms">
         <span>

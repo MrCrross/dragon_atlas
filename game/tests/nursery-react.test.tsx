@@ -16,18 +16,27 @@ describe('логово и инкубатор', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Логово разведения' }));
     fireEvent.click(screen.getByRole('button', { name: /Логово разведения · Выбрать родителей/ }));
-    const first = screen.getByRole('combobox', { name: 'Первый родитель' }) as HTMLSelectElement;
-    const second = screen.getByRole('combobox', { name: 'Второй родитель' }) as HTMLSelectElement;
+    const first = screen.getByRole('button', { name: /Первый родитель/ });
+    const second = screen.getByRole('button', { name: /Второй родитель/ });
     const title = screen.getByRole('heading', { name: 'Родительская пара' });
     expect(screen.getByRole('heading', { name: 'Туманник' })).toBeTruthy();
     first.focus();
-    fireEvent.change(first, { target: { value: 'grove' } });
+    fireEvent.click(first);
+    const picker = within(screen.getByRole('dialog', { name: 'Первый родитель' }));
+    const grove = picker.getByRole('button', { name: /Листокрыл/ });
+    expect(grove.querySelector('img')).toBeTruthy();
+    fireEvent.click(grove);
     expect(screen.getByRole('heading', { name: 'Лотосник' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Родительская пара' })).toBe(title);
-    expect(screen.getByRole('combobox', { name: 'Первый родитель' })).toBe(first);
-    expect(screen.getByRole('combobox', { name: 'Второй родитель' })).toBe(second);
+    expect(screen.getByRole('button', { name: /Первый родитель/ })).toBe(first);
+    expect(screen.getByRole('button', { name: /Второй родитель/ })).toBe(second);
     expect(document.activeElement).toBe(first);
-    expect(Array.from(second.options).find((option) => option.value === 'grove')?.disabled).toBe(true);
+    fireEvent.click(second);
+    expect(
+      within(screen.getByRole('dialog', { name: 'Второй родитель' })).queryByRole('button', {
+        name: /Листокрыл/,
+      }),
+    ).toBeNull();
   });
 
   it('ведёт пару от выбора до вылупления с реальными таймерами игрового процесса', () => {
@@ -102,9 +111,12 @@ describe('логово и инкубатор', () => {
       },
     );
     fireEvent.click(screen.getByRole('button', { name: /Логово разведения · Выбрать родителей/ }));
-    fireEvent.change(screen.getByRole('combobox', { name: 'Первый родитель' }), {
-      target: { value: 'tide~2' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: /Первый родитель/ }));
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Первый родитель' })).getByRole('button', {
+        name: /Приливник №2/,
+      }),
+    );
     expect(screen.getByRole('heading', { name: 'Приливник' })).toBeTruthy();
     expect(screen.getByText(/ещё один дракон этого вида/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Начать разведение' }) as HTMLButtonElement).disabled).toBe(

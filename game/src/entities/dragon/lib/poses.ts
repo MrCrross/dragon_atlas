@@ -1,4 +1,4 @@
-// Warp each local sprite into walk and feeding frames, shared by residents and their care previews.
+// Warp each local sprite into walking and feeding frames.
 type Point = { x: number; y: number };
 export const frameCount = 10;
 export const biteFrames = 6;

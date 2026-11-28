@@ -7,11 +7,12 @@ import {
   dragonLabel,
   newDragon,
 } from './species';
-import { recordTime, reject } from './world';
+import { HOUR, recordTime, reject } from './world';
 import { facilities, type EggDestination } from './facilities';
+import { dragonGoldPerHour } from './production';
 import { addPlayerXp, DEN_DRAGON_LEVEL, eggUnlock, playerLevel } from './progression';
 import { tutorial } from './tutorial';
-import type { GameState } from './types';
+import type { Egg, GameState } from './types';
 
 export const BREED_TIME = 30000;
 export const HATCH_TIME = 60000;
@@ -107,7 +108,14 @@ export function hatchDuration(id: string) {
 }
 
 export function catalogEggCost(id: string) {
-  return known(id) && SPECIES[id].catalog ? eggPriceForRarity(SPECIES[id].rarity) : 0;
+  const species = known(id) ? SPECIES[id] : undefined;
+  return species?.catalog ? eggPriceForRarity(species.rarity, dragonGoldPerHour(id, 1)) : 0;
+}
+
+function incubate(species: string, parents: string[], now: number, duration: number): Egg {
+  const egg: Egg = { species, parents, startedAt: now, readyAt: now + duration };
+  if (duration >= 24 * HOUR) egg.earliestReadyAt = now + Math.min(24 * HOUR, Math.ceil(duration / 4));
+  return egg;
 }
 
 function deliverEgg(
@@ -125,7 +133,7 @@ function deliverEgg(
   if (state.gold < cost) return reject('Недостаточно золота для доставки яйца.');
   now = recordTime(state, now);
   state.gold -= cost;
-  const egg = { species: id, parents: [], startedAt: now, readyAt: now + duration };
+  const egg = incubate(id, [], now, duration);
   const { hatchery, nest } = place;
   hatchery.eggs[nest] = egg;
   return { ok: true as const, egg, nest, slot: hatchery.slot, message: 'Яйцо доставлено в инкубатор.' };
@@ -171,7 +179,8 @@ export function transferEgg(state: GameState, now = Date.now(), slot?: number, d
   now = Math.max(state.clockAt, now);
   if (den.breeding.readyAt > now) return reject('Яйцо ещё не готово к переносу.');
   recordTime(state, now);
-  const egg = { ...den.breeding, startedAt: now, readyAt: now + hatchDuration(den.breeding.species) };
+  const { species, parents } = den.breeding;
+  const egg = incubate(species, parents, now, hatchDuration(species));
   const { hatchery, nest } = place;
   hatchery.eggs[nest] = egg;
   den.breeding = null;

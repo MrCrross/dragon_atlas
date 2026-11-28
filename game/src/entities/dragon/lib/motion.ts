@@ -1,22 +1,10 @@
 import { frameCount } from './poses';
 
-export type Lane = readonly [number, number, number, number, number];
-export const floors: readonly (readonly Lane[])[] = [
-  [[29, 70, 64, 79, 36]],
-  [
-    [24, 38, 69, 82, 30],
-    [62, 77, 63, 74, 28],
-  ],
-  [
-    [25, 34, 78, 83, 25],
-    [66, 75, 78, 83, 25],
-    [48, 52, 55, 58, 21],
-  ],
-];
+export type DragonLane = readonly [left: number, right: number, back: number, front: number, width: number];
 const random = (min: number, max: number) => min + Math.random() * (max - min);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function walker(lane: Lane, index: number) {
+export function walker(lane: DragonLane, index: number) {
   const [left, right, back, front, width] = lane;
   let x = random(mix(left, right, 0.3), mix(left, right, 0.7));
   let y = random(mix(back, front, 0.3), mix(back, front, 0.7));

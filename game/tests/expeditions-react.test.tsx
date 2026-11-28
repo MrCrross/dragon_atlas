@@ -66,9 +66,8 @@ describe('expedition screens', () => {
     const view = setup(undefined, state);
     expect(screen.queryByRole('button', { name: 'В путь' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /02.*Закрыто/ }));
-    expect(within(screen.getByRole('dialog')).getByText(/Сначала пройдите этап/)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('button', { name: 'В путь' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(screen.queryByText('Мой отряд')).toBeNull();
     expect(screen.queryByText('Местные драконы')).toBeNull();
     expect(screen.queryByText(/26 золота/)).toBeNull();
@@ -88,6 +87,29 @@ describe('expedition screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить отряд' }));
     expect(view.state.team).toEqual(['tide', 'grove', 'ember~2']);
     expect(document.activeElement).toBe(edit);
+  });
+
+  it('offers departure on the map for the selected unlocked stage and clears it when changing chapters', () => {
+    const state = establishedIsland(0);
+    state.cleared = 10;
+    state.expeditionWins = Array.from({ length: 10 }, (_, index) => index);
+    const view = setup(undefined, state);
+    const first = screen.getByRole('button', { name: /11.*Доступно/ });
+    fireEvent.click(first);
+    expect(first.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const map = within(screen.getByRole('group', { name: 'Острова экспедиции' }));
+    map.getByRole('button', { name: 'В путь' }).focus();
+    flush(() => expect(view.back()).toBe(true));
+    expect(document.activeElement).toBe(first);
+    expect(map.queryByRole('button', { name: 'В путь' })).toBeNull();
+
+    fireEvent.click(first);
+    fireEvent.click(screen.getByRole('radio', { name: /Берег Рассвета/ }));
+    expect(map.queryByRole('button', { name: 'В путь' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /01.*Пройдено/ }));
+    fireEvent.click(map.getByRole('button', { name: 'В путь' }));
+    expect(screen.getByRole('heading', { name: 'Тихая бухта' })).toBeTruthy();
   });
 
   it('pages and filters a large roster, discards staged changes on Android Back', () => {
@@ -187,15 +209,19 @@ describe('expedition screens', () => {
     const view = setup('ember');
     const initial = JSON.stringify(view.state);
     fireEvent.click(screen.getByRole('button', { name: 'Выбрать соперников' }));
-    expect((screen.getByLabelText('Соперник') as HTMLSelectElement).value).toBe('ember');
+    expect(screen.getByRole('button', { name: /Соперник 1. Искрик/ }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
     const search = screen.getByRole('searchbox');
     fireEvent.change(search, { target: { value: 'zzzz-no-dragon' } });
-    expect(within(screen.getByRole('combobox', { name: 'Соперник' })).getByRole('option').textContent).toBe(
-      'Драконы не найдены',
-    );
+    expect(screen.getByText('Драконы не найдены')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Добавить' }));
     fireEvent.change(search, { target: { value: 'сиянокрыл' } });
-    fireEvent.change(screen.getByLabelText('Соперник'), { target: { value: 'aurora' } });
+    const rival = within(screen.getByRole('group', { name: 'Доступные соперники' })).getByRole('button', {
+      name: /Сиянокрыл/,
+    });
+    expect(rival.querySelector('img')).toBeTruthy();
+    fireEvent.click(rival);
     fireEvent.change(screen.getByLabelText('Уровень'), { target: { value: game.MAX_LEVEL } });
     fireEvent.click(screen.getByRole('button', { name: 'Сохранить соперников' }));
     expect(screen.getAllByRole('meter', { name: 'Здоровье, Искрик' })).toHaveLength(2);

@@ -87,8 +87,8 @@ it('показывает пустые запасы по уровням пост�
   const store = launch();
   fireEvent.click(screen.getByRole('button', { name: /Открыть запасы корма/ }));
   const wallet = within(screen.getByRole('dialog'));
-  const age = wallet.getByLabelText<HTMLSelectElement>('Возраст');
-  expect(age.selectedOptions[0].textContent).toBe('Все возрасты');
+  const age = within(wallet.getByRole('group', { name: 'Возраст' }));
+  expect(age.getByRole('button', { name: 'Все возрасты', pressed: true })).toBeTruthy();
   expect(wallet.getByText('Мягкая смесь')).toBeTruthy();
   expect(wallet.getByText('Капельная ряска')).toBeTruthy();
   expect(wallet.queryByText('Искрозёрна')).toBeNull();
@@ -106,12 +106,12 @@ it('показывает пустые запасы по уровням пост�
   expect(wallet.getByText('Жемчужный лотос')).toBeTruthy();
   expect(wallet.getByText('Приливный сад, ур. 3')).toBeTruthy();
 
-  fireEvent.change(age, { target: { value: 'adult' } });
+  fireEvent.click(age.getByRole('button', { name: 'Для взрослых' }));
   expect(wallet.queryByText('Мягкая смесь')).toBeNull();
   expect(wallet.queryByText('Приливная слива')).toBeNull();
   expect(wallet.getByText('Жемчужный лотос')).toBeTruthy();
-  fireEvent.change(age, { target: { value: '' } });
-  fireEvent.change(wallet.getByLabelText('Стихия'), { target: { value: 'Вода' } });
+  fireEvent.click(age.getByRole('button', { name: 'Все возрасты' }));
+  fireEvent.click(within(wallet.getByRole('group', { name: 'Стихия' })).getByRole('button', { name: 'Вода' }));
   expect(wallet.queryByText('Мягкая смесь')).toBeNull();
   expect(wallet.getAllByRole('listitem')).toHaveLength(3);
 });
@@ -143,9 +143,10 @@ it('показывает весь сохранённый корм, включа�
     ['Капельная ряска', '41'],
   ]);
 
-  fireEvent.change(wallet.getByLabelText('Стихия'), { target: { value: 'Вода' } });
+  fireEvent.click(within(wallet.getByRole('group', { name: 'Стихия' })).getByRole('button', { name: 'Вода' }));
   expect(wallet.getAllByRole('listitem')).toHaveLength(1);
-  expect(wallet.getByText('Капельная ряска')).toBeTruthy();
+  const waterFood = wallet.getByText('Капельная ряска').closest('li')!;
+  expect(waterFood.querySelector('img')?.getAttribute('src')).toBe('assets/food/water-baby.webp');
   expect(wallet.getByText('Всего на складе · 127')).toBeTruthy();
 });
 

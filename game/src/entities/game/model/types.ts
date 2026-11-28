@@ -17,6 +17,7 @@ export interface Egg {
   parents: string[];
   startedAt: number;
   readyAt: number;
+  earliestReadyAt?: number;
 }
 export interface Crop {
   id: string;

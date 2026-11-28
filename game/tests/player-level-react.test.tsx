@@ -74,6 +74,22 @@ it('открывает Арену из окна уровня, если кора�
   expect(screen.getByRole('button', { name: 'Арена' }).getAttribute('aria-pressed')).toBe('true');
 });
 
+it.each(['кнопка', 'Android Back'])('возвращает из экспедиций на остров без окна инкубатора (%s)', (back) => {
+  launch(game.xpForLevel(8));
+  fireEvent.click(screen.getByRole('button', { name: 'Питомник' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Добавить гнездо' }));
+  const hatchery = within(screen.getByRole('dialog', { name: 'Инкубатор' }));
+  fireEvent.click(hatchery.getByRole('button', { name: 'Закрыть' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Экспедиции' }));
+  expect(screen.getByRole('group', { name: 'Острова экспедиции' })).toBeTruthy();
+
+  if (back === 'кнопка') fireEvent.click(screen.getByRole('button', { name: 'Назад' }));
+  else act(() => expect(window.atlasBack?.()).toBe(true));
+
+  expect(screen.getByRole('navigation', { name: 'Разделы игры' })).toBeTruthy();
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 it('показывает награду экспедиции перед окном нового уровня', () => {
   vi.spyOn(Math, 'random').mockReturnValue(0.5);
   launch(game.xpForLevel(3) - 1);

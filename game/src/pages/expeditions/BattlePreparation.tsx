@@ -35,7 +35,6 @@ export function BattlePreparation({
       label="Подготовка к бою"
       location="Подготовка к бою"
       name={title}
-      backLabel="Назад"
       leave={leave}
       enemyLabel={enemyLabel}
       training={training}

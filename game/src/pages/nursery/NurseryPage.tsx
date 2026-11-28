@@ -13,6 +13,7 @@ import {
 import type { PageProps } from '../../features/game-session';
 import { useClock } from '../../shared/lib/useClock';
 import { BackButton } from '../../shared/ui/BackButton';
+import { ChoiceCard } from '../../shared/ui/ChoiceCard';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 import { duration, facilities, facilityImage, firstPair, type Pair } from './model';
@@ -202,19 +203,18 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
             </div>
           )}
           {type === 'hatchery' && hatcheries.length > 1 && (
-            <label className="nursery-switch">
-              Постройка
-              <select
-                value={currentHatchery?.slot}
-                onChange={(event) => setHatcherySlot(Number(event.target.value))}
-              >
-                {hatcheries.map((site) => (
-                  <option key={site.slot} value={site.slot}>
-                    {facilityLabel(site, hatcheries)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="nursery-switch" role="group" aria-label="Инкубаторы">
+              {hatcheries.map((site) => (
+                <ChoiceCard
+                  key={site.slot}
+                  name={facilityLabel(site, hatcheries)}
+                  image={<img src={facilityImage('hatchery', false)} alt="" />}
+                  detail={'Свободно ' + site.eggs.filter((egg) => !egg).length + ' из ' + site.eggs.length}
+                  selected={currentHatchery?.slot === site.slot}
+                  onClick={() => setHatcherySlot(site.slot)}
+                />
+              ))}
+            </div>
           )}
         </div>
       )}

@@ -10,9 +10,20 @@ import { HOUR, MAX_RESOURCE, MINUTE, recordTime, reject } from './world';
 import type { Building, GameState, Habitat } from './types';
 
 export const MAX_BUILDING_LEVEL = 3;
+export const MAX_HABITAT_LEVEL = 10;
+export const HABITAT_AUTO_LEVEL = 6;
 
-export const GOLD_CAPS = [0, 90, 240, 540];
-const HABITAT_UPGRADE_COSTS = [0, 60, 150, 0];
+export const GOLD_CAPS = [0, 90, 240, 540, 900, 1400, 2200, 3400, 5000, 7400, 11000];
+const HABITAT_UPGRADE_COSTS = [0, 60, 150, 350, 650, 1000, 1600, 2500, 3800, 5600, 0];
+const AUTO_GOLD_WINDOW = 8 * HOUR;
+
+export function habitatCapacity(level: number) {
+  return FARM_PLOT_LEVELS.filter((required) => required <= level).length;
+}
+
+export function buildingUpgradeUnlock(kind: Building['kind'], level: number) {
+  return kind === 'facility' ? 1 : farmUpgradeUnlock(level);
+}
 
 function upgradeCost(b: Building, level = b.level) {
   if (b.kind === 'facility') return facilities.upgradeCost(b.type, level);
@@ -53,11 +64,29 @@ export function settleHome(state: GameState, home: Habitat, now: number) {
   home.producedAt = Math.max(home.producedAt, now);
 }
 
+export function settleAutoGold(state: GameState, now = Date.now()) {
+  now = Math.max(state.clockAt, now);
+  for (const home of state.buildings) {
+    if (home.kind !== 'habitat' || home.level < HABITAT_AUTO_LEVEL) continue;
+    const elapsed = Math.max(0, Math.min(now - home.producedAt, AUTO_GOLD_WINDOW));
+    const credit = home.goldHourRemainder + Math.floor(elapsed) * incomePerHour(state, home);
+    const earned = Math.floor(credit / HOUR);
+    const collected = Math.min(home.storedGold + earned, MAX_RESOURCE - state.gold);
+    if (!earned && !collected) continue;
+    state.gold += collected;
+    const cap = GOLD_CAPS[home.level];
+    home.storedGold = Math.min(cap, home.storedGold + earned - collected);
+    home.goldHourRemainder = home.storedGold === cap ? 0 : credit % HOUR;
+    home.producedAt = Math.max(now, home.producedAt);
+  }
+}
+
 export function tick(state: GameState, now = Date.now()) {
+  settleAutoGold(state, now);
   settleFarms(state, now);
   now = recordTime(state, now);
   for (const building of state.buildings) {
-    if (building.kind === 'habitat') settleHome(state, building, now);
+    if (building.kind === 'habitat' && building.level < HABITAT_AUTO_LEVEL) settleHome(state, building, now);
   }
   return state;
 }
@@ -68,6 +97,11 @@ export function buildingInfo(state: GameState, slot: number, now = Date.now()) {
   now = Math.max(state.clockAt, now);
   const home = b.kind === 'habitat';
   const rate = home ? incomePerHour(state, b) : 0;
+  const storedGold = home
+    ? b.level >= HABITAT_AUTO_LEVEL && state.gold < MAX_RESOURCE
+      ? b.storedGold
+      : goldBalance(b, rate, now).storedGold
+    : 0;
   const plots =
     b.kind === 'farm' ? b.plots.map(({ crop, repeatId }) => ({ ...cropInfo(crop, now), repeatId })) : [];
   const ready = plots.filter((plot) => plot.canHarvest);
@@ -81,9 +115,9 @@ export function buildingInfo(state: GameState, slot: number, now = Date.now()) {
     kind: b.kind,
     level: b.level,
     residents: home ? b.residents.slice() : [],
-    capacity: home ? b.level : 0,
+    capacity: home ? Math.max(habitatCapacity(b.level), b.residents.length) : 0,
     goldCap: home ? GOLD_CAPS[b.level] : 0,
-    storedGold: home ? goldBalance(b, rate, now).storedGold : 0,
+    storedGold,
     goldPerMinute: rate / 60,
     goldPerHour: rate,
     upgradeCost: upgradeCost(b),
@@ -111,7 +145,7 @@ export function upgradeBuilding(state: GameState, slot: number, now = Date.now()
   if (!b) return reject('На участке нет постройки.');
   const cost = upgradeCost(b);
   if (!cost) return reject('Постройка уже достигла предельного уровня.');
-  const required = b.kind === 'farm' ? farmUpgradeUnlock(b.level + 1) : 1;
+  const required = buildingUpgradeUnlock(b.kind, b.level + 1);
   if (playerLevel(state) < required) return reject('Для улучшения нужен уровень игрока ' + required + '.');
   if (b.kind === 'facility' && b.type === 'den' && b.breeding)
     return reject('Сначала перенесите яйцо из логова.');
@@ -195,7 +229,7 @@ export function assignDragon(state: GameState, id: string, slot: number | null, 
     if (!next || next.kind !== 'habitat') return reject('Выберите жилище для дракона.');
     if (!habitatMatches(next.type, dragon)) return reject('Стихия жилища не подходит этому дракону.');
     if (old === next) return reject('Дракон уже живёт здесь.');
-    if (next.residents.length >= next.level) return reject('В жилище нет свободных мест.');
+    if (next.residents.length >= habitatCapacity(next.level)) return reject('В жилище нет свободных мест.');
   } else if (!old) return reject('У дракона пока нет жилища.');
   now = recordTime(state, now);
   if (old) {

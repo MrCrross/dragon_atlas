@@ -64,11 +64,14 @@ test("an egg survives relaunch, hatches once and produces gold only after compat
   assert.deepEqual(Game.production(restored, now), { gold: 50, food: 0 });
   assert.deepEqual(Game.production(restored, now + 15000), { gold: 55, food: 0 });
   for (const slot of [0, 1, 2, 3, 4]) assert.equal(Game.assignDragon(restored, "mist", slot, now).ok, false);
+  restored.gold = 250;
+  assert.equal(Game.upgradeBuilding(restored, 1, now).ok, true);
+  assert.equal(Game.assignDragon(restored, "mist", 1, now).ok, false);
   assert.equal(Game.upgradeBuilding(restored, 1, now).ok, true);
   assert.equal(Game.assignDragon(restored, "mist", 1, now).ok, true);
   assert.deepEqual(Game.buildingInfo(restored, 1, now).residents, ["tide", "mist"]);
-  assert.equal(Game.buildingInfo(restored, 1, now).goldPerMinute, 17);
-  assert.deepEqual(Game.production(restored, now + 60000), { gold: 80, food: 0 });
+  assert.equal(Game.buildingInfo(restored, 1, now).goldPerMinute, 19);
+  assert.deepEqual(Game.production(restored, now + 60000), { gold: 82, food: 0 });
 });
 
 test("all seven native species can be bred using island resources and local time", () => {
@@ -101,7 +104,6 @@ test("finished catalog species are playable and pending species stay unavailable
   assert.deepEqual(Object.keys(Game.SPECIES), [...Game.NATIVE_SPECIES, ...ready]);
   const state = establishedIsland(0);
   const store = memoryStorage();
-  const prices = { "Обычный": 20, "Редкий": 50, "Эпический": 80, "Легендарный": 120, "Величайший": 180, "Босс": 250 };
   let now = 0;
   for (const id of pending) {
     assert.equal(Game.buyCatalogEgg(state, id, now).ok, false);
@@ -114,7 +116,7 @@ test("finished catalog species are playable and pending species stay unavailable
     assert.deepEqual(s.catalog.acquisition, row.acquisition);
     assert.deepEqual(s.catalog.timingSeconds, row.timingSeconds);
     const cost = Game.catalogEggCost(s.id);
-    assert.equal(cost, prices[s.rarity]);
+    assert.ok(cost >= Game.dragonGoldPerHour(s.id, 1));
     state.gold = cost - 1;
     assert.equal(Game.buyCatalogEgg(state, s.id, now).ok, false);
     assert.equal(state.gold, cost - 1);
@@ -170,6 +172,7 @@ test("an imported egg keeps its full deadline after reloading and fractional inc
   const id = "dml-1596", state = establishedIsland(0), store = memoryStorage();
   assert.equal(Game.buyCatalogEgg(state, "__proto__", 0).ok, false);
   assert.equal(Game.buyCatalogEgg(state, "ember", 0).ok, false);
+  state.gold = Game.catalogEggCost(id) + 40;
   assert.ok(Game.buyCatalogEgg(state, id, 1000).ok);
   const readyAt = hatchery(state).eggs[0].readyAt;
   assert.ok(readyAt > 86400000);
@@ -228,10 +231,59 @@ test("habitat upgrades never retroactively increase the production rate or stora
   assert.equal(Game.buildingInfo(state, 0, late).goldPerMinute, 5);
   assert.equal(Game.upgradeBuilding(state, 0, late + 60000).level, 3);
   assert.equal(Game.buildingInfo(state, 0, late + 60000).storedGold, 95);
-  assert.equal(Game.buildingInfo(state, 0, late + 60000).capacity, 3);
+  assert.equal(Game.buildingInfo(state, 0, late + 60000).capacity, 2);
   assert.equal(Game.buildingInfo(state, 0, late + 60000).goldCap, 540);
   assert.equal(Game.upgradeBuilding(state, 0, late + 60000).ok, false);
-  assert.equal(Game.buildingInfo(state, 0, late + 60000).upgradeCost, 0);
+  assert.equal(Game.buildingInfo(state, 0, late + 60000).upgradeCost, 350);
+});
+
+test("level six homes collect in the background and level ten survives a fallback restore", () => {
+  const state = establishedIsland(0);
+  state.gold = 50_000;
+  const stock = memoryStorage();
+  const hour = 3_600_000;
+  for (let level = 2; level <= 5; level++) assert.equal(Game.upgradeBuilding(state, 0, 0).level, level);
+  const before = state.gold;
+  Game.tick(state, hour);
+  assert.equal(state.gold, before);
+  assert.equal(Game.buildingInfo(state, 0, hour).capacity, 2);
+  assert.equal(Game.upgradeBuilding(state, 0, hour).level, 6);
+  const occupied = Game.buildingInfo(state, 0, hour);
+  assert.equal(occupied.capacity, 3);
+  const wallet = state.gold;
+  Game.tick(state, 2 * hour);
+  assert.equal(state.gold, wallet + occupied.storedGold + occupied.goldPerHour);
+  assert.equal(Game.buildingInfo(state, 0, 2 * hour).storedGold, 0);
+  for (let level = 7; level <= 10; level++)
+    assert.equal(Game.upgradeBuilding(state, 0, 2 * hour).level, level);
+  assert.equal(Game.upgradeBuilding(state, 0, 2 * hour).ok, false);
+  assert.ok(Game.save(state, stock).ok);
+  const max = Game.buildingInfo(state, 0, 2 * hour);
+  const late = 12 * hour;
+  const resumed = Game.load(stock, late);
+  assert.equal(resumed.gold, state.gold + max.goldPerHour * 8);
+  assert.equal(Game.buildingInfo(resumed, 0, late).level, 10);
+  assert.ok(Game.save(resumed, stock).ok);
+  stock.setItem(Game.SAVE_KEY, 'unreadable');
+  assert.deepEqual(Game.load(stock, late), resumed);
+});
+
+test("legacy residents remain through reload, and released places obey the new capacity", () => {
+  const state = establishedIsland(0);
+  const stock = memoryStorage();
+  state.version = 18;
+  for (const id of ["ember~2", "ember~3"]) state.dragons.push({ id, species: "ember", level: 1 });
+  const home = state.buildings.find(building => building.slot === 0);
+  home.level = 3;
+  home.residents.push("ember~2", "ember~3");
+  stock.setItem(Game.SAVE_KEY, JSON.stringify(state));
+  const migrated = Game.load(stock, 0);
+  assert.ok(Game.save(migrated, stock).ok);
+  const reloaded = Game.load(stock, 0);
+  assert.deepEqual(Game.buildingInfo(reloaded, 0, 0).residents, ["ember", "ember~2", "ember~3"]);
+  assert.ok(Game.assignDragon(reloaded, "ember~3", null, 0).ok);
+  assert.equal(Game.assignDragon(reloaded, "ember~3", 0, 0).ok, false);
+  assert.equal(Game.buildingInfo(reloaded, 0, 0).capacity, 2);
 });
 
 test("farms grow independently, settle offline and use the level paid for at planting", () => {

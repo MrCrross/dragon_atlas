@@ -1,8 +1,10 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DragonPortrait } from '../../entities/dragon';
+import { FoodMark } from '../../entities/food';
 import { facilities, game, tutorial, type Dragon } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { BackButton } from '../../shared/ui/BackButton';
+import { ChoiceFilter } from '../../shared/ui/ChoiceCard';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 import {
@@ -260,36 +262,34 @@ export function AtlasPage({
               ))}
             </div>
             <div className="atlas-facets">
-              <label>
-                Стихия
-                <select
-                  value={element}
-                  onChange={(event) => {
-                    setElement(event.target.value);
-                    setPage(0);
-                  }}
-                >
-                  <option value="">Все</option>
-                  {elements.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Редкость
-                <select
-                  value={rarity}
-                  onChange={(event) => {
-                    setRarity(event.target.value);
-                    setPage(0);
-                  }}
-                >
-                  <option value="">Любая</option>
-                  {rarities.map((value) => (
-                    <option key={value}>{value}</option>
-                  ))}
-                </select>
-              </label>
+              <ChoiceFilter
+                label="Стихия"
+                value={element}
+                options={[
+                  { value: '', label: 'Все' },
+                  ...elements.map((value) => ({
+                    value,
+                    label: value,
+                    icon: <FoodMark element={value} />,
+                  })),
+                ]}
+                onChange={(value) => {
+                  setElement(value);
+                  setPage(0);
+                }}
+              />
+              <ChoiceFilter
+                label="Редкость"
+                value={rarity}
+                options={[
+                  { value: '', label: 'Любая' },
+                  ...rarities.map((value) => ({ value, label: value })),
+                ]}
+                onChange={(value) => {
+                  setRarity(value);
+                  setPage(0);
+                }}
+              />
             </div>
             {filter === 'owned' && (
               <button
