@@ -74,6 +74,23 @@ it('открывает Арену из окна уровня, если кора�
   expect(screen.getByRole('button', { name: 'Арена' }).getAttribute('aria-pressed')).toBe('true');
 });
 
+it('показывает массовый сбор только с четвёртого уровня и ведёт к нему из окна наград', () => {
+  const { store, storage } = launch(game.xpForLevel(4) - 1);
+  const collect = { name: 'Собрать всё', exact: true };
+  expect(screen.queryByRole('button', collect)).toBeNull();
+  fireEvent.click(screen.getByLabelText('Уровень игрока 3'));
+  expect(screen.getByText('Откроется «Собрать всё»')).toBeTruthy();
+  act(() => {
+    expect(store.getState().act((state) => game.build(state, 4, 'farm-water')).ok).toBe(true);
+  });
+  const reward = within(screen.getByRole('dialog', { name: 'Достигнут уровень 4' }));
+  fireEvent.click(reward.getByRole('button', { name: /Собрать всё/ }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(screen.getByRole('button', collect));
+  expect(screen.getByText(/Собрано \d+ золота/)).toBeTruthy();
+  expect(game.load(storage).seenPlayerLevel).toBe(4);
+});
+
 it.each(['кнопка', 'Android Back'])('возвращает из экспедиций на остров без окна инкубатора (%s)', (back) => {
   launch(game.xpForLevel(8));
   fireEvent.click(screen.getByRole('button', { name: 'Питомник' }));

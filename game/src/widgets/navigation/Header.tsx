@@ -62,7 +62,7 @@ function Resources({
   const shardTitle =
     'Ускорения в запасе · ' + timed + ' · Кристаллы времени · ' + state.timeCrystals + ' · Открыть обмен';
   const format = (amount: number) =>
-    islandCollect && amount >= 10000 ? compact.format(amount) : amount.toLocaleString('ru-RU');
+    amount >= 10000 ? compact.format(amount) : amount.toLocaleString('ru-RU');
   return (
     <div className="balance" aria-label="Запасы острова">
       <PlayerProgress key={game.playerLevel(state)} state={state} />
@@ -109,8 +109,9 @@ function Resources({
 }
 
 function IslandResources({ state, act, notice, inventory, crystals }: Omit<HeaderProps, 'openMenu'>) {
-  const now = useClock(true);
-  const yields = game.production(state, now);
+  const unlocked = game.playerLevel(state) >= game.COLLECT_ALL_PLAYER_LEVEL;
+  const now = useClock(unlocked);
+  const yields = unlocked ? game.production(state, now) : null;
   function collect() {
     const result = act((s) => game.collectAll(s));
     notice(result.message);
@@ -130,18 +131,20 @@ function IslandResources({ state, act, notice, inventory, crystals }: Omit<Heade
       inventory={inventory}
       crystals={crystals}
       islandCollect={
-        <button
-          className="collect-all"
-          data-action="collect-all"
-          disabled={!yields.gold && !yields.food}
-          onClick={collect}
-        >
-          <span aria-hidden="true">
-            <img src="assets/settlement/coin.webp" alt="" />
-            <img src="assets/settlement/fruit.webp" alt="" />
-          </span>
-          Собрать всё
-        </button>
+        yields && (
+          <button
+            className="collect-all"
+            data-action="collect-all"
+            disabled={!yields.gold && !yields.food}
+            onClick={collect}
+          >
+            <span aria-hidden="true">
+              <img src="assets/settlement/coin.webp" alt="" />
+              <img src="assets/settlement/fruit.webp" alt="" />
+            </span>
+            Собрать всё
+          </button>
+        )
       }
     />
   );

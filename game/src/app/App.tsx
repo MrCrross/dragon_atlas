@@ -165,8 +165,12 @@ export function App({ store }: { store: GameStore }) {
     window.scrollTo(0, 0);
   }, [store]);
   useLayoutEffect(() => {
+    document.body.dataset.page = route.page;
     document.body.classList.toggle('on-island', route.page === 'home');
-    return () => document.body.classList.remove('on-island');
+    return () => {
+      delete document.body.dataset.page;
+      document.body.classList.remove('on-island');
+    };
   }, [route.page]);
   useEffect(() => {
     function back() {
@@ -212,11 +216,13 @@ export function App({ store }: { store: GameStore }) {
       window.clearTimeout(timer.current);
     };
   }, [store]);
-  const farming = state.buildings.some(
-    (b) => b.kind === 'farm' && b.workerId && b.plots.some((plot) => plot.repeatId),
+  const automaticProduction = state.buildings.some(
+    (b) =>
+      (b.kind === 'farm' && b.workerId && b.plots.some((plot) => plot.repeatId)) ||
+      (b.kind === 'habitat' && b.level >= game.HABITAT_AUTO_LEVEL && b.residents.length > 0),
   );
   useEffect(() => {
-    if (!farming) return;
+    if (!automaticProduction) return;
     function update() {
       if (!document.hidden) store.getState().refreshProduction();
     }
@@ -227,7 +233,7 @@ export function App({ store }: { store: GameStore }) {
       window.clearInterval(interval);
       document.removeEventListener('visibilitychange', update);
     };
-  }, [farming, store]);
+  }, [automaticProduction, store]);
 
   const ui = useMemo<PageProps>(
     () => ({ state, act, notice, go, target: route.target, openDragon, openShards, closeModal, setBack }),

@@ -39,6 +39,8 @@ function launch() {
 
 it('собирает ресурсы, открывает склад и покупает ускорение за игровое золото', () => {
   const progress = establishedIsland();
+  progress.xp = game.xpForLevel(game.COLLECT_ALL_PLAYER_LEVEL);
+  progress.seenPlayerLevel = game.COLLECT_ALL_PLAYER_LEVEL;
   game.tick(progress, progress.clockAt + 60_000);
   storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
   const store = launch(),
@@ -60,6 +62,29 @@ it('собирает ресурсы, открывает склад и покуп
     wallet.getByRole('button', { name: /Купить кристалл времени за 2400/ }).hasAttribute('disabled'),
   ).toBe(true);
   expect(game.load(storage).boosts[1]).toBe(1);
+});
+
+it('переводит золото из жилища VI уровня в казну без нажатий и работающих ферм', () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+  try {
+    const now = Date.now();
+    const progress = establishedIsland();
+    progress.gold = 4000;
+    progress.xp = game.xpForLevel(9);
+    progress.seenPlayerLevel = 9;
+    for (let level = 2; level <= 6; level++) expect(game.upgradeBuilding(progress, 0, now).ok).toBe(true);
+    storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
+    const store = launch();
+    const before = store.getState().world.gold;
+
+    act(() => vi.advanceTimersByTime(60_000));
+
+    const earned = game.dragonGoldPerHour('ember', 1, 6) / 60;
+    expect(screen.getByLabelText('Золото · ' + (before + earned))).toBeTruthy();
+    expect(game.load(storage).gold).toBe(before + earned);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it('ускоряет действующее разведение из питомника и возвращается к готовому яйцу', () => {

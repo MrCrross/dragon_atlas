@@ -10,12 +10,12 @@ const previousThresholds = [
 ];
 const thresholds = [
   0, 30, 80, 115, 155, 200, 250, 305, 365, 430, 505, 590, 685, 785, 895, 1015, 1145, 1290, 1445, 1615, 1795,
-  2010, 2260, 2545, 2860,
+  2010, 2260, 2545, 2860, 3160, 3470, 3800, 4160, 4540,
 ];
 
 export function migratePlayerXp(xp: number) {
   const next = previousThresholds.findIndex((required) => required > xp);
-  if (next < 0) return thresholds.at(-1)!;
+  if (next < 0) return thresholds[previousThresholds.length - 1];
   const previous = previousThresholds[next - 1];
   const fraction = (xp - previous) / (previousThresholds[next] - previous);
   return thresholds[next - 1] + Math.floor(fraction * (thresholds[next] - thresholds[next - 1]));
@@ -44,6 +44,8 @@ const farmUnlocks: Record<string, number> = {
 };
 
 export const DEN_DRAGON_LEVEL = age.stages[1].minLevel;
+export const MAX_PLAYER_LEVEL = thresholds.length;
+export const COLLECT_ALL_PLAYER_LEVEL = 4;
 export const ARENA_PLAYER_LEVEL = 8;
 export const ARENA_RANKS = 1000;
 export const ISLAND_LEVELS = [3, 7, 11, 15, 19, 21, 23, 25] as const;
@@ -51,7 +53,7 @@ export const LEGACY_EXPEDITIONS = [0, 3, 7, 15, 23, 38, 54] as const;
 
 export function playerLevel({ xp }: Pick<GameState, 'xp'>) {
   const next = thresholds.findIndex((required) => required > xp);
-  return next < 0 ? thresholds.length : next;
+  return next < 0 ? MAX_PLAYER_LEVEL : next;
 }
 
 export function playerProgress(state: GameState) {

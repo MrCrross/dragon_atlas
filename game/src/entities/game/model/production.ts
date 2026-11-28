@@ -3,7 +3,7 @@ import { facilities } from './facilities';
 import { cropInfo, harvestFarm, settleFarms } from './farming';
 import { FARM_PLOT_LEVELS, FARM_UPGRADE_COSTS } from './farms';
 import { addFood } from './food';
-import { addPlayerXp, farmUpgradeUnlock, playerLevel } from './progression';
+import { addPlayerXp, COLLECT_ALL_PLAYER_LEVEL, farmUpgradeUnlock, playerLevel } from './progression';
 import { SPECIES, owned } from './species';
 import { tutorial } from './tutorial';
 import { HOUR, MAX_RESOURCE, MINUTE, recordTime, reject } from './world';
@@ -273,6 +273,8 @@ export function collectHabitat(state: GameState, slot: number, now = Date.now())
 }
 
 export function collectAll(state: GameState, now = Date.now()) {
+  if (playerLevel(state) < COLLECT_ALL_PLAYER_LEVEL)
+    return reject('«Собрать всё» откроется на ' + COLLECT_ALL_PLAYER_LEVEL + '-м уровне игрока.');
   now = Math.max(state.clockAt, now);
   let gold = 0,
     food = 0;

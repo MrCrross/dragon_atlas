@@ -51,6 +51,13 @@ function unlocksAt(level: number, state: GameState): Unlock[] {
       destination: docked ? ['expeditions', 'arena'] : ['home', 'port'],
     });
   }
+  if (level === game.COLLECT_ALL_PLAYER_LEVEL)
+    unlocks.unshift({
+      name: 'Собрать всё',
+      description: 'Золото из жилищ и зрелый урожай одной кнопкой под запасами острова',
+      art: islandPicture('coin'),
+      destination: ['home'],
+    });
   const star = game.STAR_STEPS.findIndex((step) => step.player === level);
   if (star !== -1)
     unlocks.push({

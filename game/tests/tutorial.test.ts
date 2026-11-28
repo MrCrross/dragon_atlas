@@ -52,7 +52,9 @@ it('проходит обучение через игровые команды �
   if (!fire.ok) throw new Error(fire.message);
   expect(act((s) => game.assignDragon(s, 'ember', fire.building.slot, now)).ok).toBe(true);
   step('collect-gold');
-  expect(act((s) => game.collectAll(s, now)).ok).toBe(true);
+  expect(act((s) => game.collectAll(s, now)).ok).toBe(false);
+  expect(world().tutorial).toBe('collect-gold');
+  expect(act((s) => game.collectHabitat(s, fire.building.slot, now)).ok).toBe(true);
   expect(tutorial.canEnter(world(), 'atlas')).toBe(true);
   act((s) => tutorial.visit(s, 'atlas'));
   step('build-farm');

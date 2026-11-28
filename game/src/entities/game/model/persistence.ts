@@ -1,6 +1,6 @@
 import { nextAwakening } from './awakening';
 import { breedDuration, breedingOptions, hatchDuration } from './breeding';
-import { STAGES } from './combat';
+import { arenaReward, STAGES } from './combat';
 import {
   BUILDINGS,
   habitatMatches,
@@ -27,6 +27,7 @@ import {
   tick,
 } from './production';
 import {
+  addPlayerXp,
   ARENA_RANKS,
   buildingUnlock,
   DEN_DRAGON_LEVEL,
@@ -34,6 +35,7 @@ import {
   expeditionXp,
   ISLAND_LEVELS,
   LEGACY_EXPEDITIONS,
+  MAX_PLAYER_LEVEL,
   migratePlayerXp,
   playerLevel,
   STAR_STEPS,
@@ -47,7 +49,7 @@ import type { Building, Crop, Dragon, Egg, Farm, FarmPlot, GameState, Habitat, S
 
 export const SAVE_KEY = 'dragon-atlas.v1'; // Keep the original key across schema upgrades.
 const BACKUP_KEY = SAVE_KEY + '.previous';
-const SAVE_VERSION = 19;
+const SAVE_VERSION = 20;
 
 // Historical JSON fields are validated during restoration before entering the live store.
 type RawBuilding = Omit<Habitat, 'kind'> & {
@@ -338,7 +340,7 @@ function restore(raw: HistoricalSave, now: number, settle = true) {
     state.xp =
       raw.version < 17
         ? migratePlayerXp(bounded(raw.xp, 0, 0, xpForLevel(25)))
-        : bounded(raw.xp, 0, 0, xpForLevel(25));
+        : bounded(raw.xp, 0, 0, xpForLevel(MAX_PLAYER_LEVEL));
     state.starMaterials = bounded(raw.starMaterials, 0, 0, MAX_RESOURCE);
   }
   state.dragons = [];
@@ -494,6 +496,12 @@ function restore(raw: HistoricalSave, now: number, settle = true) {
   }
   const level = playerLevel(state);
   state.seenPlayerLevel = raw.version >= 15 ? bounded(raw.seenPlayerLevel, level, 1, level) : level;
+  if (raw.version >= 13 && raw.version < 20 && state.xp === xpForLevel(25)) {
+    // Past battles prove a minimum lifetime XP total, even if the former cap discarded XP.
+    let battleXp = state.expeditionWins.reduce((total, stage) => total + expeditionXp(stage), 0);
+    for (let rank = 1; rank <= state.arenaCleared; rank++) battleXp += arenaReward(rank).xp;
+    if (battleXp > state.xp) addPlayerXp(state, battleXp - state.xp);
+  }
   return state;
 }
 

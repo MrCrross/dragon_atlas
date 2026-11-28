@@ -1,3 +1,10 @@
+body[data-page="nursery"] {
+  background:
+    linear-gradient(180deg, #214d3d 0%, #37654b 16%, transparent 58%),
+    linear-gradient(0deg, #9ab97366, transparent 42%),
+    url("assets/settlement/clearing-grove.webp") left -34px bottom -65px / clamp(180px, 24vw, 330px) auto no-repeat,
+    radial-gradient(ellipse at 54% 94%, #d9df93 3%, #9ab973 49%, #4b815f 86%);
+}
 .nursery-page { display: grid; gap: 8px; }
 .nursery-heading .nursery-manage, .nursery-tabs button { min-height: 40px; }
 .nursery-manage { padding: 5px 9px; font-size: .84rem; }
@@ -94,5 +101,7 @@
   .nursery-family, .nursery-parents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (orientation: landscape) and (max-height: 390px) {
-  .nursery-house-art { min-height: 112px; height: 38dvh; }
+  .nursery-page { gap: 4px; }
+  .nursery-house-art { min-height: 104px; height: 34dvh; }
+  .nursery-house-status { gap: 4px; padding-block: 5px; }
 }

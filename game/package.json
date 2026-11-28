@@ -1,6 +1,6 @@
 {
   "name": "dragon-atlas-offline",
-  "version": "2.2.8",
+  "version": "2.2.9",
   "private": true,
   "scripts": {
     "typecheck": "tsc --noEmit",

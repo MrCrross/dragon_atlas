@@ -47,6 +47,7 @@ export function PlayerProgress({ state }: { state: GameState }) {
       <div className="player-progress-info">
         <strong>Уровень игрока {progress.level}</strong>
         <span>{progress.to === null ? 'Достигнут предел' : progress.xp + ' / ' + progress.to + ' XP'}</span>
+        {progress.level + 1 === game.COLLECT_ALL_PLAYER_LEVEL && <span>Откроется «Собрать всё»</span>}
         {!!next?.elements.length && <span>Откроются фермы и жилища · {next.elements.join(', ')}</span>}
         {next && (
           <span>

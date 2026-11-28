@@ -125,12 +125,37 @@ it('unlocks elemental plans and awards each crossed level once from gameplay', (
   expect(state.xp).toBe(35);
   expect(game.build(state, 4, 'farm-water', second.egg.readyAt).ok).toBe(true);
   expect(state.xp).toBe(35);
-  for (let level = 2; level <= 25; level++) {
+  for (let level = 2; level <= game.MAX_PLAYER_LEVEL; level++) {
     const reward = game.levelReward(level);
     expect(reward.food).toBeGreaterThan(game.levelReward(level - 1).food);
     expect(reward.gold).toBeGreaterThan(game.levelReward(level - 1).gold);
     if (level % 5 === 0) expect(reward.boostHours).toBeGreaterThan(0);
   }
+});
+
+it('credits previously capped campaign and Arena XP from an old save or backup once', () => {
+  const old = establishedIsland(0);
+  old.version = 19;
+  old.cleared = game.STAGES.length;
+  old.expeditionWins = game.STAGES.map(({ id }) => id);
+  old.arenaCleared = 1000;
+  const bank = memory();
+  bank.setItem(game.SAVE_KEY, '{');
+  bank.setItem(game.SAVE_KEY + '.previous', JSON.stringify(old));
+  const migrated = game.load(bank, 0);
+  expect(migrated).toMatchObject({ xp: 3850, seenPlayerLevel: 25, cleared: 100, arenaCleared: 1000 });
+  const rewards = [26, 27, 28].map(game.levelReward);
+  expect(migrated.gold).toBe(old.gold + rewards.reduce((total, reward) => total + reward.gold, 0));
+  expect(game.save(migrated, bank).ok).toBe(true);
+  expect(game.load(bank, 0)).toEqual(migrated);
+
+  old.arenaCleared = 0;
+  bank.setItem(game.SAVE_KEY, JSON.stringify(old));
+  expect(game.load(bank, 0)).toMatchObject({ xp: old.xp, gold: old.gold, seenPlayerLevel: 25 });
+  old.version = 16;
+  old.xp = 2030;
+  bank.setItem(game.SAVE_KEY, JSON.stringify(old));
+  expect(game.playerLevel(game.load(bank, 0))).toBe(25);
 });
 
 it('gates later farm upgrades and employs a compatible teenager without removing its home', () => {
