@@ -6,6 +6,7 @@ interface Session {
   world: GameState;
   saved: boolean;
   act<R>(command: (state: GameState) => R): R;
+  refreshFarms(): void;
   persist(): boolean;
   startNewGame(now?: number): boolean;
 }
@@ -18,13 +19,24 @@ export function createGameStore(storage?: SaveStorage | null, now = Date.now()) 
       const before = get().world;
       let result!: R;
       const world = produce(before, (draft) => {
+        const now = Date.now();
+        game.settleFarms(draft, now);
         const value = command(draft);
         // Results can contain nested draft objects (e.g. a newly built habitat).
         // Copy the small command receipt while the draft is still alive.
         result = value !== null && typeof value === 'object' ? JSON.parse(JSON.stringify(value)) : value;
+        // Gold and warehouse space freed by this command become available at this instant.
+        game.settleFarms(draft, now, now);
       });
       if (world !== before) set({ world, saved: game.save(world, storage).ok });
       return result;
+    },
+    refreshFarms() {
+      const before = get().world;
+      const world = produce(before, (draft) => {
+        game.settleFarms(draft);
+      });
+      if (world !== before) set({ world, saved: game.save(world, storage).ok });
     },
     persist() {
       const world = produce(get().world, (draft) => {

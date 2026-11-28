@@ -1,4 +1,4 @@
-import { game } from '../../entities/game';
+import { game, type Dragon } from '../../entities/game';
 import { Icon } from '../../shared/ui/Icon';
 
 const glyphs: Record<string, string> = {
@@ -11,11 +11,11 @@ const glyphs: Record<string, string> = {
   aurora: 'spark',
 };
 
-export function ElementBadge({ id }: { id: string }) {
+export function ElementBadge({ id, dragon }: { id: string; dragon?: Dragon }) {
   return (
     <span className={'element el-' + id}>
       <Icon name={glyphs[id] ?? 'spark'} size={13} />
-      {game.SPECIES[id].element}
+      {game.dragonElementLabel(dragon ?? { species: id })}
     </span>
   );
 }

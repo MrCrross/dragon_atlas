@@ -42,7 +42,7 @@ describe('expedition screens', () => {
     state.dragons.push({ id: 'ember~2', species: 'ember', level: 2 });
     const view = setup(undefined, state);
     fireEvent.click(screen.getByRole('button', { name: /02.*Закрыто/ }));
-    expect(screen.getByText(/Сначала пройдите остров/)).toBeTruthy();
+    expect(screen.getByText(/Сначала пройдите этап/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Начать автобой' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /01.*Доступно/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Изменить отряд' }));
@@ -95,7 +95,7 @@ describe('expedition screens', () => {
       view.container.querySelector('[data-unit="npc-0"] [role="meter"]')?.getAttribute('aria-valuenow'),
     ).toBe('0');
     expect(JSON.stringify(view.state)).toBe(settled);
-    fireEvent.click(screen.getByRole('button', { name: 'Следующий остров' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Следующий этап' }));
     expect(screen.getByRole('heading', { name: game.STAGES[1].name })).toBeTruthy();
     expect(document.body.classList.contains('in-battle')).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: /01.*Пройдено/ }));
@@ -131,6 +131,44 @@ describe('expedition screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Изменить отряд' }));
     expect(screen.getByRole('button', { name: 'Сохранить отряд' })).toBeTruthy();
     expect(JSON.stringify(view.state)).toBe(initial);
+  });
+
+  it('names the awakened element used in a strike', async () => {
+    vi.useFakeTimers();
+    const state = establishedIsland(0);
+    const species = 'dml-5250';
+    state.dragons.push({ id: species, species, level: 20, awakenedAt: 20 });
+    game.setTeam(state, [species]);
+    setup('grove', state);
+    fireEvent.click(screen.getByRole('button', { name: 'Начать тренировочный бой' }));
+    await flush(async () => {});
+    flush(() => vi.advanceTimersByTime(timing.ready));
+    expect(screen.getByText('Стихийный удар · Свет')).toBeTruthy();
+  });
+
+  it('shows the actual elements of each team member and of the rival at the selected level', () => {
+    const state = establishedIsland(0);
+    const species = 'dml-5250';
+    state.dragons.push(
+      { id: species, species, level: 30 },
+      { id: species + '~2', species, level: 30, awakenedAt: 20 },
+    );
+    game.setTeam(state, [species, species + '~2']);
+    const view = setup(species, state);
+    const members = view.container.querySelectorAll('[data-team] .ex-roster-row');
+    expect(members[0].textContent).toContain('Легенда');
+    expect(members[0].textContent).not.toContain('Свет');
+    expect(members[1].textContent).toContain('Легенда · Свет');
+    expect(members[1].textContent).not.toContain('Пустота');
+    const info = view.container.querySelector('[data-rival-info]');
+    for (const [level, elements] of [
+      [19, 'Легенда'],
+      [20, 'Легенда · Свет'],
+      [30, 'Легенда · Свет · Пустота'],
+    ]) {
+      fireEvent.change(screen.getByLabelText('Уровень'), { target: { value: level } });
+      expect(info?.querySelector('small')?.textContent).toBe('Взрослый · ' + elements);
+    }
   });
 });
 

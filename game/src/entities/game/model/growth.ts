@@ -1,6 +1,7 @@
 import { age as dragonAge } from './age';
 import { feedingOptions } from './food';
 import { dragonHome, settleHome } from './production';
+import { addPlayerXp, DEN_DRAGON_LEVEL } from './progression';
 import { MAX_LEVEL, dragonLabel, owned } from './species';
 import { recordTime, reject } from './world';
 import type { GameState, StrengthMilestone } from './types';
@@ -17,10 +18,9 @@ export function strengthMilestone(level: number): StrengthMilestone | undefined 
   if (level >= 20) return 20;
 }
 
-export function levelBonus(strengthenedAt?: StrengthMilestone) {
-  if (strengthenedAt === 30) return 1.4;
-  if (strengthenedAt === 20) return 1.2;
-  return 1;
+export function levelBonus(strengthenedAt?: StrengthMilestone, stars = 0) {
+  const bonus = strengthenedAt === 30 ? 40 : strengthenedAt === 20 ? 20 : 0;
+  return (100 + bonus + stars * 5) / 100;
 }
 
 export function growthInfo(
@@ -28,7 +28,7 @@ export function growthInfo(
   id: string,
 ): { action: GrowthAction | null; cost: number; multiplier: number; milestone?: StrengthMilestone } {
   const dragon = owned(state, id);
-  const multiplier = levelBonus(dragon?.strengthenedAt);
+  const multiplier = levelBonus(dragon?.strengthenedAt, dragon?.stars);
   if (!dragon) return { action: null, cost: 0, multiplier };
   const next = dragon.strengthenedAt === undefined ? 20 : dragon.strengthenedAt === 20 ? 30 : null;
   const portion = 8 + 6 * dragon.level;
@@ -72,6 +72,12 @@ function grow(state: GameState, id: string, action: GrowthAction, now: number, f
     return { ok: true as const, level: dragon.level, foodId: food.id, message };
   }
   dragon.level += 1;
+  if (
+    dragon.level === DEN_DRAGON_LEVEL &&
+    state.dragons.filter((d) => d.level >= DEN_DRAGON_LEVEL).length === 2
+  ) {
+    addPlayerXp(state, 10);
+  }
   let message = dragonLabel(dragon) + ' достиг уровня ' + dragon.level + '.';
   if (action === 'evolve')
     message += ' Новая стадия — ' + dragonAge.stage(dragon.level).name.toLowerCase() + '.';

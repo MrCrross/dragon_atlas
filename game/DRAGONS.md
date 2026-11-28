@@ -1,6 +1,6 @@
 # Готовые драконы из каталога
 
-В игру вошли **168 из 823** видов каталога. Ещё 655 ждут своего рисунка. Семь исходных драконов игры учитываются отдельно.
+В игру вошли **177 из 823** видов каталога. Ещё 646 ждут своего рисунка. Семь исходных драконов игры учитываются отдельно.
 
 По названию открывается взрослый дракон. В последней колонке можно посмотреть оба младших возраста. Идентификаторы связывают виды с [исходным каталогом и очередью](art-status.json).
 
@@ -48,6 +48,8 @@
 | [Ассасин](www/assets/dragons/dml-916.webp) | Assassin Dragon | `dml-916` | [Детёныш](www/assets/dragons/stages/dml-916-baby.webp) · [Подросток](www/assets/dragons/stages/dml-916-young.webp) |
 | [Астероид](www/assets/dragons/dml-3371.webp) | Asteroid Dragon | `dml-3371` | [Детёныш](www/assets/dragons/stages/dml-3371-baby.webp) · [Подросток](www/assets/dragons/stages/dml-3371-young.webp) |
 | [Астролог](www/assets/dragons/dml-4854.webp) | Astrologist Dragon | `dml-4854` | [Детёныш](www/assets/dragons/stages/dml-4854-baby.webp) · [Подросток](www/assets/dragons/stages/dml-4854-young.webp) |
+| [Ветер](www/assets/dragons/dml-462.webp) | Wind Dragon | `dml-462` | [Детёныш](www/assets/dragons/stages/dml-462-baby.webp) · [Подросток](www/assets/dragons/stages/dml-462-young.webp) |
+| [Вода](www/assets/dragons/dml-1526.webp) | Water Dragon | `dml-1526` | [Детёныш](www/assets/dragons/stages/dml-1526-baby.webp) · [Подросток](www/assets/dragons/stages/dml-1526-young.webp) |
 | [Головоломка](www/assets/dragons/dml-1913.webp) | Puzzle Dragon | `dml-1913` | [Детёныш](www/assets/dragons/stages/dml-1913-baby.webp) · [Подросток](www/assets/dragons/stages/dml-1913-young.webp) |
 | [Гор](www/assets/dragons/dml-5284.webp) | Horus Dragon | `dml-5284` | [Детёныш](www/assets/dragons/stages/dml-5284-baby.webp) · [Подросток](www/assets/dragons/stages/dml-5284-young.webp) |
 | [Горгулья](www/assets/dragons/dml-1655.webp) | Gargoyle Dragon | `dml-1655` | [Детёныш](www/assets/dragons/stages/dml-1655-baby.webp) · [Подросток](www/assets/dragons/stages/dml-1655-young.webp) |
@@ -82,6 +84,8 @@
 | [Динамо](www/assets/dragons/dml-5194.webp) | Dynamo Dragon | `dml-5194` | [Детёныш](www/assets/dragons/stages/dml-5194-baby.webp) · [Подросток](www/assets/dragons/stages/dml-5194-young.webp) |
 | [Дозорный](www/assets/dragons/dml-2269.webp) | Warden Dragon | `dml-2269` | [Детёныш](www/assets/dragons/stages/dml-2269-baby.webp) · [Подросток](www/assets/dragons/stages/dml-2269-young.webp) |
 | [Драккар](www/assets/dragons/dml-5597.webp) | Drakkar Dragon | `dml-5597` | [Детёныш](www/assets/dragons/stages/dml-5597-baby.webp) · [Подросток](www/assets/dragons/stages/dml-5597-young.webp) |
+| [Зелень](www/assets/dragons/dml-1627.webp) | Plant Dragon | `dml-1627` | [Детёныш](www/assets/dragons/stages/dml-1627-baby.webp) · [Подросток](www/assets/dragons/stages/dml-1627-young.webp) |
+| [Земля](www/assets/dragons/dml-484.webp) | Earth Dragon | `dml-484` | [Детёныш](www/assets/dragons/stages/dml-484-baby.webp) · [Подросток](www/assets/dragons/stages/dml-484-young.webp) |
 | [Командир](www/assets/dragons/dml-5630.webp) | Commander Dragon | `dml-5630` | [Детёныш](www/assets/dragons/stages/dml-5630-baby.webp) · [Подросток](www/assets/dragons/stages/dml-5630-young.webp) |
 | [Комета](www/assets/dragons/dml-1302.webp) | Comet Dragon | `dml-1302` | [Детёныш](www/assets/dragons/stages/dml-1302-baby.webp) · [Подросток](www/assets/dragons/stages/dml-1302-young.webp) |
 | [Контрабас](www/assets/dragons/dml-3323.webp) | Tololoche Dragon | `dml-3323` | [Детёныш](www/assets/dragons/stages/dml-3323-baby.webp) · [Подросток](www/assets/dragons/stages/dml-3323-young.webp) |
@@ -131,6 +135,9 @@
 | [Лавина](www/assets/dragons/dml-3690.webp) | Avalanche Dragon | `dml-3690` | [Детёныш](www/assets/dragons/stages/dml-3690-baby.webp) · [Подросток](www/assets/dragons/stages/dml-3690-young.webp) |
 | [Лазермолот](www/assets/dragons/dml-3783.webp) | Laser Hammer Dragon | `dml-3783` | [Детёныш](www/assets/dragons/stages/dml-3783-baby.webp) · [Подросток](www/assets/dragons/stages/dml-3783-young.webp) |
 | [Ламулин](www/assets/dragons/dml-5207.webp) | Lamulyn Dragon | `dml-5207` | [Детёныш](www/assets/dragons/stages/dml-5207-baby.webp) · [Подросток](www/assets/dragons/stages/dml-5207-young.webp) |
+| [Металл](www/assets/dragons/dml-1675.webp) | Metal Dragon | `dml-1675` | [Детёныш](www/assets/dragons/stages/dml-1675-baby.webp) · [Подросток](www/assets/dragons/stages/dml-1675-young.webp) |
+| [Огонь](www/assets/dragons/dml-460.webp) | Fire Dragon | `dml-460` | [Детёныш](www/assets/dragons/stages/dml-460-baby.webp) · [Подросток](www/assets/dragons/stages/dml-460-young.webp) |
+| [Пустота](www/assets/dragons/dml-4860.webp) | Void Dragon | `dml-4860` | [Детёныш](www/assets/dragons/stages/dml-4860-baby.webp) · [Подросток](www/assets/dragons/stages/dml-4860-young.webp) |
 | [Рыбы](www/assets/dragons/dml-3569.webp) | Pisces Dragon | `dml-3569` | [Детёныш](www/assets/dragons/stages/dml-3569-baby.webp) · [Подросток](www/assets/dragons/stages/dml-3569-young.webp) |
 | [Рыночный](www/assets/dragons/dml-5588.webp) | Market Dragon | `dml-5588` | [Детёныш](www/assets/dragons/stages/dml-5588-baby.webp) · [Подросток](www/assets/dragons/stages/dml-5588-young.webp) |
 | [Ряска](www/assets/dragons/dml-4249.webp) | Algae Dragon | `dml-4249` | [Детёныш](www/assets/dragons/stages/dml-4249-baby.webp) · [Подросток](www/assets/dragons/stages/dml-4249-young.webp) |
@@ -174,3 +181,5 @@
 | [Снежная Королева](www/assets/dragons/dml-2946.webp) | Snow Queen Dragon | `dml-2946` | [Детёныш](www/assets/dragons/stages/dml-2946-baby.webp) · [Подросток](www/assets/dragons/stages/dml-2946-young.webp) |
 | [Снежный Призрак](www/assets/dragons/dml-3707.webp) | Snow Ghost Dragon | `dml-3707` | [Детёныш](www/assets/dragons/stages/dml-3707-baby.webp) · [Подросток](www/assets/dragons/stages/dml-3707-young.webp) |
 | [Солнцепёрый](www/assets/dragons/dml-3002.webp) | Sunfeather Dragon | `dml-3002` | [Детёныш](www/assets/dragons/stages/dml-3002-baby.webp) · [Подросток](www/assets/dragons/stages/dml-3002-young.webp) |
+| [Тень](www/assets/dragons/dml-4863.webp) | Shadow Dragon | `dml-4863` | [Детёныш](www/assets/dragons/stages/dml-4863-baby.webp) · [Подросток](www/assets/dragons/stages/dml-4863-young.webp) |
+| [Энергия](www/assets/dragons/dml-568.webp) | Energy Dragon | `dml-568` | [Детёныш](www/assets/dragons/stages/dml-568-baby.webp) · [Подросток](www/assets/dragons/stages/dml-568-young.webp) |

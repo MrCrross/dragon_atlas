@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { App } from '../src/app/App';
+import { game } from '../src/entities/game';
 import { createGameStore } from '../src/features/game-session/store';
-import { establishedSave } from './established-island';
+import { establishedIsland, establishedSave } from './established-island';
 
 it('сохраняет выдачу атласа при переходах и возвращает фокус в прежнюю карточку после Android Back', () => {
   const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -17,10 +18,18 @@ it('сохраняет выдачу атласа при переходах и в
       </>,
     );
     const nav = within(screen.getByRole('navigation', { name: 'Разделы игры' }));
+    const summary = screen.getByLabelText(/Уровень игрока/);
+    const progress = summary.closest('details')!;
+    fireEvent.click(summary);
+    expect(progress.open).toBe(true);
+    fireEvent.click(progress.querySelector('.player-progress-info')!);
+    expect(progress.open).toBe(false);
+    fireEvent.click(summary);
     fireEvent.click(nav.getByRole('button', { name: 'Атлас' }));
+    expect(screen.getByLabelText(/Уровень игрока/).closest('details')?.open).toBe(false);
     const search = screen.getByRole('searchbox') as HTMLInputElement;
     fireEvent.change(search, { target: { value: 'Искрик' } });
-    fireEvent.click(screen.getByRole('button', { name: 'На острове' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
     const card = screen.getByRole('button', { name: /Искрик/ });
     card.focus();
     fireEvent.click(card);
@@ -42,8 +51,74 @@ it('сохраняет выдачу атласа при переходах и в
     fireEvent.click(nav.getByRole('button', { name: 'Атлас' }));
     expect(screen.getByRole('searchbox')).toBe(search);
     expect(search.value).toBe('Искрик');
-    expect(screen.getByRole('button', { name: 'На острове' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Мои драконы' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: /Искрик/ })).toBe(card);
+  } finally {
+    scroll.mockRestore();
+  }
+});
+
+it('заселяет выбранную особь из списка без жилища и предлагает переселить её после строительства', () => {
+  const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    const world = establishedIsland();
+    world.gold = 1000;
+    world.dragons.push({ id: 'ember~2', species: 'ember', level: 6 });
+    expect(game.build(world, 4, 'fire').ok).toBe(true);
+    expect(game.build(world, 8, 'fire').ok).toBe(true);
+    expect(game.upgradeBuilding(world, 1).ok).toBe(true);
+    const values = new Map([[game.SAVE_KEY, JSON.stringify(world)]]);
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => void values.set(key, value),
+    };
+    const store = createGameStore(storage);
+    render(<App store={store} />);
+
+    const atlas = () => {
+      const nav = within(screen.getByRole('navigation', { name: 'Разделы игры' }));
+      fireEvent.click(nav.getByRole('button', { name: 'Атлас' }));
+    };
+    atlas();
+    fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
+    const filter = screen.getByRole('button', { name: 'Без жилища' });
+    fireEvent.click(filter);
+    expect(filter.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: /Приливник/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Искрик №2.*Без жилища/ }));
+    const residence = within(screen.getByRole('region', { name: 'Жилище дракона' }));
+    fireEvent.click(residence.getByRole('button', { name: 'Поселить' }));
+    const picker = residence.getByRole<HTMLSelectElement>('combobox', { name: 'Свободное жилище' });
+    expect([...picker.options].map((option) => option.value)).toEqual(['4', '8']);
+    expect(document.activeElement).toBe(picker);
+    fireEvent.change(picker, { target: { value: '8' } });
+    fireEvent.click(residence.getByRole('button', { name: 'Заселить' }));
+    expect(residence.getByText('Огненное жилище · № 9')).toBeTruthy();
+    expect(game.buildingInfo(game.load(storage), 8)?.residents).toEqual(['ember~2']);
+    fireEvent.click(residence.getByRole('button', { name: 'К жилищу' }));
+    const home = within(screen.getByRole('dialog', { name: 'Огненное жилище' }));
+    expect(home.getByText('Постройка № 9')).toBeTruthy();
+    expect(home.getByText('Искрик №2')).toBeTruthy();
+    fireEvent.click(home.getByRole('button', { name: 'Закрыть' }));
+
+    atlas();
+    expect(screen.getByText('У всех драконов уже есть жилище.')).toBeTruthy();
+    fireEvent.click(filter);
+    fireEvent.click(screen.getByRole('button', { name: /Искрик №2/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Построить «Огненное жилище»' }));
+    const catalog = within(screen.getByRole('dialog', { name: 'Строительство' }));
+    fireEvent.click(catalog.getByRole('button', { name: /^Огненное жилище/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Построить за 45 золота' }));
+    const offer = within(screen.getByRole('dialog', { name: 'Поселить дракона?' }));
+    expect(offer.getByText('Искрик №2')).toBeTruthy();
+    const newHome = store.getState().world.buildings.find((site) => !world.buildings.some((old) => old.slot === site.slot));
+    if (newHome?.kind !== 'habitat') throw new Error('Expected new habitat');
+    expect(newHome.residents).toEqual([]);
+    fireEvent.click(offer.getByRole('button', { name: 'Поселить' }));
+    const saved = game.load(storage);
+    expect(game.buildingInfo(saved, newHome.slot)?.residents).toEqual(['ember~2']);
+    expect(game.buildingInfo(saved, 8)?.residents).toEqual([]);
+    expect(game.buildingInfo(saved, 0)?.residents).toEqual(['ember']);
   } finally {
     scroll.mockRestore();
   }

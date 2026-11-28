@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { mapBounds, type Point } from './model';
+import { boundsFor, type Point } from './model';
 
 let lastView = { zoom: 1, center: { x: 51, y: 51 } };
-export function useCamera() {
+export function useCamera(territories: number) {
   const view = useRef<HTMLDivElement>(null),
     world = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(() => lastView.zoom);
@@ -36,6 +36,7 @@ export function useCamera() {
     const v = view.current!,
       w = world.current!,
       bed = w.parentElement!;
+    const mapBounds = boundsFor(territories);
     function resize() {
       const width = v.clientWidth,
         height = v.clientHeight,
@@ -67,7 +68,7 @@ export function useCamera() {
       observer?.disconnect();
       window.removeEventListener('resize', resize);
     };
-  }, [zoom, center, getCenter]);
+  }, [zoom, center, getCenter, territories]);
   const change = (direction: 'home' | 'in' | 'out') => {
     if (direction === 'home') {
       center(50, 51);

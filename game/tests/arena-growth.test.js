@@ -40,6 +40,28 @@ test("the fight distinguishes individuals of the same species", () => {
   assert.deepEqual(allies.map(d => d.level), [1, 3]);
 });
 
+test("combat uses each individual's awakened elements and the practice rival's level", () => {
+  const state = establishedIsland(0);
+  const species = "dml-5250"; // Академия: Легенда, Свет, Пустота.
+  const copies = [undefined, 20, 30].map((awakenedAt, index) => ({
+    id: index ? species + "~" + (index + 1) : species, species, level: 30, awakenedAt
+  }));
+  state.dragons.push(...copies);
+  Game.setTeam(state, copies.map(dragon => dragon.id));
+  const {events} = Game.spar(state, "grove", 30, () => 0.5);
+  const firstHits = copies.map((_, i) => events.find(hit => hit.attacker === "ally-" + i));
+  assert.deepEqual(firstHits.map(hit => hit.effective), [1, 1.3, 1]);
+  assert.deepEqual(firstHits.map(hit => hit.element.name), ["Легенда", "Свет", "Легенда"]);
+  const againstTide = Game.spar(state, "tide", 30, () => 0.5);
+  assert.equal(againstTide.events.find(hit => hit.attacker === "ally-2").element.name, "Пустота");
+
+  Game.setTeam(state, ["grove"]);
+  for (const [level, multiplier] of [[19, 1], [20, 1.3], [29, 1.3], [30, 1]]) {
+    const report = Game.spar(state, species, level, () => 0.5);
+    assert.equal(report.events.find(hit => hit.attacker === "npc-0").effective, multiplier);
+  }
+});
+
 test("every species progresses through three post-hatch forms by feeding", () => {
   for (const spec of Object.values(Game.SPECIES)) {
     const state = establishedIsland(0);
@@ -51,18 +73,16 @@ test("every species progresses through three post-hatch forms by feeding", () =>
       assert.equal(Age.stage(level).key, expected);
       forms.add(Age.sprite(spec, level));
       const food = Game.feedingOptions(state, dragon.id).find(option => option.element);
-      if (level === 20) {
+      if (level === 20 || level === 30) {
         Game.addFood(state, food.id, Game.feedCost(state, dragon.id));
-        assert.equal(Game.strengthen(state, dragon.id, 0, food.id).level, 20);
+        assert.equal(Game.strengthen(state, dragon.id, 0, food.id).level, level);
       }
       const portion = Game.feedCost(state, dragon.id);
       assert.equal(Game.addFood(state, food.id, portion), portion);
       const advance = level === 5 || level === 10 ? Game.evolve : Game.feed;
       assert.equal(advance(state, dragon.id, 0, food.id).level, level + 1);
     }
-    const adultFood = Game.feedingOptions(state, dragon.id)[0];
-    Game.addFood(state, adultFood.id, Game.feedCost(state, dragon.id));
-    assert.equal(Game.strengthen(state, dragon.id, 0, adultFood.id).level, 30);
+    assert.equal(dragon.strengthenedAt, 30);
     assert.equal(Game.growthInfo(state, dragon.id).action, null);
     assert.equal(forms.size, 3);
     assert.equal(Age.sprite(spec, Game.MAX_LEVEL), spec.sprite);

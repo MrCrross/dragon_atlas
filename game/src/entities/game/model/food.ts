@@ -1,12 +1,13 @@
 import { age as dragonAge } from './age';
 import { foods as FOODS } from './farms';
-import { SPECIES, inheritedElements, owned } from './species';
+import { SPECIES, activeElements, inheritedElements, known, owned } from './species';
 import { MAX_RESOURCE, lookup } from './world';
-import type { GameState } from './types';
+import type { Dragon, GameState } from './types';
 
-export function foodElements(speciesId: string) {
-  const elements = inheritedElements.get(speciesId);
-  if (!elements) return [];
+export function foodElements(subject: string | Pick<Dragon, 'species' | 'awakenedAt'>) {
+  const speciesId = typeof subject === 'string' ? subject : subject.species;
+  if (!known(speciesId)) return [];
+  const elements = typeof subject === 'string' ? inheritedElements.get(speciesId)! : activeElements(subject);
   const spec = SPECIES[speciesId];
   if (!spec.catalog && spec.affinities.length > 1) return [spec.element, ...elements];
   // The four clan dragons have no recorded elements in the catalogue.
@@ -31,12 +32,15 @@ export function addFood(state: GameState, id: string, quantity: number) {
   return added;
 }
 
+export function foodOptions(dragon: Pick<Dragon, 'species' | 'level' | 'awakenedAt'>) {
+  const age = dragonAge.stage(dragon.level).key;
+  const elements = foodElements(dragon);
+  return Object.values(FOODS).filter(
+    (food) => food.age === age && (food.element === null || elements.includes(food.element)),
+  );
+}
+
 export function feedingOptions(state: GameState, id: string) {
   const dragon = owned(state, id);
-  if (!dragon) return [];
-  const age = dragonAge.stage(dragon.level).key;
-  const elements = foodElements(dragon.species);
-  return Object.values(FOODS)
-    .filter((food) => food.age === age && (food.element === null || elements.includes(food.element)))
-    .map((food) => ({ ...food, amount: foodAmount(state, food.id) }));
+  return dragon ? foodOptions(dragon).map((food) => ({ ...food, amount: foodAmount(state, food.id) })) : [];
 }

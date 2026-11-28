@@ -9,6 +9,7 @@ import {
 } from './species';
 import { recordTime, reject } from './world';
 import { facilities } from './facilities';
+import { addPlayerXp, DEN_DRAGON_LEVEL, eggUnlock, playerLevel } from './progression';
 import { tutorial } from './tutorial';
 import type { GameState } from './types';
 
@@ -28,7 +29,7 @@ export function recipe(idA: string, idB: string) {
   return RECIPES[[idA, idB].sort().join('+')] || null;
 }
 
-export function breedingOptions(idA: string, idB: string) {
+export function breedingOptions(idA: string, idB: string, state?: GameState) {
   if (!known(idA) || !known(idB)) return [];
   if (idA === idB) return [idA];
   const classic = recipe(idA, idB);
@@ -45,7 +46,7 @@ export function breedingOptions(idA: string, idB: string) {
     )
       offspring.add(id);
   }
-  return [...offspring].sort();
+  return [...offspring].filter((id) => !state || playerLevel(state) >= eggUnlock(id)).sort();
 }
 
 export function breedCost(idA: string, idB: string) {
@@ -75,10 +76,13 @@ export function breed(
     b = owned(state, idB);
   if (!a || !b) return reject('Оба родителя должны жить на острове.');
   if (a === b) return reject('Выберите двух разных драконов.');
+  if (a.level < DEN_DRAGON_LEVEL || b.level < DEN_DRAGON_LEVEL)
+    return reject('Для разведения оба дракона должны достичь 6-го уровня.');
   if (parentBusy(state, idA) || parentBusy(state, idB)) return reject('Один из драконов уже занят в логове.');
   const cost = breedCost(a.species, b.species);
   if (state.gold < cost) return reject('Недостаточно золота.');
-  const choices = breedingOptions(a.species, b.species);
+  const choices = breedingOptions(a.species, b.species, state);
+  if (!choices.length) return reject('Для возможного потомства пока закрыты стихийные постройки.');
   const id = choices[Math.floor(random() * choices.length)];
   now = recordTime(state, now);
   state.gold -= cost;
@@ -123,6 +127,8 @@ export function buyCatalogEgg(state: GameState, id: string, now = Date.now()) {
   if (state.tutorial) return reject('Доставка из атласа откроется после первых шагов.');
   const cost = catalogEggCost(id);
   if (!cost) return reject('Такого яйца нет в атласе.');
+  const required = eggUnlock(id);
+  if (playerLevel(state) < required) return reject('Доставка откроется на уровне игрока ' + required + '.');
   return deliverEgg(state, id, cost, hatchDuration(id), now);
 }
 
@@ -130,6 +136,8 @@ export function buyStarterEgg(state: GameState, id: string, now = Date.now()) {
   if (state.tutorial && tutorial.eggOrder(state) !== id) return reject('Это яйцо пока недоступно.');
   const cost = tutorial.starterEggCost(id);
   if (!cost) return reject('Такого яйца нет в продаже.');
+  const required = eggUnlock(id);
+  if (playerLevel(state) < required) return reject('Доставка откроется на уровне игрока ' + required + '.');
   const result = deliverEgg(state, id, cost, state.tutorial ? tutorial.firstEggMs : hatchDuration(id), now);
   if (result.ok) {
     if (id === 'ember') tutorial.advance(state, 'buy-ember');
@@ -163,7 +171,9 @@ export function hatch(state: GameState, now = Date.now(), nest = 0, slot?: numbe
   recordTime(state, now);
   const dragon = newDragon(state, egg.species);
   hatchery.eggs[nest] = null;
+  const first = !state.dragons.some((item) => item.species === dragon.species);
   state.dragons.push(dragon);
+  if (first) addPlayerXp(state, 20);
   if (dragon.species === 'ember') tutorial.advance(state, 'hatch-ember');
   if (dragon.species === 'tide') tutorial.advance(state, 'hatch-tide');
   return { ok: true as const, dragon, message: 'На острове появился ' + dragonLabel(dragon) + '!' };

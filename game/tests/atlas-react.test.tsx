@@ -1,5 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { facilities, game } from '../src/entities/game';
 import { AtlasPage, DragonDetail } from '../src/pages/atlas';
 import { renderScreen } from './atlas-react-fixture';
@@ -19,7 +19,7 @@ describe('атлас видов', () => {
     fireEvent.click(original);
     expect(openDragon).toHaveBeenCalledWith('ember');
     fireEvent.change(search, { target: { value: '' } });
-    fireEvent.click(screen.getByRole('button', { name: 'На острове' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
     expect(container.querySelectorAll('.dragon-card')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Не открыты' }));
     expect(container.querySelector('[data-dragon="ember"]')).toBeNull();
@@ -28,6 +28,25 @@ describe('атлас видов', () => {
       /dragons\/mist.webp$/,
     );
     fireEvent.change(search, { target: { value: 'абвгд-нет-такого-вида' } });
+    expect(screen.getByRole('status').textContent).toMatch(/не найдены/);
+  });
+
+  it('совмещает стихию и редкость и открывает любую особь, включая дракона без жилища', () => {
+    const { openDragon } = renderScreen(
+      (props) => <AtlasPage {...props} />,
+      (draft) => {
+        draft.dragons.push({ id: 'ember~2', species: 'ember', level: 6 });
+      },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Стихия' }), { target: { value: 'Огонь' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Редкость' }), { target: { value: 'Обычный' } });
+    expect(screen.getByRole('status').textContent).toBe('1–2 из 2');
+    const twin = screen.getByRole('button', { name: /Искрик №2.*Без жилища/ });
+    expect(twin.querySelector('img')?.getAttribute('src')).toMatch(/ember-young\.webp$/);
+    fireEvent.click(twin);
+    expect(openDragon).toHaveBeenCalledWith('ember~2');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Редкость' }), { target: { value: 'Босс' } });
     expect(screen.getByRole('status').textContent).toMatch(/не найдены/);
   });
 
@@ -72,6 +91,106 @@ describe('атлас видов', () => {
 });
 
 describe('подробная карточка', () => {
+  it('показывает работу и питание выбранной особи и открывает нужную постройку', () => {
+    const { go } = renderScreen(
+      (props) => <DragonDetail {...props} id="ember" />,
+      (draft) => {
+        const id = 'ember~2';
+        draft.dragons.push({ id, species: 'ember', level: 11 });
+        const farm = draft.buildings.find((site) => site.kind === 'farm');
+        if (!farm || farm.kind !== 'farm') throw new Error('Expected meadow farm');
+        farm.level = game.FARM_WORKER_LEVEL;
+        expect(game.assignFarmWorker(draft, farm.slot, id).ok).toBe(true);
+      },
+    );
+    const habitats = within(screen.getByRole('region', { name: 'Подходящие жилища' }));
+    const diet = within(screen.getByRole('region', { name: 'Подходящий корм' }));
+    expect(screen.queryByRole('button', { name: 'К рабочей ферме' })).toBeNull();
+    expect(habitats.getByText('Здесь живёт дракон')).toBeTruthy();
+    const residence = within(screen.getByRole('region', { name: 'Жилище дракона' }));
+    fireEvent.click(residence.getByRole('button', { name: 'К жилищу' }));
+    expect(go).toHaveBeenLastCalledWith('home', 'building-0');
+    fireEvent.click(habitats.getByRole('button', { name: 'Построить «Огненное жилище»' }));
+    expect(go).toHaveBeenLastCalledWith('home', 'build:fire:ember');
+    expect(diet.getByText('Мягкая смесь')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Мои драконы этого вида'), { target: { value: 'ember~2' } });
+    expect(habitats.queryByText('Здесь живёт дракон')).toBeNull();
+    expect(diet.queryByText('Мягкая смесь')).toBeNull();
+    expect(diet.getByText('Лавовый гранат')).toBeTruthy();
+    fireEvent.click(diet.getByRole('button', { name: 'Построить «Сад тёплых углей»' }));
+    expect(go).toHaveBeenLastCalledWith('home', 'build:farm-fire');
+    fireEvent.click(screen.getByRole('button', { name: 'К рабочей ферме' }));
+    expect(go).toHaveBeenLastCalledWith('home', 'building-3');
+  });
+
+  it('показывает стихии будущего дракона и уровни их пробуждения', () => {
+    renderScreen((props) => <DragonDetail {...props} id="dml-1865" />);
+    const section = within(screen.getByRole('region', { name: 'Пробуждение стихий' }));
+    expect(section.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'БожествоС рождения',
+      'ТеньС 20-го уровня',
+      'ЗемляС 30-го уровня',
+    ]);
+    expect(section.queryByRole('button')).toBeNull();
+  });
+
+  it('пробуждает стихии выбранной особи и показывает окончание таймера в открытой карточке', () => {
+    vi.useFakeTimers();
+    try {
+      const id = 'dml-1865';
+      const duplicate = id + '~2';
+      const view = renderScreen(
+        (props) => <DragonDetail {...props} id={id} />,
+        (draft) => {
+          draft.dragons.push({ id, species: id, level: 19 }, { id: duplicate, species: id, level: 30 });
+          draft.gold = 750;
+        },
+      );
+      const section = within(screen.getByRole('region', { name: 'Пробуждение стихий' }));
+      expect(section.queryByRole('button')).toBeNull();
+      fireEvent.change(screen.getByLabelText('Мои драконы этого вида'), { target: { value: duplicate } });
+      expect(section.getByText(/поселите дракона в жилище/)).toBeTruthy();
+      const start = section.getByRole<HTMLButtonElement>('button', { name: 'Пробудить «Тень» · 750 золота' });
+      expect(start.disabled).toBe(true);
+      act(() =>
+        view.act((draft) => {
+          game.assignDragon(draft, 'ember', null);
+          game.assignDragon(draft, duplicate, 0);
+        }),
+      );
+      fireEvent.click(start);
+      const rush = section.getByRole('button', { name: 'Ускорить пробуждение' });
+      fireEvent.click(rush);
+      expect(view.openShards).toHaveBeenCalledWith('awakening', duplicate, expect.any(Function));
+      expect(view.world().gold).toBe(0);
+      const deadline = game.awakeningInfo(view.world(), duplicate)!.readyAt!;
+      vi.setSystemTime(deadline);
+      act(() => vi.advanceTimersByTime(1000));
+      fireEvent.click(section.getByRole('button', { name: 'Открыть стихию «Тень»' }));
+      expect(game.activeElements(game.owned(view.world(), duplicate)!)).toEqual(['Божество', 'Тень']);
+      expect(game.activeElements(game.owned(view.world(), id)!)).toEqual(['Божество']);
+      expect(screen.getByText('Божество · Тень')).toBeTruthy();
+      expect(section.getByText('Нужен кристалл времени.')).toBeTruthy();
+      const third = section.getByRole<HTMLButtonElement>('button', {
+        name: 'Пробудить «Земля» · 1 кристалл времени',
+      });
+      expect(third.disabled).toBe(true);
+      act(() =>
+        view.act((draft) => {
+          draft.timeCrystals = 1;
+        }),
+      );
+      fireEvent.click(third);
+      vi.setSystemTime(game.awakeningInfo(view.world(), duplicate)!.readyAt!);
+      act(() => vi.advanceTimersByTime(1000));
+      fireEvent.click(section.getByRole('button', { name: 'Открыть стихию «Земля»' }));
+      expect(screen.getByText('Божество · Тень · Земля')).toBeTruthy();
+      expect(section.queryByRole('button')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('кормит выбранную особь, показывает новый облик при эволюции и сохраняет его', () => {
     const view = renderScreen(
       (props) => <DragonDetail {...props} id="ember" />,
@@ -123,7 +242,9 @@ describe('подробная карточка', () => {
     expect(preview.textContent).toContain('163 → 190 (+27)');
     const select = screen.getByLabelText<HTMLSelectElement>('Корм для дракона');
     expect(Array.from(select.options).map((option) => option.value)).toEqual([
-      'fire-adult', 'water-adult', 'steam-adult',
+      'fire-adult',
+      'water-adult',
+      'steam-adult',
     ]);
     fireEvent.change(select, { target: { value: 'steam-adult' } });
     const button = screen.getByRole<HTMLButtonElement>('button', { name: /Усилить · 376/ });
@@ -133,7 +254,7 @@ describe('подробная карточка', () => {
     expect(game.foodAmount(view.world(), 'fire-adult')).toBe(376);
     expect(game.foodAmount(view.world(), 'water-adult')).toBe(24);
     expect(game.owned(game.load(view.storage), 'mist')?.strengthenedAt).toBe(30);
-    expect(screen.getByText('Достигнут высший уровень')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Покормить/ })).toBeTruthy();
   });
 
   it('работает с яйцом каталога и показывает оба перехода в нужную постройку и на арену', () => {
@@ -158,7 +279,9 @@ describe('подробная карточка', () => {
     expect(screen.getByText('Характеристики на 1-м уровне')).toBeTruthy();
     expect(screen.getByText('Скорость')).toBeTruthy();
     expect(screen.getByText('640 золота в час')).toBeTruthy();
-    expect(dialog.textContent).not.toMatch(/из каталога|вылупление|способ получения|цена продажи|условие|VIP/i);
+    expect(dialog.textContent).not.toMatch(
+      /из каталога|вылупление|способ получения|цена продажи|условие|VIP/i,
+    );
     fireEvent.click(screen.getByRole('button', { name: /Вызвать на бой/ }));
     expect(view.go).toHaveBeenCalledWith('expeditions', id);
     const gold = view.world().gold;

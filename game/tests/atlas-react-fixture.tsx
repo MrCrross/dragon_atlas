@@ -5,10 +5,10 @@ import type { ReactNode } from 'react';
 import { game, type GameState } from '../src/entities/game';
 import type { PageProps } from '../src/features/game-session';
 import { createGameStore } from '../src/features/game-session/store';
-import { establishedSave } from './established-island';
+import { establishedIsland } from './established-island';
 
 export function renderScreen(screen: (props: PageProps) => ReactNode, prepare?: (draft: GameState) => void) {
-  const values = new Map([[game.SAVE_KEY, JSON.stringify(establishedSave())]]);
+  const values = new Map([[game.SAVE_KEY, JSON.stringify(establishedIsland())]]);
   const storage = {
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => {

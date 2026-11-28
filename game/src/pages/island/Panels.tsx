@@ -5,11 +5,12 @@ import { DragonPortrait } from '../../entities/dragon';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
-import { ageText, duration, emblems, number, picture, sprite, type BuildingInfo, type Plan } from './model';
+import { ageText, duration, emblems, number, picture, sprite, type BuildingInfo } from './model';
 
 export type Panel =
-  | { kind: 'catalog' }
-  | { kind: 'building'; slot: number }
+  | { kind: 'catalog'; plan?: string; dragonId?: string }
+  | { kind: 'building'; slot: number; plot?: number }
+  | { kind: 'settle'; slot: number; dragonId: string }
   | { kind: 'territory'; id: string }
   | { kind: 'plot'; id: string; plot: string };
 type PanelProps = {
@@ -55,132 +56,148 @@ function Purchase({ cost, gold, caption, onClick, action, id }: CostProps) {
     </div>
   );
 }
-const plans: Plan[] = Object.values(game.BUILDINGS);
-const farms = plans.filter((p) => p.kind === 'farm' && p.element);
+const plans = Object.values(game.BUILDINGS);
+const categories = [
+  ['habitat', 'Жилище'],
+  ['farm', 'Фермы'],
+  ['facility', 'Размножение'],
+  ['islands', 'Острова'],
+] as const;
 const planDetails: Record<string, string> = {
   habitat: '1 место для дракона',
-  farm: 'Общий корм для детёнышей',
   hatchery: '1 гнездо для яиц',
   den: 'Разведение драконов',
 };
-function Catalog({ page: { state }, place, show, close }: PanelProps) {
-  const [farmId, select] = useState(farms[0].id);
-  const farm = game.BUILDINGS[farmId];
+function Catalog({
+  page: { state },
+  place,
+  show,
+  close,
+  center,
+  plan: initialPlan,
+}: PanelProps & { plan?: string }) {
+  const [category, selectCategory] = useState<(typeof categories)[number][0]>(
+    initialPlan ? game.BUILDINGS[initialPlan].kind : 'habitat',
+  );
   const guided = state.tutorial !== null;
-  const plan = tutorial.buildPlan(state);
+  const level = game.playerLevel(state);
+  const available = plans
+    .filter(
+      (plan) =>
+        (guided || plan.kind === category) &&
+        tutorial.canBuild(state, plan.id) &&
+        game.buildingUnlock(plan.id) <= level &&
+        (plan.kind !== 'facility' || facilities.available(state, plan.id === 'den' ? 'den' : 'hatchery') > 0),
+    )
+    .sort((a, b) => Number(b.id === initialPlan) - Number(a.id === initialPlan));
   return (
     <Modal
       label="Строительство"
       onClose={close}
       className="island-panel ip-catalog"
       header={
-        <header className="ip-catalog-head">
-          <div className="ip-overline">
-            <Icon name="compass" size={15} />
-            Остров Рассвета
-          </div>
-          <h2>Строительство</h2>
-          <p>
-            В казне <Quantity value={state.gold} />
-          </p>
-        </header>
+        <>
+          <header className="ip-catalog-head">
+            <h2>Строительство</h2>
+            <p>
+              В казне <Quantity value={state.gold} />
+            </p>
+          </header>
+          {!guided && (
+            <div className="ip-categories" role="group" aria-label="Разделы строительства">
+              {categories.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={category === id}
+                  onClick={() => selectCategory(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
       }
     >
-      {!guided && (
-        <section className="ip-farm-picker">
-          <label htmlFor="farm-plan">Стихийная ферма</label>
-          <select id="farm-plan" value={farmId} onChange={(e) => select(e.target.value)}>
-            {farms.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.element} · {f.name}
-              </option>
-            ))}
-          </select>
-          <div data-farm-preview="">
-            <ul>
-              {game.farmCrops(farmId).map((c) => (
-                <li key={c.id}>
-                  <small>
-                    Ур. {c.minLevel} · {ageText[c.age]}
-                  </small>
-                  <strong>{c.name}</strong>
-                </li>
-              ))}
-            </ul>
-            <div className="ip-farm-buy">
-              <FoodMark element={farm.element} />
-              <span>{farm.element}</span>
-              <Purchase
-                cost={farm.cost}
-                gold={state.gold}
-                caption="Выбрать место"
-                action="place"
-                id={farmId}
-                onClick={() => place(farmId)}
-              />
-            </div>
-          </div>
-        </section>
-      )}
-      <div className="ip-plans">
-        {plans
-          .filter((p) =>
-            guided
-              ? p.id === plan
-              : p.kind === 'facility'
-                ? facilities.available(state, p.id === 'den' ? 'den' : 'hatchery') > 0
-                : p.kind === 'habitat' || !p.element,
-          )
-          .map((p) => (
+      {!guided && category === 'islands' ? (
+        <div className="ip-islands">
+          <button
+            className="ip-land"
+            onClick={() => {
+              close();
+              center(50, 51);
+            }}
+          >
+            <img src={picture('island')} alt="" />
+            <span>
+              <strong>Остров Рассвета</strong>
+              <small>Перейти на остров</small>
+            </span>
+            <Icon name="pin" size={17} />
+          </button>
+          {game.TERRITORIES.map((t, i) => {
+            const owned = i < state.territories;
+            if (!owned && level < game.ISLAND_LEVELS[i]) return null;
+            return (
+              <button
+                key={t.id}
+                className="ip-land"
+                data-ip-action="territory"
+                data-ip-key={t.id}
+                onClick={() => show({ kind: 'territory', id: t.id })}
+              >
+                <img className={'island-color-' + t.id} src={picture(t.art)} alt="" />
+                <span>
+                  <strong>{t.name}</strong>
+                  <small>{owned ? 'Перейти на остров' : 'Купить остров'}</small>
+                </span>
+                {owned ? <Icon name="pin" size={17} /> : <Quantity value={t.cost} />}
+              </button>
+            );
+          })}
+        </div>
+      ) : available.length ? (
+        <div className="ip-plans">
+          {available.map((plan) => (
             <button
-              key={p.id}
-              className={'ip-plan ip-' + p.id}
+              key={plan.id}
+              className={'ip-plan ip-' + plan.id}
               data-ip-action="place"
-              data-ip-key={p.id}
-              disabled={state.gold < p.cost}
-              onClick={() => place(p.id)}
+              data-ip-key={plan.id}
+              disabled={state.gold < plan.cost}
+              onClick={() => place(plan.id)}
             >
               <span className="ip-plan-art">
                 <span className="ip-seal">
-                  <Icon name={emblems[p.id]} size={15} />
+                  {plan.element ? (
+                    <FoodMark element={plan.element} />
+                  ) : (
+                    <Icon name={emblems[plan.id]} size={15} />
+                  )}
                 </span>
-                <img className="ip-sprite" src={sprite({ type: p.id, level: 1 })} alt="" />
+                <img className="ip-sprite" src={sprite({ type: plan.id, level: 1 })} alt="" />
               </span>
               <span className="ip-plan-copy">
-                <strong>{p.name}</strong>
+                <strong>{plan.name}</strong>
                 <small>
-                  {p.kind === 'facility' && state.buildings.some((b) => b.type === p.id)
-                    ? 'Награда за экспедицию'
-                    : planDetails[p.kind === 'facility' ? p.id : p.kind]}
+                  {plan.kind === 'farm'
+                    ? (plan.element ?? 'Общий корм для детёнышей')
+                    : plan.kind === 'facility' && state.buildings.some((b) => b.type === plan.id)
+                      ? 'Награда за экспедицию'
+                      : planDetails[plan.kind === 'facility' ? plan.id : plan.kind]}
                 </small>
               </span>
               <span className="ip-plan-foot">
-                {state.gold < p.cost ? 'Не хватает золота' : 'Выбрать место'}
-                {p.cost ? <Quantity value={p.cost} /> : <span>Бесплатно</span>}
+                {state.gold < plan.cost ? 'Не хватает золота' : 'Выбрать место'}
+                {plan.cost ? <Quantity value={plan.cost} /> : <span>Бесплатно</span>}
               </span>
             </button>
           ))}
-      </div>
-      {!guided &&
-        game.TERRITORIES.slice(0, state.territories + 1).map((t, i) => (
-          <button
-            key={t.id}
-            className="ip-land"
-            data-ip-action="territory"
-            data-ip-key={t.id}
-            onClick={() => show({ kind: 'territory', id: t.id })}
-          >
-            <img src={picture(t.id === 'cove' ? 'cove' : 'terrace')} alt="" />
-            <span>
-              <strong>{t.name}</strong>
-              <small>
-                {i === state.territories ? 'Купить остров' : 'Перейти на остров'} ·{' '}
-                {t.x > 50 ? 'восток' : 'запад'}
-              </small>
-            </span>
-            {i === state.territories ? <Quantity value={t.cost} /> : <Icon name="pin" size={17} />}
-          </button>
-        ))}
+        </div>
+      ) : (
+        <p className="ip-catalog-empty">Сейчас в этом разделе нет доступных построек.</p>
+      )}
     </Modal>
   );
 }
@@ -189,6 +206,8 @@ function TerritoryPanel({ id, page: { state, act, notice }, center, close }: Pan
     t = game.TERRITORIES[i];
   const open = i < state.territories,
     next = i === state.territories;
+  const required = game.ISLAND_LEVELS[i];
+  const levelLocked = game.playerLevel(state) < required;
   const cleared = t.plots.filter((plot) => state.clearedPlots.includes(plot.id)).length;
   function unlock() {
     if (!open) {
@@ -214,7 +233,9 @@ function TerritoryPanel({ id, page: { state, act, notice }, center, close }: Pan
         </header>
       }
     >
-      <div className={'territory-picture terrace-' + t.id} />
+      <div className="territory-picture">
+        <img className={'island-color-' + t.id} src={picture(t.art)} alt="" />
+      </div>
       <div className="territory-info">
         <p>
           {open
@@ -232,12 +253,13 @@ function TerritoryPanel({ id, page: { state, act, notice }, center, close }: Pan
         <button
           className="btn full"
           data-unlock={id}
-          disabled={!open && (!next || state.gold < t.cost)}
+          disabled={!open && (!next || state.gold < t.cost || levelLocked)}
           onClick={unlock}
         >
           <Icon name={open ? 'pin' : 'coin'} size={19} />
           {open ? 'Перейти на остров' : 'Купить за ' + number(t.cost) + ' золота'}
         </button>
+        {next && levelLocked && <small>Откроется на {required}-м уровне игрока.</small>}
         {next && state.gold < t.cost && (
           <small className="shortage">Нужно ещё {number(t.cost - state.gold)} золота.</small>
         )}
@@ -304,93 +326,224 @@ type DetailProps = {
   info: BuildingInfo;
   page: PageProps;
   run: (action: Action, onSuccess?: () => void) => void;
-  rush: () => void;
+  rush: (index?: number, cropReadyAt?: number) => void;
   close: () => void;
 };
-function Farm({ info, page: { state }, run, rush, close }: DetailProps) {
-  const crop = info.cropId ? game.CROPS[info.cropId] : null;
-  if (crop)
-    return (
-      <section className="ip-growing">
-        <div className="ip-section-label">
-          <Icon name="food" size={16} />
-          {ageText[crop.age]}
-        </div>
-        <h3>{crop.name}</h3>
-        <div className="ip-growth-meta">
-          <span data-ip-value="cropStatus" role="status" aria-live={info.canHarvest ? 'polite' : 'off'}>
-            {info.canHarvest ? 'Урожай созрел' : 'До сбора ' + duration(info.remainingMs)}
-          </span>
-          <Quantity kind="food" value={info.food} />
-        </div>
-        <progress
-          className="ip-meter"
-          data-ip-value="cropMeter"
-          aria-label="Созревание урожая"
-          max={1}
-          value={info.cropProgress}
-        />
-        <button
-          className="ip-btn"
-          data-ip-action="harvest"
-          disabled={!info.canHarvest}
-          onClick={() => run((s) => game.harvest(s, info.slot))}
-        >
-          <Icon name="food" size={17} />
-          Собрать урожай
-        </button>
-        {!info.canHarvest && !state.tutorial && (
-          <button className="ip-minor" data-ip-action="rush" onClick={rush}>
-            <Icon name="crystal" size={15} /> Ускорить созревание
-          </button>
-        )}
-      </section>
-    );
+function FarmWorker({ info, page: { state }, run }: DetailProps) {
+  const [selected, select] = useState('');
+  const worker = info.workerId && game.owned(state, info.workerId);
+  const element = game.BUILDINGS[info.type].element;
+  const available = game.farmWorkers(state, info.slot);
+  const current = available.some((dragon) => dragon.id === selected) ? selected : (available[0]?.id ?? '');
+  const assign = (id: string | null) => run((s) => game.assignFarmWorker(s, info.slot, id));
   return (
-    <section className="ip-seeds">
-      <h3>Что посадить?</h3>
-      {!game.BUILDINGS[info.type].element && (
-        <p className="ip-hint">Из этих культур получается общий корм «{game.FOODS.grain.name}».</p>
+    <section className="ip-farm-worker">
+      <div className="ip-section-heading">
+        <h3>Дракон на ферме</h3>
+        {info.level < game.FARM_WORKER_LEVEL && (
+          <span className="ip-locked">
+            <Icon name="lock" size={14} /> Ур. {game.FARM_WORKER_LEVEL}
+          </span>
+        )}
+      </div>
+      {worker ? (
+        <div className="ip-resident">
+          <DragonPortrait species={worker.species} level={worker.level} />
+          <div>
+            <strong>{game.dragonLabel(worker)}</strong>
+            <small>Собирает урожай и повторяет посев на выбранных грядках.</small>
+          </div>
+          <button className="ip-minor" onClick={() => assign(null)}>
+            Снять с работы
+          </button>
+        </div>
+      ) : (
+        <p className="ip-hint">
+          {element ? 'Подходит дракон со стихией «' + element + '».' : 'Подходит любая стихия.'} Нужен 6-й
+          уровень дракона. Дракон сохраняет своё жилище.
+        </p>
       )}
-      {game
-        .farmCrops(info.type)
-        .filter((c) => !state.tutorial || c.id === 'grain')
-        .map((c) => {
-          const level = Math.max(c.minLevel, info.level);
-          return (
-            <div className="ip-crop" key={c.id}>
-              <div>
-                <strong>{c.name}</strong>
-                <small>{ageText[c.age]}</small>
-                <small>
-                  <Icon name="clock" size={13} />
-                  {duration(game.cropDuration(c, level))}
-                  <span className="ip-dot">·</span>
-                  <Quantity kind="food" value={c.food * level} />
-                </small>
-              </div>
-              {c.minLevel > info.level ? (
-                <span className="ip-locked">
-                  <Icon name="lock" size={14} />
-                  Ферма ур. {c.minLevel}
-                </span>
-              ) : (
-                <Purchase
-                  cost={c.cost}
-                  gold={state.gold}
-                  caption="Посеять"
-                  action="plant"
-                  id={c.id}
-                  onClick={() => run((s) => game.plant(s, info.slot, c.id), close)}
-                />
-              )}
-            </div>
-          );
-        })}
+      {!worker &&
+        info.level >= game.FARM_WORKER_LEVEL &&
+        (current ? (
+          <div className="ip-farm-worker-choice">
+            <select
+              aria-label="Дракон для работы на ферме"
+              value={current}
+              onChange={(event) => select(event.target.value)}
+            >
+              {available.map((dragon) => (
+                <option key={dragon.id} value={dragon.id}>
+                  {game.dragonLabel(dragon)} · Ур. {dragon.level}
+                </option>
+              ))}
+            </select>
+            <button className="ip-btn" onClick={() => assign(current)}>
+              Назначить
+            </button>
+          </div>
+        ) : (
+          <p className="ip-hint">Нет свободных подходящих драконов.</p>
+        ))}
     </section>
   );
 }
-function Habitat({ info, page: { state }, run, rush }: DetailProps) {
+function Farm({
+  info,
+  page: { state },
+  run,
+  rush,
+  close,
+  initialPlot,
+}: DetailProps & { initialPlot: number }) {
+  const [index, select] = useState(initialPlot);
+  const plot = info.plots[index];
+  const crop = plot.cropId ? game.CROPS[plot.cropId] : null;
+  const repeat = plot.repeatId ? game.CROPS[plot.repeatId] : null;
+  const seeds = game.farmCrops(info.type).filter((c) => !state.tutorial || c.id === 'grain');
+  return (
+    <>
+      {!state.tutorial && (
+        <div className="ip-farm-plots" role="group" aria-label="Грядки фермы">
+          {game.FARM_PLOT_LEVELS.map((level, slot) => {
+            const field = info.plots[slot];
+            return (
+              <button
+                className="ip-plot-choice"
+                key={level}
+                disabled={!field}
+                aria-pressed={index === slot}
+                onClick={() => select(slot)}
+              >
+                <strong>Грядка {slot + 1}</strong>
+                <small>
+                  {field
+                    ? field.canHarvest
+                      ? 'Созрела'
+                      : field.cropId
+                        ? 'Растёт'
+                        : 'Свободна'
+                    : 'Ур. ' + level}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {info.workerId && (
+        <section className="ip-farm-repeat">
+          <label htmlFor="farm-repeat">Автопосев на грядке {index + 1}</label>
+          <select
+            id="farm-repeat"
+            value={plot.repeatId ?? ''}
+            onChange={(event) => {
+              const id = event.target.value || null;
+              run((s) => game.setFarmCrop(s, info.slot, index, id));
+            }}
+          >
+            <option value="">Ручной посев</option>
+            {seeds
+              .filter((seed) => seed.minLevel <= info.level)
+              .map((seed) => (
+                <option key={seed.id} value={seed.id}>
+                  {seed.name} · {seed.cost} золота
+                </option>
+              ))}
+          </select>
+          {repeat && (
+            <small>
+              Посев стоит {repeat.cost} золота. Дракон оставляет в казне {game.FARM_GOLD_RESERVE} золота и
+              делает паузу, когда корма этой культуры достаточно.
+            </small>
+          )}
+        </section>
+      )}
+      {crop ? (
+        <section className="ip-growing">
+          <div className="ip-section-label">
+            <Icon name="food" size={16} />
+            {ageText[crop.age]}
+          </div>
+          <h3>{crop.name}</h3>
+          <div className="ip-growth-meta">
+            <span data-ip-value="cropStatus" role="status" aria-live={plot.canHarvest ? 'polite' : 'off'}>
+              {plot.canHarvest ? 'Урожай созрел' : 'До сбора ' + duration(plot.remainingMs)}
+            </span>
+            <Quantity kind="food" value={plot.food} />
+          </div>
+          <progress
+            className="ip-meter"
+            data-ip-value="cropMeter"
+            aria-label="Созревание урожая"
+            max={1}
+            value={plot.cropProgress}
+          />
+          <button
+            className="ip-btn"
+            data-ip-action="harvest"
+            disabled={!plot.canHarvest}
+            onClick={() => run((s) => game.harvest(s, info.slot, Date.now(), index))}
+          >
+            <Icon name="food" size={17} />
+            Собрать урожай
+          </button>
+          {!plot.canHarvest && !state.tutorial && (
+            <button className="ip-minor" data-ip-action="rush" onClick={() => rush(index, plot.readyAt)}>
+              <Icon name="crystal" size={15} /> Ускорить созревание
+            </button>
+          )}
+        </section>
+      ) : repeat ? (
+        <p className="ip-hint">Автопосев возобновится, когда понадобится корм и хватит золота.</p>
+      ) : (
+        <section className="ip-seeds">
+          <h3>Что посадить?</h3>
+          {!game.BUILDINGS[info.type].element && (
+            <p className="ip-hint">Из этих культур получается общий корм «{game.FOODS.grain.name}».</p>
+          )}
+          {seeds.map((c) => {
+            const level = Math.max(c.minLevel, info.level);
+            return (
+              <div className="ip-crop" key={c.id}>
+                <div>
+                  <strong>{c.name}</strong>
+                  <small>{ageText[c.age]}</small>
+                  <small>
+                    <Icon name="clock" size={13} />
+                    {duration(game.cropDuration(c, level))}
+                    <span className="ip-dot">·</span>
+                    <Quantity kind="food" value={game.cropYield(c, level)} />
+                  </small>
+                </div>
+                {c.minLevel > info.level ? (
+                  <span className="ip-locked">
+                    <Icon name="lock" size={14} />
+                    Ферма ур. {c.minLevel}
+                  </span>
+                ) : (
+                  <Purchase
+                    cost={c.cost}
+                    gold={state.gold}
+                    caption="Посеять"
+                    action="plant"
+                    id={c.id}
+                    onClick={() =>
+                      run(
+                        (s) => game.plant(s, info.slot, c.id, Date.now(), index),
+                        info.plots.length === 1 ? close : undefined,
+                      )
+                    }
+                  />
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
+    </>
+  );
+}
+function Habitat({ info, page: { state, openDragon }, run, rush, close }: DetailProps) {
   const [selected, select] = useState('');
   const homes = new Map<string, number>();
   for (const b of state.buildings) {
@@ -399,9 +552,7 @@ function Habitat({ info, page: { state }, run, rush }: DetailProps) {
   const space = info.capacity > info.residents.length;
   const residents = state.dragons.filter((d) => homes.get(d.id) === info.slot);
   const options = space
-    ? state.dragons.filter(
-        (d) => homes.get(d.id) !== info.slot && game.SPECIES[d.species].affinities.includes(info.type),
-      )
+    ? state.dragons.filter((d) => homes.get(d.id) !== info.slot && game.habitatMatches(info.type, d))
     : [];
   const assign = (d: string, slot: number | null) => run((s) => game.assignDragon(s, d, slot));
   function row(d: Dragon, resident: boolean) {
@@ -416,6 +567,18 @@ function Habitat({ info, page: { state }, run, rush }: DetailProps) {
             {age.stage(d.level).name} · ур. {d.level}
             {old !== undefined && !resident ? ' · Постройка № ' + (old + 1) : ''}
           </small>
+          {resident && game.hasAwakening(d.species) && d.awakenedAt !== 30 && (
+            <button
+              className="text-btn"
+              aria-label={'Пробуждение стихий · ' + game.dragonLabel(d)}
+              onClick={() => {
+                close();
+                openDragon(d.id);
+              }}
+            >
+              Пробуждение стихий
+            </button>
+          )}
         </div>
         {(!resident || !state.tutorial) && (
           <button
@@ -469,7 +632,7 @@ function Habitat({ info, page: { state }, run, rush }: DetailProps) {
             : info.goldPerHour + ' золота в час'}
         </small>
         {!state.tutorial && info.goldPerHour > 0 && info.storedGold < info.goldCap && (
-          <button className="ip-minor" data-ip-action="rush" onClick={rush}>
+          <button className="ip-minor" data-ip-action="rush" onClick={() => rush()}>
             <Icon name="crystal" size={15} /> Ускорить накопление
           </button>
         )}
@@ -520,7 +683,15 @@ function Habitat({ info, page: { state }, run, rush }: DetailProps) {
     </>
   );
 }
-function BuildingPanel({ slot, page, close, place, show, now }: PanelProps & { slot: number }) {
+function BuildingPanel({
+  slot,
+  plot = 0,
+  page,
+  close,
+  place,
+  show,
+  now,
+}: PanelProps & { slot: number; plot?: number }) {
   const info = game.buildingInfo(page.state, slot, now);
   if (!info) return null;
   const plan = game.BUILDINGS[info.type],
@@ -536,27 +707,38 @@ function BuildingPanel({ slot, page, close, place, show, now }: PanelProps & { s
     page.notice(result.message);
     if (result.ok) (advanced ? close : onSuccess)?.();
   }
-  function rush() {
+  function rush(index?: number, cropReadyAt?: number) {
     close();
-    page.openShards(farm ? 'farm' : 'habitat', slot, () => show({ kind: 'building', slot }));
+    page.openShards(
+      farm ? 'farm' : 'habitat',
+      slot,
+      () => show({ kind: 'building', slot, plot: index }),
+      index,
+      cropReadyAt,
+    );
   }
   const detail = { info, page, run, rush, close };
+  const unlock = farm ? game.farmUpgradeUnlock(info.level + 1) : 1;
   let benefit = 'Места для драконов · ' + info.level + ' → ' + (info.level + 1);
   if (info.type === 'hatchery') benefit = 'Гнёзда · ' + info.level + ' → ' + (info.level + 1);
   if (info.type === 'den')
     benefit = 'Сокращение времени новых скрещиваний до ' + facilities.breedingReduction(info.level + 1) + '%';
   if (farm && info.upgradeCost) {
     const crops = game.farmCrops(info.type);
+    const nextLevel = info.level + 1;
+    const newPlot = game.FARM_PLOT_LEVELS.findIndex((level) => level === nextLevel);
+    const increase = game.cropYield(crops[0], nextLevel) / game.cropYield(crops[0], info.level);
     benefit =
       'Срок нового посева «' +
       crops[0].name +
       '» · ' +
       duration(game.cropDuration(crops[0], info.level)) +
       ' → ' +
-      duration(game.cropDuration(crops[0], info.level + 1)) +
-      '. Урожай ×' +
-      (info.level + 1) +
+      duration(game.cropDuration(crops[0], nextLevel)) +
       '.' +
+      (increase > 1 ? ' Урожай ×' + game.cropYield(crops[0], nextLevel) / crops[0].food + '.' : '') +
+      (newPlot > 0 ? ' Откроется грядка ' + (newPlot + 1) + '.' : '') +
+      (nextLevel === game.FARM_WORKER_LEVEL ? ' Можно назначить дракона.' : '') +
       crops
         .filter((c) => c.minLevel === info.level + 1)
         .map((c) => ' Откроется «' + c.name + '».')
@@ -568,10 +750,14 @@ function BuildingPanel({ slot, page, close, place, show, now }: PanelProps & { s
       onClose={close}
       className="island-panel"
       header={
-        <header className={'ip-building-head ip-' + (farm ? 'farm' : info.type)}>
+        <header className={'ip-building-head ip-' + (farm ? 'farm' : game.habitatStyle(info.type))}>
           <div>
             <div className="ip-overline">
-              {farm ? <FoodMark element={plan.element} /> : <Icon name={emblems[info.type]} size={15} />}
+              {farm || info.type.startsWith('home-') ? (
+                <FoodMark element={plan.element} />
+              ) : (
+                <Icon name={emblems[info.type]} size={15} />
+              )}
               {farm ? (plan.element || 'Общий корм') + ' · № ' + (slot + 1) : 'Постройка № ' + (slot + 1)}
             </div>
             <h2>{plan.name}</h2>
@@ -602,7 +788,10 @@ function BuildingPanel({ slot, page, close, place, show, now }: PanelProps & { s
             {info.type === 'hatchery' ? 'В инкубатор' : 'В логово разведения'}
           </button>
         ) : farm ? (
-          <Farm {...detail} />
+          <>
+            <Farm key={slot} {...detail} initialPlot={plot} />
+            {!page.state.tutorial && <FarmWorker key={'worker-' + slot} {...detail} />}
+          </>
         ) : (
           <Habitat {...detail} />
         )}
@@ -613,7 +802,9 @@ function BuildingPanel({ slot, page, close, place, show, now }: PanelProps & { s
                 <h3>Улучшение</h3>
                 <small>{benefit}</small>
               </div>
-              {busyDen ? (
+              {game.playerLevel(page.state) < unlock ? (
+                <small>Для улучшения нужен уровень игрока {unlock}.</small>
+              ) : busyDen ? (
                 <small>Сначала перенесите яйцо из логова.</small>
               ) : (
                 <Purchase
@@ -635,12 +826,50 @@ function BuildingPanel({ slot, page, close, place, show, now }: PanelProps & { s
     </Modal>
   );
 }
+function SettlementOffer({
+  page: { state, act, notice },
+  close,
+  slot,
+  dragonId,
+}: Pick<PanelProps, 'page' | 'close'> & { slot: number; dragonId: string }) {
+  const dragon = game.owned(state, dragonId);
+  const habitat = state.buildings.find((site) => site.slot === slot);
+  if (!dragon || habitat?.kind !== 'habitat') return null;
+  function settle() {
+    const result = act((draft) => game.assignDragon(draft, dragonId, slot));
+    notice(result.message);
+    if (result.ok) close();
+  }
+  return (
+    <Modal label="Поселить дракона?" onClose={close} className="menu-dialog">
+      <div className="menu-copy">
+        <p>
+          <strong>{game.dragonLabel(dragon)}</strong> может поселиться в новом жилище
+          «{game.BUILDINGS[habitat.type].name}» № {slot + 1}.
+        </p>
+        <div className="menu-actions">
+          <button type="button" className="btn secondary" onClick={close}>
+            Позже
+          </button>
+          <button type="button" className="btn" onClick={settle}>
+            Поселить
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 export function Panels(props: PanelProps) {
   switch (props.panel.kind) {
     case 'catalog':
-      return <Catalog {...props} />;
+      return <Catalog {...props} plan={props.panel.plan} />;
     case 'building':
-      return <BuildingPanel key={props.panel.slot} {...props} slot={props.panel.slot} />;
+      return (
+        <BuildingPanel key={props.panel.slot} {...props} slot={props.panel.slot} plot={props.panel.plot} />
+      );
+    case 'settle':
+      return <SettlementOffer {...props} slot={props.panel.slot} dragonId={props.panel.dragonId} />;
     case 'territory':
       return <TerritoryPanel {...props} id={props.panel.id} />;
     case 'plot':

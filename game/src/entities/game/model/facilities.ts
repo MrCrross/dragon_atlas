@@ -1,4 +1,5 @@
 import type { FacilityBuilding, FacilityType, GameState } from './types';
+import { DEN_DRAGON_LEVEL, LEGACY_EXPEDITIONS } from './progression';
 
 export const facilityTypes = ['hatchery', 'den'] as const;
 export const facilityPlans = {
@@ -13,7 +14,7 @@ export const legacyFacilitySites: Record<FacilityType, { x: number; y: number; r
 
 const upgrades = { hatchery: [0, 80, 180], den: [0, 100, 220] };
 const reductions = [0, 0, 20, 40];
-const facilityRewardStages = { hatchery: 2, den: 4 };
+const facilityRewardStages = { hatchery: LEGACY_EXPEDITIONS[2], den: LEGACY_EXPEDITIONS[4] };
 
 function list(state: Pick<GameState, 'buildings'>) {
   return state.buildings.filter((b): b is FacilityBuilding => b.kind === 'facility');
@@ -31,7 +32,10 @@ function upgradeCost(type: FacilityType, level: number) {
 }
 
 function capacity(state: GameState, type: FacilityType) {
-  return state.cleared > facilityRewardStages[type] ? 2 : 1;
+  const placed = list(state).filter((building) => building.type === type).length;
+  const ready =
+    type === 'hatchery' || placed > 0 || state.dragons.filter((d) => d.level >= DEN_DRAGON_LEVEL).length >= 2;
+  return Math.max(placed, ready ? 1 + Number(state.expeditionWins.includes(facilityRewardStages[type])) : 0);
 }
 
 function available(state: GameState, type: FacilityType) {

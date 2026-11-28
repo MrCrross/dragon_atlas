@@ -1,11 +1,12 @@
 import { facilities } from './facilities';
+import { farmPlot, settleFarms } from './farming';
+import { dragonLabel, owned } from './species';
+import { BOOST_HOURS as HOURS, grantBoost as grant, MAX_RESOURCE as MAX_CRYSTALS } from './world';
 import type { GameState, Habitat, ProcessKind } from './types';
 import type { game } from './rules';
 type ClockRules = Pick<typeof game, 'SPECIES' | 'BUILDINGS' | 'CROPS' | 'buildingInfo' | 'tick'>;
 
 const HOUR = 3600000;
-const HOURS = Object.freeze([1, 4, 12, 24]);
-const MAX_CRYSTALS = 9999999;
 const CRYSTAL_PRICE = Object.freeze({ gold: 2400, food: 3600 });
 const PRICES: Readonly<Record<number, { gold: number; food: number }>> = Object.freeze({
   1: { gold: 40, food: 60 },
@@ -22,13 +23,6 @@ function restoreStock(raw: { boosts?: Record<number, number>; crystals?: number 
       return [hours, Math.max(0, Math.min(count, MAX_CRYSTALS))];
     }),
   );
-}
-
-function grant(state: GameState, hours: number, count = 1) {
-  if (!HOURS.includes(hours) || !Number.isSafeInteger(count) || count <= 0) return 0;
-  const added = Math.min(count, MAX_CRYSTALS - state.boosts[hours]);
-  state.boosts[hours] += added;
-  return added;
 }
 
 function buy(state: GameState, item: number | 'crystal', payment: 'gold' | 'food') {
@@ -57,17 +51,25 @@ function quote(
   game: ClockRules,
   state: GameState,
   kind: ProcessKind,
-  slot: number | null | undefined,
+  target: number | string | null | undefined,
   now = Date.now(),
-  nest = 0,
+  index = 0,
+  cropReadyAt?: number,
 ) {
   now = Math.max(now, state.clockAt);
+  const slot = typeof target === 'number' ? target : undefined;
   let remainingMs, name;
   let cooldownMs = 0;
-  if (kind === 'breeding' || kind === 'egg') {
+  if (kind === 'awakening') {
+    const dragon = typeof target === 'string' && owned(state, target);
+    if (!dragon || dragon.awakeningReadyAt === undefined) return null;
+    name = 'Пробуждение стихии · ' + dragonLabel(dragon);
+    remainingMs = dragon.awakeningReadyAt - now;
+  } else if (typeof target === 'string') return null;
+  else if (kind === 'breeding' || kind === 'egg') {
     const job =
       kind === 'egg'
-        ? facilities.building(state, 'hatchery', slot ?? undefined)?.eggs[nest]
+        ? facilities.building(state, 'hatchery', slot ?? undefined)?.eggs[index]
         : facilities.building(state, 'den', slot ?? undefined)?.breeding;
     if (!job) return null;
     name = (kind === 'egg' ? 'Вылупление' : 'Скрещивание') + ' · ' + game.SPECIES[job.species].name;
@@ -76,9 +78,11 @@ function quote(
     const info = game.buildingInfo(state, slot ?? -1, now);
     if (!info || info.kind !== kind) return null;
     if (kind === 'farm') {
-      if (!info.cropId) return null;
-      name = game.CROPS[info.cropId].name + ' · ферма № ' + ((slot ?? -1) + 1);
-      remainingMs = info.remainingMs;
+      const plot = info.plots[index];
+      if (!plot?.cropId || (cropReadyAt !== undefined && plot.readyAt !== cropReadyAt)) return null;
+      name = game.CROPS[plot.cropId].name + ' · ферма № ' + ((slot ?? -1) + 1);
+      if (info.plots.length > 1) name += ' · грядка ' + (index + 1);
+      remainingMs = plot.remainingMs;
     } else {
       if (!info.goldPerHour) return null;
       const home = state.buildings.find(
@@ -121,13 +125,14 @@ function accelerate(
   game: ClockRules,
   state: GameState,
   kind: ProcessKind,
-  slot: number | null | undefined,
+  target: number | string | null | undefined,
   amount: number | 'all' | 'crystal',
   now = Date.now(),
-  nest = 0,
+  index = 0,
+  cropReadyAt?: number,
 ) {
   now = Math.max(state.clockAt, now);
-  const offer = quote(game, state, kind, slot, now, nest);
+  const offer = quote(game, state, kind, target, now, index, cropReadyAt);
   if (!offer || !offer.remainingMs) return { ok: false, message: 'Ожидание уже закончилось.' };
   const crystal = amount === 'crystal';
   if (!crystal && offer.cooldownMs)
@@ -142,7 +147,11 @@ function accelerate(
   const skipped =
     crystal || amount === 'all' ? offer.remainingMs : Math.min(offer.remainingMs, amount * HOUR);
   game.tick(state, now);
-  if (kind === 'habitat') {
+  const slot = typeof target === 'number' ? target : undefined;
+  if (kind === 'awakening' && typeof target === 'string') {
+    const dragon = owned(state, target)!;
+    dragon.awakeningReadyAt = now + offer.remainingMs - skipped;
+  } else if (kind === 'habitat') {
     const home = state.buildings.find(
       (building): building is Habitat => building.slot === slot && building.kind === 'habitat',
     )!;
@@ -152,11 +161,12 @@ function accelerate(
     home.goldHourRemainder = home.storedGold === info!.goldCap ? 0 : credit % HOUR;
     home.rushReadyAt = Math.max(home.rushReadyAt, now + skipped);
   } else {
+    const farm = kind === 'farm' && state.buildings.find((building) => building.slot === slot);
     const job =
       kind === 'farm'
-        ? state.buildings.find((building) => building.slot === slot)?.crop
+        ? farm && farm.kind === 'farm' && farmPlot(farm, index)?.crop
         : kind === 'egg'
-          ? facilities.building(state, 'hatchery', slot ?? undefined)?.eggs[nest]
+          ? facilities.building(state, 'hatchery', slot ?? undefined)?.eggs[index]
           : facilities.building(state, 'den', slot ?? undefined)?.breeding;
     // Move both boundaries together to preserve the stage and progress calculation.
     if (!job) return { ok: false, message: 'Процесс завершён.' };
@@ -165,6 +175,7 @@ function accelerate(
   }
   if (crystal) state.timeCrystals--;
   else for (const [size, count] of Object.entries(used)) state.boosts[Number(size)] -= count;
+  if (kind === 'farm') settleFarms(state, now);
   return {
     ok: true,
     used,

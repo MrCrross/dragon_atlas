@@ -1,6 +1,14 @@
 import type { GameState } from './types';
 
 export const MAX_RESOURCE = 9999999;
+export const BOOST_HOURS = Object.freeze([1, 4, 12, 24]);
+
+export function grantBoost(state: GameState, hours: number, count = 1) {
+  if (!BOOST_HOURS.includes(hours) || !Number.isSafeInteger(count) || count <= 0) return 0;
+  const added = Math.min(count, MAX_RESOURCE - state.boosts[hours]);
+  state.boosts[hours] += added;
+  return added;
+}
 export const MINUTE = 60000;
 export const HOUR = 60 * MINUTE;
 

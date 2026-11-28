@@ -1,0 +1,91 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { App } from '../src/app/App';
+import { game } from '../src/entities/game';
+import { createGameStore } from '../src/features/game-session';
+import { establishedIsland } from './established-island';
+
+beforeEach(() => vi.spyOn(window, 'scrollTo').mockImplementation(() => {}));
+afterEach(() => vi.restoreAllMocks());
+
+function launch(xp: number) {
+  const world = establishedIsland();
+  world.xp = xp;
+  world.seenPlayerLevel = game.playerLevel(world);
+  world.gold = 2000;
+  const values = new Map([[game.SAVE_KEY, JSON.stringify(world)]]);
+  const storage = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+  };
+  const store = createGameStore(storage);
+  render(
+    <>
+      <div id="app">
+        <App store={store} />
+      </div>
+      <div id="overlay-host" />
+    </>,
+  );
+  return { store, storage };
+}
+
+it('показывает награды каждого уровня по очереди и открывает нужную ферму в строительстве', () => {
+  const { store, storage } = launch(74);
+  fireEvent.click(screen.getByRole('button', { name: /Открыть запасы корма/ }));
+  expect(screen.getByRole('dialog')).toBeTruthy();
+  act(() =>
+    store.getState().act((state) => {
+      expect(game.build(state, 4, 'farm-water').ok).toBe(true);
+      const island = game.TERRITORIES[0];
+      expect(game.expandIsland(state, island.id).ok).toBe(true);
+      for (const plot of island.plots.slice(0, 3)) expect(game.clearPlot(state, plot.id).ok).toBe(true);
+    }),
+  );
+  const first = within(screen.getByRole('dialog', { name: 'Достигнут уровень 3' }));
+  expect(first.getByText('65 золота')).toBeTruthy();
+  expect(first.getByText(/Клеверные почки · 56 порций/)).toBeTruthy();
+  expect(first.getByRole('button', { name: /Цветочная терраса/ })).toBeTruthy();
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  act(() => {
+    expect(window.atlasBack?.()).toBe(true);
+  });
+  const second = within(screen.getByRole('dialog', { name: 'Достигнут уровень 4' }));
+  expect(second.getByText(/Глиняные бобы · 34 порций/)).toBeTruthy();
+  const farm = second.getByRole('button', { name: /Террасный огород/ });
+  expect(farm.querySelector('img')?.getAttribute('src')).toMatch(/farm-earth\.webp$/);
+  fireEvent.click(farm);
+  const build = within(screen.getByRole('dialog', { name: 'Строительство' }));
+  expect(build.getByRole('button', { name: 'Фермы' }).getAttribute('aria-pressed')).toBe('true');
+  expect(build.getByRole('button', { name: /Террасный огород/ })).toBeTruthy();
+  expect(game.load(storage).seenPlayerLevel).toBe(4);
+});
+
+it('открывает Арену из окна уровня, если корабль уже в порту', () => {
+  const { store } = launch(274);
+  act(() =>
+    store.getState().act((state) => {
+      expect(game.build(state, 4, 'farm-water').ok).toBe(true);
+    }),
+  );
+  const level = within(screen.getByRole('dialog', { name: 'Достигнут уровень 8' }));
+  fireEvent.click(level.getByRole('button', { name: /Арена/ }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Арена' }).getAttribute('aria-pressed')).toBe('true');
+});
+
+it('открывает в Атласе только яйца, ставшие доступны на новом уровне', () => {
+  const { store } = launch(74);
+  act(() =>
+    store.getState().act((state) => {
+      expect(game.build(state, 4, 'farm-water').ok).toBe(true);
+    }),
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Новые яйца в Атласе/ }));
+  const filter = screen.getByRole('button', { name: /Яйца уровня 3/ });
+  const cards = [...document.querySelectorAll<HTMLButtonElement>('.atlas-grid [data-dragon]')];
+  expect(cards.length).toBeGreaterThan(0);
+  expect(cards.every((card) => game.eggUnlock(card.dataset.dragon!) === 3)).toBe(true);
+  fireEvent.click(filter);
+  expect(screen.getByRole('button', { name: /Искрик/ })).toBeTruthy();
+});

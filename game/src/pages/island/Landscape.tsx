@@ -1,7 +1,7 @@
 import { Fragment, memo, useState, type CSSProperties } from 'react';
 import { game, tutorial, type GameState } from '../../entities/game';
 import { Icon } from '../../shared/ui/Icon';
-import { duration, mapBounds, mapLayer, picture, type Point, type Territory } from './model';
+import { boundsFor, duration, mapLayer, picture, type Point, type Territory } from './model';
 
 export function position({ x, y }: Point): CSSProperties {
   return { left: x + '%', top: y + '%', zIndex: Math.round(y * 2) };
@@ -26,9 +26,17 @@ const network =
 
 function bridgeEnds(t: Territory) {
   const east = t.x > 50;
+  const from = game.TERRITORIES.slice(0, game.TERRITORIES.indexOf(t))
+    .reverse()
+    .find((other) => other.x > 50 === east);
   return {
-    home: east ? { x: 90, y: 59 } : { x: 10, y: 51 },
+    home: from
+      ? { x: from.x + (east ? 0.35 : -0.35) * from.width, y: from.y }
+      : east
+        ? { x: 90, y: 59 }
+        : { x: 10, y: 51 },
     island: { x: t.x + (east ? -0.35 : 0.35) * t.width, y: t.y },
+    from,
   };
 }
 
@@ -46,8 +54,8 @@ export const Road = memo(function Road({
     return 'M' + b.x + ' ' + (b.y - 1) + ' Q' + Math.round((b.x + x) / 2) + ' ' + b.y + ' ' + x + ' ' + y;
   });
   const trails = sections.map((t) => {
-    const { home, island } = bridgeEnds(t);
-    const path = t.x > 50 ? 'M73 69 Q82 68 ' : 'M44 51 Q25 47 ';
+    const { home, island, from } = bridgeEnds(t);
+    const path = from ? 'M' + from.x + ' ' + from.y + ' L' : t.x > 50 ? 'M73 69 Q82 68 ' : 'M44 51 Q25 47 ';
     return (
       path +
       home.x +
@@ -69,7 +77,12 @@ export const Road = memo(function Road({
   });
   const d = [network, ...roads, ...trails].join(' ');
   return (
-    <svg className="island-lanes" {...mapLayer(mapBounds)} aria-hidden="true" preserveAspectRatio="none">
+    <svg
+      className="island-lanes"
+      {...mapLayer(boundsFor(territories))}
+      aria-hidden="true"
+      preserveAspectRatio="none"
+    >
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d={d} stroke="#929046" strokeWidth="1.62" opacity=".45" />
         <path d={d} stroke="#cfb673" strokeWidth="1.42" opacity=".88" />
@@ -131,24 +144,28 @@ function Bridge({ t }: { t: Territory }) {
 
 export const Terraces = memo(function Terraces({
   open,
+  visible,
   cleared,
   onPick,
   onPickPlot,
 }: {
   open: number;
+  visible: number;
   cleared: string[];
   onPick: (id: string) => void;
   onPickPlot: (islandId: string, plotId: string) => void;
 }) {
   return (
     <>
-      {game.TERRITORIES.map((t, i) => {
+      {game.TERRITORIES.slice(0, visible).map((t, i) => {
         const locked = i >= open;
         return (
           <Fragment key={t.id}>
-            <div
-              aria-hidden
-              className={'terrace-art terrace-' + t.id + (locked ? ' unexplored' : '')}
+            <img
+              className={'terrace-art island-color-' + t.id + (locked ? ' unexplored' : '')}
+              src={picture(t.art)}
+              alt=""
+              draggable={false}
               style={{
                 left: t.x - t.width / 2 + '%',
                 top: t.y - t.height / 2 + '%',

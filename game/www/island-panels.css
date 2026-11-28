@@ -74,6 +74,19 @@
 .ip-catalog-head .ip-overline { color: #e4c482; }
 .ip-catalog-head h2 { margin: 6px 0 8px; }
 .ip-catalog-head p { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; color: #f2ead2; font-size: 12px; }
+.ip-categories {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px;
+  background: #f1e6ca; border-bottom: 1px solid var(--ip-border);
+}
+.ip-categories button {
+  min-height: 44px; min-width: 0; padding: 5px 2px; border: 1px solid transparent;
+  border-radius: 6px; background: transparent; color: var(--ip-ink);
+  font-size: clamp(11px, 3.5vw, 14px); font-weight: 700;
+}
+.ip-categories button[aria-pressed="true"] {
+  color: #fff2d1; background: var(--ip-deep); border-color: #19483e;
+}
+.ip-catalog-empty { margin: 0; padding: 20px 16px; color: var(--ip-muted); }
 .ip-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 16px; }
 .ip-plan {
   display: flex;
@@ -237,12 +250,11 @@
 .farm-map-mark .food-mark { box-shadow: 0 1px 3px #40361888; }
 .food-choice { display: grid; gap: 4px; margin-bottom: 8px; color: #495c4b; font-size: 13px; font-weight: 650; }
 .food-choice[hidden] { display: none; }
-.food-choice select, .ip-farm-picker select {
+.food-choice select {
   display: block; width: 100%; min-width: 0; min-height: 39px; padding: 6px 8px;
   font: inherit; color: #23483b; border: 1px solid #b4ad8f; border-radius: 6px; background: #fffaf0;
 }
 .food-choice-hint { display: block; margin: 5px 0 12px; color: #5d654e; }
-.food-elements { margin: 0 0 12px; color: #536550; font-size: 13px; }
 .detail-copy .btn[data-action="evolve"], .detail-copy .btn[data-action="strengthen"] {
   background: #805d28; border-color: #715021; color: #fff5d6;
 }
@@ -269,24 +281,48 @@
 }
 .food-inventory .ip-body { padding-bottom: 16px; }
 .food-inventory-filters { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.food-inventory ul, .ip-farm-picker ul { margin: 0; padding: 0; list-style: none; }
+.food-inventory ul { margin: 0; padding: 0; list-style: none; }
 .food-inventory li { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #dfd4b7; }
 .food-inventory li > span:nth-child(2) { display: grid; }
 .food-inventory li > b { margin-left: auto; font-variant-numeric: tabular-nums; }
 
-.ip-farm-picker { margin: 16px 16px 0; padding: 13px; border: 1px solid #c7bb94; border-radius: 9px; background: #f4ecd5; }
-.ip-farm-picker label { display: block; margin-bottom: 6px; font: 650 21px/1.15 var(--serif); }
-.ip-farm-picker ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
-.ip-farm-picker li { display: grid; align-content: start; gap: 2px; }
-.ip-farm-picker li strong { font-size: 13px; }
-.ip-farm-buy, .ip-locked { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 650; }
-.ip-farm-buy .ip-purchase { margin-left: auto; }
+.ip-locked { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 650; }
+.ip-farm-plots {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px;
+}
+.ip-plot-choice {
+  display: grid; gap: 3px; padding: 7px 4px; min-height: 44px; border: 1px solid var(--ip-border);
+  border-radius: 7px; color: var(--ip-ink); background: #f7efd9; font-size: 13px;
+}
+.ip-plot-choice[aria-pressed="true"] { background: #e1e9ce; border-color: #738b63; }
+.ip-plot-choice:disabled { color: #776d57; background: #f1eada; }
+.ip-growing .ip-minor { width: 100%; margin-top: 6px; }
+.ip-farm-worker, .ip-farm-repeat {
+  margin: 0 0 13px; padding: 10px 12px; border: 1px solid var(--ip-border);
+  border-radius: 8px; background: #f7efd9;
+}
+.ip-farm-repeat label { display: block; margin-bottom: 5px; font-weight: 700; }
+.ip-farm-repeat small { display: block; margin-top: 5px; }
+.ip-farm-worker-choice { display: flex; gap: 7px; }
+.ip-farm-repeat select, .ip-farm-worker-choice select {
+  width: 100%; min-width: 0; min-height: 39px; background: #fffaf0; color: var(--ip-ink);
+  border-radius: 6px; border: 1px solid #b5a984; padding: 4px 7px; font: inherit;
+}
+.farm-worker-mark {
+  position: absolute; z-index: 2; top: 15%; left: 10%; width: 26%; aspect-ratio: 1;
+  border: 1px solid #cbb985; border-radius: 50%; background: #f5ecd5; pointer-events: none;
+}
+.structure .farm-worker-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.farm-map-growth {
+  position: absolute; bottom: 2%; left: 28%; width: 44%; height: max(3px, 4%);
+  overflow: hidden; background: #334b35; border: 1px solid #f1d997; border-radius: 6px;
+}
+.farm-map-growth span { display: block; height: 100%; background: #e4b451; }
 .ip-locked { color: #726346; }
-.ip-catalog .ip-land { margin: 0 16px 16px; }
+.ip-islands { display: grid; gap: 8px; padding: 12px 16px; }
+.ip-islands .ip-land { width: 100%; margin: 0; }
+.ip-islands img { filter: var(--island-tone,saturate(1)); }
 .ip-upgrade small { line-height: 1.5; }
 @media (max-width: 480px) {
-  .ip-farm-picker { margin: 10px 10px 0; padding: 10px; }
-  .ip-farm-picker li small { font-size: 11px; }
-  .ip-farm-picker li strong { overflow-wrap: anywhere; }
   .farm-map-mark .food-mark { width: 19px; height: 19px; }
 }

@@ -71,6 +71,24 @@ describe('локальное сохранение', () => {
     storage.setItem('dragon-atlas.v1', '{');
     expect(createGameStore(storage, 100).getState().world).toEqual(opened);
   });
+  it('не повторяет просмотренные уровни и сохраняет непрочитанный уровень в запасной копии', () => {
+    const storage = memory();
+    const old = establishedIsland(100);
+    old.xp = 25;
+    storage.setItem(game.SAVE_KEY, JSON.stringify({ ...old, version: 14 }));
+    const store = createGameStore(storage, 100);
+    expect(store.getState().world.seenPlayerLevel).toBe(1);
+    expect(store.getState().act((state) => game.build(state, 4, 'farm-fire', 100)).ok).toBe(true);
+    const raised = createGameStore(storage, 100).getState().world;
+    expect(game.playerLevel(raised)).toBe(2);
+    expect(raised.seenPlayerLevel).toBe(1);
+    store.getState().act(game.acknowledgePlayerLevel);
+    expect(createGameStore(storage, 100).getState().world.seenPlayerLevel).toBe(2);
+    storage.setItem(game.SAVE_KEY, '{');
+    expect(createGameStore(storage, 100).getState().world.seenPlayerLevel).toBe(1);
+    storage.setItem(game.SAVE_KEY, JSON.stringify({ ...old, xp: 75, version: 14, seenPlayerLevel: 1 }));
+    expect(createGameStore(storage, 100).getState().world.seenPlayerLevel).toBe(3);
+  });
   it('сохраняет прогресс в памяти при переполнении хранилища и повторяет запись', () => {
     let full = true;
     const storage = memory();

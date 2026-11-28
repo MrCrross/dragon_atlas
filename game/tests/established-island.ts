@@ -21,5 +21,24 @@ export function establishedSave(now = Date.now()) {
 }
 
 export function establishedIsland(now = Date.now()) {
-  return game.load({ getItem: () => JSON.stringify(establishedSave(now)), setItem() {} }, now);
+  const state = game.load({ getItem: () => JSON.stringify(establishedSave(now)), setItem() {} }, now);
+  state.xp = 2030;
+  state.seenPlayerLevel = game.playerLevel(state);
+  return state;
+}
+
+export function breedingAge(state: GameState, ...ids: string[]) {
+  for (const dragon of state.dragons)
+    if (!ids.length || ids.includes(dragon.id)) dragon.level = Math.max(dragon.level, game.DEN_DRAGON_LEVEL);
+}
+
+export function legacyFarmFields(state: GameState) {
+  return {
+    ...state,
+    buildings: state.buildings.map((building) => {
+      if (building.kind !== 'farm') return building;
+      const { plots, workerId, ...site } = building;
+      return { ...site, crop: plots[0].crop };
+    }),
+  };
 }

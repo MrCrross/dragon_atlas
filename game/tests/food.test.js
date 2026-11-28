@@ -2,7 +2,7 @@
 import {test} from "vitest";
 import assert from "node:assert/strict";
 import {game as game} from "../src/entities/game";
-import { establishedIsland } from './established-island';
+import { establishedIsland, legacyFarmFields } from './established-island';
 
 function reload(state, now) {
   return game.load({getItem: key => key === game.SAVE_KEY ? JSON.stringify(state) : null}, now);
@@ -78,7 +78,7 @@ test("each elemental farm admits only its age-unlocked seeds, grows faster and s
 });
 
 test("a high-level legacy farm keeps its original crop duration through migration and later saves", () => {
-  const old = establishedIsland(10000);
+  const old = legacyFarmFields(establishedIsland(10000));
   old.version = 5;
   old.food = 120;
   delete old.foodStock;
@@ -88,7 +88,7 @@ test("a high-level legacy farm keeps its original crop duration through migratio
   });
   const updated = reload(old, 20000);
   const restored = reload(updated, 20000);
-  assert.deepEqual(restored.buildings[3].crop, old.buildings[3].crop);
+  assert.deepEqual(restored.buildings[3].plots[0].crop, old.buildings[3].crop);
   assert.equal(game.harvest(restored, 3, old.buildings[3].crop.readyAt - 1).ok, false);
   assert.equal(game.harvest(restored, 3, old.buildings[3].crop.readyAt).food, 153);
   assert.equal(game.foodAmount(restored, "grain"), 273);
@@ -167,7 +167,7 @@ test("manual strengthening spends one adult elemental food at each milestone and
     assert.equal(opponent.maxHp, trained.maxHp);
     assert.equal(opponent.attack, trained.attack);
   }
-  assert.equal(game.growthInfo(state, "ember").action, null);
+  assert.equal(game.growthInfo(state, "ember").action, "feed");
 });
 
 test("v6 and v7 worlds keep awarded bonuses, farms, timed boosts and food through backup recovery", () => {
@@ -181,12 +181,12 @@ test("v6 and v7 worlds keep awarded bonuses, farms, timed boosts and food throug
     game.addFood(old, "water-adult", 450);
     const slot = game.build(old, 4, "farm-fire", 1000).building.slot;
     const crop = game.plant(old, slot, "fire-baby", 1000).crop;
-    const data = new Map([[game.SAVE_KEY, "broken"], [game.SAVE_KEY + ".previous", JSON.stringify(old)]]);
+    const data = new Map([[game.SAVE_KEY, "broken"], [game.SAVE_KEY + ".previous", JSON.stringify(legacyFarmFields(old))]]);
     const storage = {getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value)};
     const restored = game.load(storage, 1000);
     assert.equal(restored.version, game.create(1000).version);
     assert.deepEqual(restored.dragons.map(d => d.strengthenedAt), [20, 30, undefined]);
-    assert.deepEqual(restored.dragons.map(d => game.growthInfo(restored, d.id).action), ["feed", null, "feed"]);
+    assert.deepEqual(restored.dragons.map(d => game.growthInfo(restored, d.id).action), ["feed", "feed", "feed"]);
     assert.equal(game.foodAmount(restored, "water-adult"), 450);
     assert.equal(restored.boosts[4], 3);
     assert.equal(game.buildingInfo(restored, slot, 1000).readyAt, crop.readyAt);

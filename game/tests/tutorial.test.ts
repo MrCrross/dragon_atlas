@@ -64,7 +64,7 @@ it('проходит обучение через игровые команды �
   now = planted.crop.readyAt;
   reload();
   expect(act((s) => game.harvest(s, 3, now)).ok).toBe(true);
-  expect(game.foodTotal(world())).toBe(15);
+  expect(world().food).toBe(180);
   expect(act((s) => game.buyStarterEgg(s, 'tide', now)).ok).toBe(true);
   now += tutorial.firstEggMs;
   reload();
@@ -72,16 +72,13 @@ it('проходит обучение через игровые команды �
   const water = act((s) => game.buildAt(s, 'water', 59, 43, now));
   if (!water.ok) throw new Error(water.message);
   expect(act((s) => game.assignDragon(s, 'tide', water.building.slot, now)).ok).toBe(true);
-  step('build-den');
-  expect(tutorial.canEnter(world(), 'nursery')).toBe(false);
-  expect(act((s) => game.buildAt(s, 'den', 26, 63, now)).ok).toBe(true);
-  step('open-nursery');
+  step('call-ship');
+  expect(facilities.available(world(), 'den')).toBe(0);
   expect(world().team).toEqual(['ember', 'tide']);
   expect(tutorial.canEnter(world(), 'nursery')).toBe(true);
   expect(tutorial.canEnter(world(), 'expeditions', undefined, now)).toBe(false);
   act((s) => tutorial.visit(s, 'nursery', 'hatchery'));
-  expect(world().tutorial).toBe('open-nursery');
-  act((s) => tutorial.visit(s, 'nursery', 'den'));
+  expect(world().tutorial).toBe('call-ship');
   expect(act((s) => tutorial.callShip(s, now)).ok).toBe(true);
   expect(act((s) => tutorial.callShip(s, now)).ok).toBe(false);
   step('open-expeditions');
@@ -93,6 +90,13 @@ it('проходит обучение через игровые команды �
   act((s) => tutorial.visit(s, 'expeditions', undefined, now));
   step(null);
   expect(world().dragons.map((d) => d.species)).toEqual(['ember', 'tide']);
+  expect(act((s) => game.buildAt(s, 'den', 26, 63, now)).ok).toBe(false);
+  for (const id of ['ember', 'tide']) {
+    for (let level = 1; level < 5; level++) expect(act((s) => game.feed(s, id, now, 'grain')).ok).toBe(true);
+    expect(act((s) => game.evolve(s, id, now, 'grain')).ok).toBe(true);
+    expect(facilities.available(world(), 'den')).toBe(id === 'ember' ? 0 : 1);
+  }
+  expect(act((s) => game.buildAt(s, 'den', 26, 63, now)).ok).toBe(true);
   expect(world().buildings.map((b) => b.type)).toEqual(['hatchery', 'fire', 'water', 'farm', 'den']);
   expect(act((s) => game.buyStarterEgg(s, 'grove', now)).ok).toBe(true);
   reload();
@@ -134,11 +138,11 @@ it('выдаёт постройки за первую победу и сохра
   world.dragons.push({ id: 'ember~2', species: 'ember', level: 30 });
   expect(game.buildAt(world, 'hatchery', 28, 63, now).ok).toBe(false);
   expect(game.buildAt(world, 'den', 47, 31, now).ok).toBe(false);
-  for (let stage = 0; stage < 5; stage++) {
+  for (let stage = 0; stage < 24; stage++) {
     const victory = game.battle(world, stage, () => 0.5);
     if (!victory.ok) throw new Error(victory.message);
     expect(victory.win).toBe(true);
-    expect(victory.reward.building).toBe(stage === 2 ? 'hatchery' : stage === 4 ? 'den' : undefined);
+    expect(victory.reward.building).toBe(stage === 7 ? 'hatchery' : stage === 23 ? 'den' : undefined);
   }
   const gold = world.gold;
   const secondHatchery = game.buildAt(world, 'hatchery', 28, 63, now);

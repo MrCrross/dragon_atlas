@@ -7,10 +7,10 @@ import { searchText } from './playback';
 const pageSize = 18;
 
 function Member({ dragon }: { dragon: Dragon }) {
-  const species = game.SPECIES[dragon.species];
   return (
     <DragonIdentity dragon={dragon} portraitClassName="ex-roster-portrait" captionClassName="ex-roster-copy">
-      {age.stage(dragon.level).name} · Ур. {dragon.level} · {species.element}
+      {age.stage(dragon.level).name} · Ур. {dragon.level} · {game.dragonElementLabel(dragon)}
+      {!!dragon.stars && ' · ' + '★'.repeat(dragon.stars)}
     </DragonIdentity>
   );
 }

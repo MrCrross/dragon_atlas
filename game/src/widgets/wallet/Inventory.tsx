@@ -21,6 +21,7 @@ export function Inventory({ state, close }: { state: GameState; close: () => voi
     }
   }
   const available = foods.filter(({ id }) => {
+    if (game.foodAmount(state, id) > 0) return true;
     const crop = game.CROPS[id];
     return (farmLevels.get(crop.farmType) ?? 0) >= crop.minLevel;
   });

@@ -18,26 +18,43 @@ import { Panels, type Panel } from './Panels';
 import { Ghost, PlacementBar, placementKey } from './Placement';
 import { Care } from './Residents';
 import { useCamera } from './camera';
-import { mapBounds, picture, sampleGround, type Draft, type Point } from './model';
+import { boundsFor, picture, sampleGround, type Draft, type Point } from './model';
 
 export function IslandPage(page: PageProps) {
   const { state, act, notice, go, setBack } = page;
+  const territory = game.TERRITORIES.find((t) => page.target === 'island:' + t.id);
+  const building = state.buildings.find((b) => page.target === 'building-' + b.slot);
+  const targetX = territory?.x ?? building?.x;
+  const targetY = territory?.y ?? building?.y;
   const [timestamp, setTimestamp] = useState(Date.now),
     now = Math.max(timestamp, state.clockAt);
   const [panel, setPanel] = useState<Panel | null>(() => {
       if (page.target === 'build') return { kind: 'catalog' };
-      const slot = state.buildings.find((b) => page.target === 'building-' + b.slot)?.slot;
-      return slot === undefined ? null : { kind: 'building', slot };
+      if (page.target?.startsWith('build:')) {
+        const [, plan, dragonId] = page.target.split(':');
+        if (Object.hasOwn(game.BUILDINGS, plan)) return { kind: 'catalog', plan, dragonId };
+      }
+      if (territory) return { kind: 'territory', id: territory.id };
+      return building ? { kind: 'building', slot: building.slot } : null;
     }),
     [draft, setDraft] = useState<Draft | null>(null);
   const [care, setCare] = useState<string | null>(null),
     [bite, setBite] = useState<{ id: string; time: number } | null>(null);
   const [built, setBuilt] = useState<number | null>(null),
     [collection, setCollection] = useState<Collection | null>(null);
-  const camera = useCamera(),
-    { view, world, center } = camera;
   const step = state.tutorial;
-  const canBuild = !step || Boolean(tutorial.buildPlan(state));
+  const visibleTerritories = step
+    ? state.territories
+    : Math.max(
+        state.territories,
+        game.ISLAND_LEVELS.filter((level) => level <= game.playerLevel(state)).length,
+      );
+  const camera = useCamera(visibleTerritories),
+    { view, world, center } = camera;
+  const canBuild =
+    !step ||
+    Boolean(tutorial.buildPlan(state)) ||
+    (tutorial.canBuild(state, 'den') && facilities.available(state, 'den') > 0);
   const shipAtPort = tutorial.shipDocked(state, now);
   const canSignal = tutorial.canCallShip(state);
   const drag = useRef<{
@@ -52,10 +69,11 @@ export function IslandPage(page: PageProps) {
     lastPick = useRef<{ time: number; x: number; y: number } | null>(null);
   const arranging = !!draft;
   useLayoutEffect(() => {
-    if (page.target === 'port' || step === 'open-expeditions' || (state.shipArrivalAt && !shipAtPort))
+    if (targetX !== undefined && targetY !== undefined) center(targetX, targetY);
+    else if (page.target === 'port' || step === 'open-expeditions' || (state.shipArrivalAt && !shipAtPort))
       center(dock.x + 5, dock.y - 6);
     else if (step === 'build-hatchery') center(50, 51);
-  }, [center, page.target, step, state.shipArrivalAt]);
+  }, [center, page.target, step, state.shipArrivalAt, shipAtPort, targetX, targetY]);
   useEffect(() => {
     const update = () => setTimestamp(Date.now());
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -109,9 +127,9 @@ export function IslandPage(page: PageProps) {
     setCare(null);
     setPanel({ kind: 'plot', id, plot });
   }, []);
-  const manage = (slot: number) => {
+  const manage = (slot: number, plot?: number) => {
     setCare(null);
-    setPanel({ kind: 'building', slot });
+    setPanel({ kind: 'building', slot, plot });
   };
   const selectDragon = useCallback(
     (id: string) => {
@@ -175,10 +193,14 @@ export function IslandPage(page: PageProps) {
     setDraft(null);
     restore(draft?.slot == null ? '#build-open' : '[data-building="' + draft.slot + '"] .structure');
   }
+  function closePanel() {
+    setPanel(null);
+    if (panel?.kind === 'settle') restore('[data-building="' + panel.slot + '"] .structure');
+  }
   useEffect(() => {
     setBack(() => {
       if (panel) {
-        setPanel(null);
+        closePanel();
         return true;
       }
       if (care) {
@@ -195,6 +217,11 @@ export function IslandPage(page: PageProps) {
   }, [setBack, panel, care, draft]);
   function place(type: string, slot?: number) {
     const original = slot === undefined ? null : game.buildingInfo(state, slot);
+    const dragon = panel?.kind === 'catalog' && panel.dragonId ? game.owned(state, panel.dragonId) : undefined;
+    const settler =
+      slot === undefined && game.BUILDINGS[type].kind === 'habitat' && dragon && game.habitatMatches(type, dragon)
+        ? dragon.id
+        : undefined;
     const rect = world.current!.getBoundingClientRect(),
       center = camera.getCenter();
     const ground = sampleGround(state, type, slot ?? null, center, rect.width / (rect.height || 1));
@@ -202,6 +229,7 @@ export function IslandPage(page: PageProps) {
     setDraft({
       type,
       slot: slot ?? null,
+      settleDragonId: settler,
       original: original ? { x: original.x, y: original.y } : null,
       grid: ground.grid,
       bounds: ground.bounds,
@@ -214,6 +242,7 @@ export function IslandPage(page: PageProps) {
   }
   function setPoint(p: Point) {
     if (!draft) return;
+    const mapBounds = boundsFor(visibleTerritories);
     const x = Math.max(mapBounds.x, Math.min(mapBounds.x + mapBounds.width, p.x)),
       y = Math.max(mapBounds.y, Math.min(mapBounds.y + mapBounds.height, p.y));
     const checked = game.placementCheck(state, draft.type, x, y, draft.slot);
@@ -222,7 +251,8 @@ export function IslandPage(page: PageProps) {
   function committed(slot: number) {
     setDraft(null);
     setBuilt(slot);
-    restore('[data-building="' + slot + '"] .structure');
+    if (draft?.settleDragonId) setPanel({ kind: 'settle', slot, dragonId: draft.settleDragonId });
+    else restore('[data-building="' + slot + '"] .structure');
   }
   const placement = draft ? { draft, page, setPoint, locate: camera.locate, committed, cancel } : null;
   function collect(slot: number, event: MouseEvent<HTMLButtonElement>) {
@@ -231,7 +261,7 @@ export function IslandPage(page: PageProps) {
     const start = event.currentTarget.getBoundingClientRect(),
       farm = info.kind === 'farm',
       focus = event.currentTarget === document.activeElement;
-    const result = act((s) => (farm ? game.harvest(s, slot) : game.collectHabitat(s, slot)));
+    const result = act((s) => (farm ? game.harvestFarm(s, slot) : game.collectHabitat(s, slot)));
     notice(result.message);
     if (!result.ok) return;
     if (event.detail > 0) lastPick.current = { x: event.clientX, y: event.clientY, time: performance.now() };
@@ -313,6 +343,7 @@ export function IslandPage(page: PageProps) {
               {!step && (
                 <Terraces
                   open={state.territories}
+                  visible={visibleTerritories}
                   cleared={state.clearedPlots}
                   onPick={showTerritory}
                   onPickPlot={showPlot}
@@ -441,7 +472,7 @@ export function IslandPage(page: PageProps) {
           page={page}
           panel={panel}
           now={now}
-          close={() => setPanel(null)}
+          close={closePanel}
           show={setPanel}
           place={place}
           center={camera.center}

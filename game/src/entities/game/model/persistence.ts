@@ -1,7 +1,9 @@
+import { nextAwakening } from './awakening';
 import { breedDuration, breedingOptions, hatchDuration } from './breeding';
 import { STAGES } from './combat';
 import {
   BUILDINGS,
+  habitatMatches,
   LEGACY_SITES,
   TERRITORIES,
   migrateBuildingPosition,
@@ -9,24 +11,39 @@ import {
   placementCheck,
   startingBuildings,
 } from './construction';
-import { crops as CROPS, cropDuration } from './farms';
+import { farmCrop, farmWorkerMatches } from './farming';
+import { cropDuration, cropYield, FARM_PLOT_LEVELS, FARM_WORKER_LEVEL, MAX_FARM_LEVEL } from './farms';
 import { facilities, facilityTypes, legacyFacilitySites } from './facilities';
 import { addFood } from './food';
 import { strengthMilestone } from './growth';
 import { GOLD_CAPS, MAX_BUILDING_LEVEL, tick } from './production';
+import {
+  ARENA_RANKS,
+  buildingUnlock,
+  DEN_DRAGON_LEVEL,
+  eggUnlock,
+  expeditionXp,
+  ISLAND_LEVELS,
+  LEGACY_EXPEDITIONS,
+  playerLevel,
+  STAR_STEPS,
+  xpForLevel,
+} from './progression';
 import { shards as TimeShards } from './shards';
-import { MAX_LEVEL, SPECIES, STARTERS, known, owned } from './species';
+import { MAX_LEVEL, SPECIES, STARTERS, hasAwakening, known, owned } from './species';
 import { tutorial } from './tutorial';
 import { HOUR, MAX_RESOURCE, MINUTE, bounded, lookup } from './world';
-import type { Building, Crop, Egg, GameState, Habitat, SaveStorage } from './types';
+import type { Building, Crop, Dragon, Egg, Farm, FarmPlot, GameState, Habitat, SaveStorage } from './types';
 
 export const SAVE_KEY = 'dragon-atlas.v1'; // Keep the original key across schema upgrades.
 const BACKUP_KEY = SAVE_KEY + '.previous';
-const SAVE_VERSION = 10;
+const SAVE_VERSION = 15;
 
 // Historical JSON fields are validated during restoration before entering the live store.
-type RawBuilding = Omit<Habitat, 'kind' | 'crop'> & {
+type RawBuilding = Omit<Habitat, 'kind'> & {
   crop?: Crop;
+  plots?: FarmPlot[];
+  workerId?: string;
   kind?: string;
   goldRemainder?: number;
   eggs?: (Egg | null)[];
@@ -51,6 +68,13 @@ export function create(now = Date.now()): GameState {
     boosts: TimeShards.restoreStock(),
     timeCrystals: 0,
     cleared: 0,
+    expeditionWins: [],
+    repeatFinalWins: 0,
+    arenaCleared: 0,
+    arenaSeed: Math.floor(now) >>> 0,
+    xp: 0,
+    seenPlayerLevel: 1,
+    starMaterials: 0,
     territories: 0,
     clearedPlots: [],
     tutorial: tutorial.firstStep,
@@ -77,9 +101,35 @@ function restoredTime(raw: HistoricalSave, now: number) {
   return now;
 }
 
+function restoreCrop(farm: Farm, raw: Crop | null | undefined, version: number, now: number) {
+  if (!raw || !Number.isFinite(raw.readyAt)) return null;
+  const level = bounded(raw.plantedLevel, 1, 1, farm.level);
+  const seed = farmCrop(farm.type, level, raw.id);
+  if (!seed) return null;
+  // Older unboosted intervals and shortened deadlines must survive the migration.
+  const baseInterval = raw.readyAt - raw.startedAt === seed.durationMs;
+  const legacyInterval = farm.type === 'farm' && (version < 6 || baseInterval);
+  const currentDuration = legacyInterval ? seed.durationMs : cropDuration(seed, level);
+  // An adult crop already paid for retains its original timer after the rebalance.
+  const duration =
+    seed.age === 'adult'
+      ? Math.max(currentDuration, bounded(raw.readyAt - raw.startedAt, currentDuration, 0, 4 * HOUR))
+      : currentDuration;
+  const readyAt = bounded(raw.readyAt, now, 0, now + duration);
+  const yieldAmount = cropYield(seed, level);
+  return {
+    id: seed.id,
+    startedAt: readyAt - duration,
+    readyAt,
+    plantedLevel: level,
+    remaining: bounded(raw.remaining, yieldAmount, 1, yieldAmount),
+  };
+}
+
 function restoreBuildings(state: GameState, rawBuildings: unknown, version: number, now: number) {
   if (!Array.isArray(rawBuildings)) return false;
   const assigned = new Set();
+  const workers = new Set<string>();
   const buildings: Building[] = [];
   for (const raw of rawBuildings as RawBuilding[]) {
     if (
@@ -95,7 +145,7 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
     if (site && version < 10) continue;
     if (
       (type === 'hatchery' || type === 'den') &&
-      buildings.filter((b) => b.type === type).length >= facilities.capacity(state, type)
+      buildings.filter((b) => b.type === type).length >= Math.max(1, facilities.capacity(state, type))
     )
       return false;
     let point: [number, number] | null = [raw.x, raw.y];
@@ -115,7 +165,8 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
           );
     if (!position.ok) return false;
     const building = newBuilding(raw.slot, raw.type, now, position.x, position.y);
-    building.level = bounded(raw.level, 1, 1, MAX_BUILDING_LEVEL);
+    const maxLevel = building.kind === 'farm' && version >= 12 ? MAX_FARM_LEVEL : MAX_BUILDING_LEVEL;
+    building.level = bounded(raw.level, 1, 1, maxLevel);
     if (building.kind === 'habitat') {
       building.storedGold = bounded(raw.storedGold, 0, 0, GOLD_CAPS[building.level]);
       const legacyCarry = bounded(raw.goldRemainder, 0, 0, MINUTE - 1) * 60;
@@ -125,33 +176,39 @@ function restoreBuildings(state: GameState, rawBuildings: unknown, version: numb
       if (Array.isArray(raw.residents)) {
         for (const id of raw.residents) {
           const dragon = owned(state, id);
-          if (!dragon || assigned.has(id) || !SPECIES[dragon.species].affinities.includes(building.type))
-            continue;
+          if (!dragon || assigned.has(id) || !habitatMatches(building.type, dragon)) continue;
           building.residents.push(id);
           assigned.add(id);
           if (building.residents.length === building.level) break;
         }
       }
-    } else if (building.kind === 'farm' && raw.crop) {
-      const crop = lookup(CROPS, raw.crop.id);
-      if (crop?.farmType === building.type && Number.isFinite(raw.crop.readyAt)) {
-        const level = bounded(raw.crop.plantedLevel, 1, 1, building.level);
-        if (level >= crop.minLevel) {
-          // Crops planted before farms gained a speed bonus finish on their original schedule.
-          const oldInterval = raw.crop.readyAt - raw.crop.startedAt;
-          const legacyCrop = building.type === 'farm' && (version < 6 || oldInterval === crop.durationMs);
-          const duration = legacyCrop ? crop.durationMs : cropDuration(crop, level);
-          const readyAt = bounded(raw.crop.readyAt, now, 0, now + duration);
-          const remaining = bounded(raw.crop.remaining, crop.food * level, 1, crop.food * level);
-          building.crop = {
-            id: crop.id,
-            startedAt: readyAt - duration,
-            readyAt,
-            plantedLevel: level,
-            remaining,
-          };
-        }
+    } else if (building.kind === 'farm') {
+      const worker = version >= 12 && raw.workerId && owned(state, raw.workerId);
+      if (
+        worker &&
+        !state.tutorial &&
+        building.level >= FARM_WORKER_LEVEL &&
+        !workers.has(worker.id) &&
+        farmWorkerMatches(building.type, worker)
+      ) {
+        building.workerId = worker.id;
+        workers.add(worker.id);
       }
+      const plots = version < 12 ? [{ crop: raw.crop }] : Array.isArray(raw.plots) ? raw.plots : [];
+      building.plots = FARM_PLOT_LEVELS.filter((level) => level <= building.level).map((_, index) => {
+        const rawPlot = plots[index];
+        return {
+          crop: restoreCrop(building, rawPlot?.crop, version, now),
+          repeatId:
+            building.workerId &&
+            rawPlot &&
+            typeof rawPlot === 'object' &&
+            'repeatId' in rawPlot &&
+            typeof rawPlot.repeatId === 'string'
+              ? (farmCrop(building.type, building.level, rawPlot.repeatId)?.id ?? null)
+              : null,
+        };
+      });
     }
     buildings.push(building);
   }
@@ -180,7 +237,7 @@ function migrateIsland(state: GameState, raw: HistoricalSave, now: number) {
   for (const home of state.buildings.filter((b) => b.kind === 'habitat')) home.storedGold = 0;
 }
 
-function restore(raw: HistoricalSave, now: number) {
+function restore(raw: HistoricalSave, now: number, settle = true) {
   if (
     !raw ||
     !Number.isInteger(raw.version) ||
@@ -191,6 +248,7 @@ function restore(raw: HistoricalSave, now: number) {
     return null;
   now = restoredTime(raw, now);
   const state = create(now);
+  if (raw.version >= 12) state.clockAt = bounded(raw.clockAt, now, 0, now);
   const legacy = raw.version < 9;
   if (legacy) {
     state.tutorial = null;
@@ -199,11 +257,12 @@ function restore(raw: HistoricalSave, now: number) {
     state.buildings = startingBuildings(now);
   } else {
     if (raw.tutorial !== null && !tutorial.isStep(raw.tutorial)) return null;
-    state.tutorial = raw.tutorial;
+    state.tutorial =
+      raw.tutorial === 'build-den' || raw.tutorial === 'open-nursery' ? 'call-ship' : raw.tutorial;
     state.shipArrivalAt = bounded(raw.shipArrivalAt, 0, 0, now + tutorial.voyageMs);
     if (state.tutorial === 'open-expeditions' && !state.shipArrivalAt) return null;
   }
-  state.territories = bounded(raw.territories, 0, 0, TERRITORIES.length);
+  state.territories = bounded(raw.territories, 0, 0, raw.version < 14 ? 2 : TERRITORIES.length);
   const ownedPlots = TERRITORIES.slice(0, state.territories).flatMap((island) =>
     island.plots.map((p) => p.id),
   );
@@ -220,7 +279,21 @@ function restore(raw: HistoricalSave, now: number) {
   }
   state.boosts = TimeShards.restoreStock(raw);
   if (raw.version >= 6) state.timeCrystals = bounded(raw.timeCrystals, 0, 0, TimeShards.MAX_CRYSTALS);
-  state.cleared = bounded(raw.cleared, 0, 0, STAGES.length);
+  if (raw.version < 13) {
+    state.expeditionWins = LEGACY_EXPEDITIONS.slice(0, bounded(raw.cleared, 0, 0, LEGACY_EXPEDITIONS.length));
+    state.cleared = (state.expeditionWins.at(-1) ?? -1) + 1;
+  } else {
+    state.cleared = bounded(raw.cleared, 0, 0, STAGES.length);
+    if (Array.isArray(raw.expeditionWins))
+      state.expeditionWins = [
+        ...new Set(raw.expeditionWins.filter((id) => Number.isInteger(id) && id >= 0 && id < state.cleared)),
+      ];
+    state.repeatFinalWins = bounded(raw.repeatFinalWins, 0, 0, 4);
+    state.arenaCleared = bounded(raw.arenaCleared, 0, 0, ARENA_RANKS);
+    state.arenaSeed = bounded(raw.arenaSeed, Math.floor(state.clockAt) >>> 0, 0, 0xffffffff);
+    state.xp = bounded(raw.xp, 0, 0, xpForLevel(25));
+    state.starMaterials = bounded(raw.starMaterials, 0, 0, MAX_RESOURCE);
+  }
   state.dragons = [];
   const seen = new Set();
   for (const dragon of raw.dragons) {
@@ -234,15 +307,27 @@ function restore(raw: HistoricalSave, now: number) {
     }
     if (seen.has(id)) continue;
     seen.add(id);
-    const level = bounded(dragon.level, 1, 1, raw.version < 6 ? 12 : MAX_LEVEL);
+    const level = bounded(dragon.level, 1, 1, raw.version < 6 ? 12 : raw.version < 13 ? 30 : MAX_LEVEL);
     // Before v8, reaching a milestone applied its bonus automatically.
     const claimed = raw.version < 8 ? strengthMilestone(level) : dragon.strengthenedAt;
-    const restored = { id, species: dragon.species, level };
-    state.dragons.push(
-      (claimed === 20 || claimed === 30) && level >= claimed
-        ? { ...restored, strengthenedAt: claimed }
-        : restored,
-    );
+    const restored: Dragon = { id, species: dragon.species, level };
+    if ((claimed === 20 || claimed === 30) && level >= claimed) restored.strengthenedAt = claimed;
+    const maxStars = STAR_STEPS.filter(
+      (step, index) => level >= step.dragon && (index < 3 || restored.strengthenedAt === 30),
+    ).length;
+    const stars = raw.version >= 13 ? bounded(dragon.stars, 0, 0, maxStars) : 0;
+    if (stars) restored.stars = stars;
+    if (hasAwakening(restored.species)) {
+      // Existing dragons retain the elements available at their earned milestones.
+      const awakened = raw.version < 11 ? strengthMilestone(level) : dragon.awakenedAt;
+      if ((awakened === 20 || awakened === 30) && level >= awakened) restored.awakenedAt = awakened;
+      const readyAt = dragon.awakeningReadyAt;
+      if (raw.version >= 11 && typeof readyAt === 'number' && Number.isSafeInteger(readyAt) && readyAt >= 0) {
+        const next = nextAwakening(restored);
+        if (next && level >= next.level) restored.awakeningReadyAt = Math.min(readyAt, now + next.durationMs);
+      }
+    }
+    state.dragons.push(restored);
   }
   if (legacy)
     for (const id of STARTERS) {
@@ -259,7 +344,7 @@ function restore(raw: HistoricalSave, now: number) {
       const present =
         type === 'hatchery'
           ? state.tutorial !== 'build-hatchery'
-          : !state.tutorial || ['open-nursery', 'call-ship', 'open-expeditions'].includes(state.tutorial);
+          : !raw.tutorial || ['open-nursery', 'call-ship', 'open-expeditions'].includes(raw.tutorial);
       if (present) {
         const { x, y } = legacyFacilitySites[type];
         state.buildings.push(newBuilding(slot++, type, now, x, y));
@@ -314,7 +399,7 @@ function restore(raw: HistoricalSave, now: number) {
       building.eggs = Array.from({ length: building.level }, (_, nest) => restoreEgg(eggs[nest]));
     }
   }
-  tick(state, now);
+  if (settle) tick(state, now);
   if (raw.version < 6) {
     // Settle old habitat income first, then preserve each dragon's age and progress.
     for (const dragon of state.dragons) {
@@ -322,6 +407,33 @@ function restore(raw: HistoricalSave, now: number) {
       else if (dragon.level >= 2) dragon.level += 4;
     }
   }
+  if (raw.version < 13) {
+    const species = [...new Set(state.dragons.map((dragon) => dragon.species))];
+    const types = new Set(state.buildings.map((building) => building.type));
+    const upgrades = (['habitat', 'farm', 'facility'] as const).reduce(
+      (total, kind) =>
+        total +
+        Math.max(0, ...state.buildings.filter((b) => b.kind === kind).map((b) => Math.min(b.level, 3) - 1)),
+      0,
+    );
+    const experience =
+      species.length * 20 +
+      types.size * 5 +
+      upgrades * 5 +
+      state.territories * 15 +
+      state.clearedPlots.length * 5 +
+      state.expeditionWins.reduce((total, won) => total + expeditionXp(won), 0) +
+      (state.dragons.filter((dragon) => dragon.level >= DEN_DRAGON_LEVEL).length >= 2 ? 10 : 0);
+    const keepAvailable = Math.max(
+      ISLAND_LEVELS[state.territories - 1] ?? 1,
+      ...Array.from(types, buildingUnlock),
+      ...species.map(eggUnlock),
+    );
+    state.xp = Math.min(xpForLevel(25), Math.max(experience, xpForLevel(keepAvailable)));
+    if (state.xp >= xpForLevel(3)) state.starMaterials = 1;
+  }
+  const level = playerLevel(state);
+  state.seenPlayerLevel = raw.version >= 15 ? bounded(raw.seenPlayerLevel, level, 1, level) : level;
   return state;
 }
 
@@ -355,7 +467,7 @@ export function save(state: GameState, storage?: SaveStorage | null) {
     if (previous && previous !== data) {
       try {
         const raw = JSON.parse(previous);
-        if (restore(raw, Date.now())) store.setItem(BACKUP_KEY, previous);
+        if (restore(raw, Date.now(), false)) store.setItem(BACKUP_KEY, previous);
       } catch (_) {
         /* A failed backup must not prevent writing the current save. */
       }

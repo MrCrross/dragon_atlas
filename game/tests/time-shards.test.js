@@ -3,7 +3,7 @@ import {test} from "vitest";
 import assert from "node:assert/strict";
 import {game as game} from "../src/entities/game";
 import {shards} from "../src/entities/game";
-import { breedingDen, establishedIsland, hatchery } from './established-island';
+import { breedingAge, breedingDen, establishedIsland, hatchery } from './established-island';
 
 const start = 1700000000000;
 const hour = 3600000;
@@ -73,6 +73,7 @@ test("one rare crystal finishes only the selected process, regardless of duratio
   state.boosts[4] = 2;
   state.gold += game.catalogEggCost(longEgg);
   assert.ok(game.buyCatalogEgg(state, longEgg, start).ok);
+  breedingAge(state, "ember", "grove");
   assert.ok(game.breed(state, "ember", "grove", start).ok);
   assert.ok(game.plant(state, 3, "grain", start).ok);
   const processes = [["egg", null], ["breeding", null], ["farm", 3], ["habitat", 0]];
@@ -99,6 +100,41 @@ test("one rare crystal finishes only the selected process, regardless of duratio
   assert.ok(game.harvest(loaded, 3, start).ok);
   assert.ok(game.collectHabitat(loaded, 0, start).ok);
   assert.equal(loaded.boosts[4], 2);
+});
+
+test("timed boosts and crystals shorten only the selected dragon's awakening and its unlocked diet survives reload", () => {
+  const state = establishedIsland(start);
+  const species = "dml-5250";
+  const dragons = [species, species + "~2"].map(id => ({ id, species, level: 20 }));
+  state.dragons.push(...dragons);
+  state.gold = 3000;
+  assert.ok(game.upgradeBuilding(state, 2, start).ok);
+  assert.ok(game.assignDragon(state, "grove", null, start).ok);
+  for (const dragon of dragons) {
+    assert.ok(game.assignDragon(state, dragon.id, 2, start).ok);
+    assert.ok(game.startAwakening(state, dragon.id, start).ok);
+  }
+  const [first, second] = dragons;
+  const due = first.awakeningReadyAt;
+  shards.grant(state, 4);
+  assert.equal(shards.accelerate(game, state, "awakening", second.id, 4, start).skipped, 4 * hour);
+  assert.equal(first.awakeningReadyAt, due);
+  assert.equal(second.awakeningReadyAt, due - 4 * hour);
+  state.timeCrystals = 1;
+  assert.ok(shards.accelerate(game, state, "awakening", second.id, "crystal", start).ok);
+  assert.equal(shards.quote(game, state, "awakening", second.id, start).remainingMs, 0);
+  assert.equal(shards.quote(game, state, "awakening", first.id, start).remainingMs, 24 * hour);
+  assert.equal(shards.quote(game, state, "awakening", 2, start), null);
+  assert.equal(shards.quote(game, state, "egg", second.id, start), null);
+  assert.equal(shards.accelerate(game, state, "awakening", second.id, "crystal", start).ok, false);
+  const store = storage();
+  game.save(state, store);
+  const restored = game.load(store, start);
+  assert.deepEqual(game.feedingOptions(restored, second.id).map(food => food.element), ["Легенда"]);
+  assert.ok(game.claimAwakening(restored, second.id, start).ok);
+  assert.deepEqual(game.feedingOptions(restored, first.id).map(food => food.element), ["Легенда"]);
+  assert.deepEqual(new Set(game.feedingOptions(restored, second.id).map(food => food.element)), new Set(["Легенда", "Свет"]));
+  assert.equal(shards.quote(game, restored, "awakening", second.id, start), null);
 });
 
 test("a crystal can fill an accumulating habitat during ordinary boost recovery", () => {
@@ -153,6 +189,7 @@ test("a crystal shortens only its selected timer and saved eggs keep the shorter
   state.gold += game.catalogEggCost(longEgg);
   for (const duration of shards.HOURS) shards.grant(state, duration);
   assert.equal(game.buyCatalogEgg(state, longEgg, start).ok, true);
+  breedingAge(state, "ember", "grove");
   assert.equal(game.breed(state, "ember", "grove", start).ok, true);
   const den = {...breedingDen(state).breeding};
   const naturalEnd = hatchery(state).eggs[0].readyAt;
@@ -192,6 +229,7 @@ test("bulk completion uses the least stored time and prefers fewer items on ties
 test("rushing a short job finishes only its current step and never charges a ready job", () => {
   const state = establishedIsland(start);
   state.boosts[1] = 3;
+  breedingAge(state, "ember", "grove");
   assert.equal(game.breed(state, "ember", "grove", start).ok, true);
   const before = breedingDen(state).breeding.readyAt - start;
   assert.equal(shards.accelerate(game, state, "breeding", null, 1, start).skipped, before);

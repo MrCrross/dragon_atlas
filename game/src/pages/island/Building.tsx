@@ -1,5 +1,6 @@
 import { FoodMark } from '../../entities/food';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { DragonPortrait } from '../../entities/dragon';
 import { game, type Dragon } from '../../entities/game';
 import { floors } from './motion';
 import { Resident } from './Residents';
@@ -7,6 +8,7 @@ import { duration, picture, sprite, number, type BuildingInfo } from './model';
 import { position } from './Landscape';
 
 export type Collection = { slot: number; amount: number; farm: boolean; start: DOMRect; time: number };
+const buildingLevels = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 function StructureArt({ url }: { url: string }) {
   const [previous, setPrevious] = useState<string | null>(null),
     [last, setLast] = useState(url);
@@ -45,7 +47,7 @@ type BuildingProps = {
   origin: boolean;
   built: boolean;
   collection: Collection | null;
-  manage: (slot: number) => void;
+  manage: (slot: number, plot?: number) => void;
   collect: (slot: number, e: MouseEvent<HTMLButtonElement>) => void;
   select: (id: string) => void;
 };
@@ -64,12 +66,18 @@ export function Building({
 }: BuildingProps) {
   const plan = game.BUILDINGS[info.type],
     farm = plan.kind === 'farm';
-  const amount = farm ? (info.canHarvest ? info.food : 0) : info.storedGold;
+  const amount = farm ? info.readyFood : info.storedGold;
+  const worker = info.workerId ? dragons.get(info.workerId) : undefined;
+  const freePlot = info.plots.findIndex((plot) => !plot.cropId && !plot.repeatId);
   const name = plan.name + ' № ' + (info.slot + 1);
   const action = amount
     ? 'Собрать ' +
       number(amount) +
-      (farm && info.cropId ? ' · ' + game.FOODS[game.CROPS[info.cropId].foodId].name : ' золота')
+      (farm
+        ? info.readyPlots === 1 && info.cropId
+          ? ' · ' + game.FOODS[game.CROPS[info.cropId].foodId].name
+          : ' корма'
+        : ' золота')
     : '';
   const caption =
     action ||
@@ -81,7 +89,7 @@ export function Building({
       data-building={info.slot}
       className={
         'map-object built ' +
-        (farm ? 'farm' : info.type) +
+        (farm ? 'farm' : game.habitatStyle(info.type)) +
         (origin ? ' move-origin' : '') +
         (built ? ' just-built' : '')
       }
@@ -100,12 +108,22 @@ export function Building({
         ) : (
           <img className="structure-art" draggable={false} src={sprite(info)} alt="" />
         )}
-        {farm && plan.element && (
+        {(farm || info.type.startsWith('home-')) && plan.element && (
           <span className="farm-map-mark" title={plan.element}>
             <FoodMark element={plan.element} />
           </span>
         )}
-        {info.level > 1 && <span className="building-level">{['', 'I', 'II', 'III'][info.level]}</span>}
+        {worker && (
+          <span className="farm-worker-mark" title={game.dragonLabel(worker) + ' работает на ферме'}>
+            <DragonPortrait species={worker.species} level={worker.level} draggable={false} />
+          </span>
+        )}
+        {farm && info.cropId && !amount && (plan.element || info.level >= game.FARM_PLOT_LEVELS[1]) && (
+          <span className="farm-map-growth" aria-hidden="true">
+            <span style={{ width: info.cropProgress * 100 + '%' }} />
+          </span>
+        )}
+        {info.level > 1 && <span className="building-level">{buildingLevels[info.level]}</span>}
         <span className="map-caption">{caption}</span>
       </button>
       {residents.length > 0 && (
@@ -141,11 +159,11 @@ export function Building({
         </button>
         {farm && (
           <button
-            hidden={!!info.cropId}
+            hidden={!!amount || freePlot === -1}
             className="yield-bubble sow"
             data-plot={info.slot}
             aria-label={'Выбрать семена для фермы № ' + (info.slot + 1)}
-            onClick={() => manage(info.slot)}
+            onClick={() => manage(info.slot, freePlot)}
           >
             <img draggable={false} alt="" src={picture('seed')} />
           </button>

@@ -1,7 +1,7 @@
 import catalogData from './catalog.json';
 import type { CatalogEntry, Dragon, GameState, Species } from './types';
 
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 40;
 
 export const STARTERS = ['ember', 'tide', 'grove'];
 
@@ -141,7 +141,7 @@ export const SPECIES: Record<string, Species> = {
 export const NATIVE_SPECIES = Object.keys(SPECIES);
 // The archipelago has three kinds of homes. Keep the catalogue's own
 // elements and numbers intact, and map housing to the existing island rules.
-const elementHomes: Record<string, string> = {
+export const elementHomes: Record<string, string> = {
   Огонь: 'fire',
   Энергия: 'fire',
   Свет: 'fire',
@@ -186,6 +186,32 @@ export const inheritedElements = new Map(
     s.catalog ? s.catalog.elements : s.affinities.map((home) => nativeElements[home]),
   ]),
 );
+
+const awakeningElements = new Set(['Легенда', 'Божество', 'Древ', 'Тиран']);
+type IndividualElements = Pick<Dragon, 'species' | 'awakenedAt'>;
+
+export function hasAwakening(speciesId: string) {
+  const row = SPECIES[speciesId]?.catalog;
+  return (
+    !!row && row.rarity !== 'Босс' && row.elements.length === 3 && awakeningElements.has(row.elements[0])
+  );
+}
+
+export function activeElements(dragon: IndividualElements) {
+  const elements = inheritedElements.get(dragon.species) ?? [];
+  if (!hasAwakening(dragon.species)) return elements.slice();
+  const count = dragon.awakenedAt === 30 ? 3 : dragon.awakenedAt === 20 ? 2 : 1;
+  return elements.slice(0, count);
+}
+
+export function activeAffinities(dragon: IndividualElements) {
+  if (!hasAwakening(dragon.species)) return SPECIES[dragon.species].affinities;
+  return [...new Set(activeElements(dragon).map((element) => elementHomes[element]))];
+}
+
+export function dragonElementLabel(dragon: IndividualElements) {
+  return hasAwakening(dragon.species) ? activeElements(dragon).join(' · ') : SPECIES[dragon.species].element;
+}
 
 export function known(id: unknown): id is string {
   return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SPECIES, id);

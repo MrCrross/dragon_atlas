@@ -1,13 +1,15 @@
 import { game, shards, type ProcessKind } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
+import { remaining } from '../../shared/lib/remaining';
 import { useClock } from '../../shared/lib/useClock';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
 
 export interface ShardTarget {
   kind?: ProcessKind;
-  slot?: number;
-  nest?: number;
+  targetId?: number | string;
+  index?: number;
+  cropReadyAt?: number;
   onReturn?: () => void;
 }
 const items = [...shards.HOURS, 'crystal'] as const;
@@ -17,25 +19,19 @@ const payments = [
   ['food', 'food', 'общего корма'],
 ] as const;
 const format = (n: number) => n.toLocaleString('ru-RU');
-function remaining(ms: number) {
-  const seconds = Math.ceil(ms / 1000),
-    minutes = Math.ceil(seconds / 60);
-  if (seconds < 60) return seconds + ' с';
-  if (minutes < 60) return minutes + ' мин';
-  return Math.floor(minutes / 60) + ' ч' + (minutes % 60 ? ' ' + (minutes % 60) + ' мин' : '');
-}
 export function TimeShop({
   state,
   act,
   notice,
   closeModal,
   kind,
-  slot,
-  nest,
+  targetId,
+  index,
+  cropReadyAt,
   onReturn,
 }: ShardTarget & Pick<PageProps, 'state' | 'act' | 'notice' | 'closeModal'>) {
   const now = useClock(Boolean(kind));
-  const quote = kind ? shards.quote(game, state, kind, slot, now, nest) : null;
+  const quote = kind ? shards.quote(game, state, kind, targetId, now, index, cropReadyAt) : null;
   const ms = quote?.remainingMs ?? 0,
     cooldown = quote?.cooldownMs ?? 0;
   const plan = shards.finishPlan(state.boosts, ms);
@@ -45,7 +41,7 @@ export function TimeShop({
   }
   function spend(amount: number | 'all' | 'crystal') {
     if (!kind) return;
-    const result = act((s) => shards.accelerate(game, s, kind, slot, amount, Date.now(), nest));
+    const result = act((s) => shards.accelerate(game, s, kind, targetId, amount, Date.now(), index, cropReadyAt));
     notice(result.message);
     if (result.ok) back();
   }
@@ -110,7 +106,8 @@ export function TimeShop({
           </section>
         ) : (
           <p className="shard-guide">
-            Чтобы применить ускорение, откройте логово, инкубатор, засеянную ферму или жилище с доходом.
+            Чтобы применить ускорение, откройте логово, инкубатор, засеянную ферму, жилище с доходом
+            или карточку дракона с идущим пробуждением.
           </p>
         )}
         <section>

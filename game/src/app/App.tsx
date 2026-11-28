@@ -1,7 +1,7 @@
 import { Activity, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useStore } from 'zustand';
-import { tutorial } from '../entities/game';
+import { game, tutorial } from '../entities/game';
 import type { GameStore } from '../features/game-session';
 import type { Page, PageProps } from '../features/game-session';
 import { IslandPage } from '../pages/island';
@@ -12,6 +12,7 @@ import { Modal } from '../shared/ui/Modal';
 import { Header } from '../widgets/navigation';
 import { Inventory, TimeShop, type ShardTarget } from '../widgets/wallet';
 import { Help } from '../widgets/help';
+import { LevelUp } from './LevelUp';
 
 type Dialog =
   | { type: 'dragon'; id: string }
@@ -35,7 +36,7 @@ const Screens = memo(function Screens({ route, ui }: { route: Route; ui: PagePro
     <>
       {route.seenAtlas && (
         <Activity mode={route.page === 'atlas' ? 'visible' : 'hidden'}>
-          <AtlasPage {...ui} />
+          <AtlasPage {...ui} target={route.page === 'atlas' ? route.target : undefined} />
         </Activity>
       )}
       {route.page === 'home' && <IslandPage key={route.visit} {...ui} />}
@@ -52,6 +53,8 @@ export function App({ store }: { store: GameStore }) {
   const [route, setRoute] = useState<Route>({ page: 'home', visit: 0, seenAtlas: false });
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [message, setMessage] = useState('');
+  const pendingLevel = state.seenPlayerLevel < game.playerLevel(state) ? state.seenPlayerLevel + 1 : null;
+  const toast = !saved ? 'Устройству не удалось сохранить прогресс.' : pendingLevel === null ? message : '';
   const timer = useRef<number | undefined>(undefined);
   const backHandler = useRef<(() => boolean) | null>(null);
   const setBack = useCallback<PageProps['setBack']>((handler) => {
@@ -63,14 +66,15 @@ export function App({ store }: { store: GameStore }) {
     timer.current = window.setTimeout(() => setMessage(''), 2900);
   }, []);
   const closeModal = useCallback(() => setDialog(null), []);
+  const closeLevel = useCallback(() => act(game.acknowledgePlayerLevel), [act]);
   const openDragon = useCallback((id: string) => setDialog({ type: 'dragon', id }), []);
   const openShards = useCallback<PageProps['openShards']>(
-    (kind, slot, onReturn, nest) => {
+    (kind, targetId, onReturn, index, cropReadyAt) => {
       if (store.getState().world.tutorial) {
         notice('Ускорения откроются после первых шагов.');
         return;
       }
-      setDialog({ type: 'shards', target: { kind, slot, onReturn, nest } });
+      setDialog({ type: 'shards', target: { kind, targetId, onReturn, index, cropReadyAt } });
     },
     [store, notice],
   );
@@ -117,6 +121,10 @@ export function App({ store }: { store: GameStore }) {
   }, [route.page]);
   useEffect(() => {
     function back() {
+      if (pendingLevel !== null) {
+        closeLevel();
+        return true;
+      }
       if (dialog) {
         closeModal();
         return true;
@@ -129,7 +137,7 @@ export function App({ store }: { store: GameStore }) {
       return false;
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape' && back()) event.preventDefault();
+      if (event.key === 'Escape' && !event.defaultPrevented && back()) event.preventDefault();
     }
     window.atlasBack = back;
     document.addEventListener('keydown', onKey);
@@ -137,7 +145,7 @@ export function App({ store }: { store: GameStore }) {
       delete window.atlasBack;
       document.removeEventListener('keydown', onKey);
     };
-  }, [route.page, dialog, go, closeModal]);
+  }, [pendingLevel, closeLevel, route.page, dialog, go, closeModal]);
   useEffect(() => {
     function save() {
       store.getState().persist();
@@ -154,6 +162,22 @@ export function App({ store }: { store: GameStore }) {
       window.clearTimeout(timer.current);
     };
   }, [store]);
+  const farming = state.buildings.some(
+    (b) => b.kind === 'farm' && b.workerId && b.plots.some((plot) => plot.repeatId),
+  );
+  useEffect(() => {
+    if (!farming) return;
+    function update() {
+      if (!document.hidden) store.getState().refreshFarms();
+    }
+    update();
+    const interval = window.setInterval(update, 1000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [farming, store]);
 
   const ui = useMemo<PageProps>(
     () => ({ state, act, notice, go, target: route.target, openDragon, openShards, closeModal, setBack }),
@@ -229,9 +253,21 @@ export function App({ store }: { store: GameStore }) {
           </div>
         </Modal>
       )}
+      {pendingLevel !== null && (
+        <LevelUp
+          key={pendingLevel}
+          level={pendingLevel}
+          state={state}
+          close={closeLevel}
+          go={(page, target) => {
+            closeLevel();
+            go(page, target);
+          }}
+        />
+      )}
       {createPortal(
-        <div id="notice" role="status" aria-live="polite" className={message || !saved ? 'visible' : ''}>
-          {!saved ? 'Устройству не удалось сохранить прогресс.' : message}
+        <div id="notice" role="status" aria-live="polite" className={toast ? 'visible' : ''}>
+          {toast}
         </div>,
         document.body,
       )}

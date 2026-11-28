@@ -87,6 +87,13 @@
 .ex-res svg { color: #9a7139; }
 .ex-wide { width: 100%; }
 .ex-modes { margin: 0 0 16px; }
+.ex-chapter { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; font-weight: 700; }
+.ex-chapter select { max-width: calc(100% - 60px); padding: 6px 8px; color: inherit; background: #fff7e6; border: 1px solid #b79a6877; border-radius: 5px; }
+@media (max-width: 540px) {
+  .ex-map .ex-pin { width: 36px; height: 36px; }
+  .ex-map .ex-pin span { width: 29px; height: 29px; font-size: 11px; }
+  .ex-map .ex-pin .icon { width: 13px; height: 13px; }
+}
 .ex-rival-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; }
 .ex-rival-controls label { display: grid; gap: 4px; color: var(--ex-faded); font-size: .82rem; }
 .ex-rival-controls label:first-child { grid-column: 1 / -1; }

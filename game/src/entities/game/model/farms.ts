@@ -1,6 +1,16 @@
 import type { Age, Food, Seed, Plan } from './types';
 
 const MINUTE = 60000;
+export const MAX_FARM_LEVEL = 10;
+export const FARM_WORKER_LEVEL = 6;
+export const FARM_GOLD_RESERVE = 100;
+export const FARM_STOCK_TARGET = { baby: 360, young: 600, adult: 2200 } as const;
+export const ADULT_CROP_MS = 120 * MINUTE;
+export const FARM_PLOT_LEVELS = [1, 3, 6] as const;
+export const FARM_UPGRADE_COSTS = [0, 40, 100, 160, 230, 320, 440, 600, 780, 1000, 0];
+const speeds = [1, 1.5, 2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.75, 3];
+const yields = [1, 2, 3, 3, 3, 4, 4, 4, 4, 5];
+
 const farms: Record<string, Plan> = {
   farm: { id: 'farm', kind: 'farm', name: 'Луговая ферма', element: null, cost: 35 },
 };
@@ -61,7 +71,7 @@ for (const [key, element, name, baby, young, adult] of elementalFarms) {
   farms[type] = { id: type, kind: 'farm', element, name, cost: 35 };
   crop(type, key + '-baby', baby, 'baby', 1, 'grain', 5, 30000, 15);
   crop(type, key + '-young', young, 'young', 2, 'berry', 16, 10 * MINUTE, 55);
-  crop(type, key + '-adult', adult, 'adult', 3, 'pumpkin', 38, 240 * MINUTE, 145);
+  crop(type, key + '-adult', adult, 'adult', 3, 'pumpkin', 38, ADULT_CROP_MS, 145);
 }
 
 function farmCrops(type: string) {
@@ -69,8 +79,11 @@ function farmCrops(type: string) {
 }
 
 function cropDuration(crop: Seed, level: number) {
-  const speed = [1, 1.5, 2][level - 1] || 1;
-  return Math.ceil(crop.durationMs / speed);
+  return Math.ceil(crop.durationMs / (speeds[level - 1] ?? 1));
 }
 
-export { farms, crops, foods, farmCrops, cropDuration };
+function cropYield(crop: Seed, level: number) {
+  return crop.food * (yields[level - 1] ?? 1);
+}
+
+export { farms, crops, foods, farmCrops, cropDuration, cropYield };

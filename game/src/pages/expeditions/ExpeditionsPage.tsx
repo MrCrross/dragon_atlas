@@ -3,12 +3,14 @@ import { game } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
 import { BattleScene, type Encounter } from './BattleScene';
-import { ExpeditionDetails, ExpeditionMap, RivalPicker } from './encounters';
+import { ArenaDetails, ExpeditionDetails, ExpeditionMap, RivalPicker } from './encounters';
 import { TeamPanel } from './TeamPanel';
 
 export function ExpeditionsPage({ state, act, notice, target, setBack }: PageProps) {
   const challenge = target && game.SPECIES[target] ? target : '';
-  const [arena, setArena] = useState(Boolean(challenge));
+  const [mode, setMode] = useState<'map' | 'arena' | 'training'>(
+    challenge ? 'training' : target === 'arena' ? 'arena' : 'map',
+  );
   const [rival, setRival] = useState(challenge);
   const [rivalLevel, setRivalLevel] = useState(1);
   const [query, setQuery] = useState('');
@@ -38,13 +40,23 @@ export function ExpeditionsPage({ state, act, notice, target, setBack }: PagePro
       return;
     }
     // An expedition settles exactly once as a store action, even when playback is interrupted.
-    const report = opponent ? game.spar(state, opponent, rivalLevel) : act((s) => game.battle(s, stage));
+    const report = opponent
+      ? game.spar(state, opponent, rivalLevel)
+      : mode === 'arena'
+        ? act((s) => game.arenaBattle(s))
+        : act((s) => game.battle(s, stage));
     if (!report.ok) {
       notice(report.message);
       return;
     }
     if (opponent) setRival(opponent);
-    setEncounter({ number: ++serial.current, report, stage, rival: opponent });
+    setEncounter({
+      number: ++serial.current,
+      report,
+      stage,
+      rival: opponent,
+      arenaRank: mode === 'arena' ? state.arenaCleared + 1 : null,
+    });
   }
   function saveTeam(ids: string[]) {
     const res = act((s) => game.setTeam(s, ids));
@@ -64,6 +76,7 @@ export function ExpeditionsPage({ state, act, notice, target, setBack }: PagePro
         encounter={encounter}
         leave={leaveBattle}
         rematch={() => start(encounter.rival)}
+        nextStage={game.nextExpedition(state, encounter.stage)}
       />
     );
   return (
@@ -75,21 +88,34 @@ export function ExpeditionsPage({ state, act, notice, target, setBack }: PagePro
         </div>
         <span className="ex-progress">
           <Icon name="compass" size={19} />
-          Пройдено {state.cleared} из {game.STAGES.length}
+          Пройдено {state.expeditionWins.length} из {game.STAGES.length}
         </span>
       </header>
       <div className="filters ex-modes" role="group" aria-label="Режим боя">
-        <button type="button" data-mode="map" aria-pressed={!arena} onClick={() => setArena(false)}>
+        <button type="button" data-mode="map" aria-pressed={mode === 'map'} onClick={() => setMode('map')}>
           Острова
         </button>
-        <button type="button" data-mode="arena" aria-pressed={arena} onClick={() => setArena(true)}>
-          Арена видов
+        <button
+          type="button"
+          data-mode="arena"
+          aria-pressed={mode === 'arena'}
+          onClick={() => setMode('arena')}
+        >
+          Арена
+        </button>
+        <button
+          type="button"
+          data-mode="training"
+          aria-pressed={mode === 'training'}
+          onClick={() => setMode('training')}
+        >
+          Тренировка
         </button>
       </div>
-      {!arena && <ExpeditionMap selected={stage} cleared={state.cleared} select={setStage} />}
+      {mode === 'map' && <ExpeditionMap selected={stage} state={state} select={setStage} />}
       <div className="ex-grid">
         <article className="panel ex-pane" data-stage-info>
-          {arena ? (
+          {mode === 'training' ? (
             <RivalPicker
               rival={rival}
               level={rivalLevel}
@@ -100,8 +126,10 @@ export function ExpeditionsPage({ state, act, notice, target, setBack }: PagePro
               start={start}
               focusStart={Boolean(challenge)}
             />
+          ) : mode === 'arena' ? (
+            <ArenaDetails state={state} start={() => start(null)} />
           ) : (
-            <ExpeditionDetails selected={stage} cleared={state.cleared} start={() => start(null)} />
+            <ExpeditionDetails selected={stage} state={state} start={() => start(null)} />
           )}
         </article>
         <TeamPanel

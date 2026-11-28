@@ -55,7 +55,9 @@ function Offspring({ choices, state }: { choices: string[]; state: GameState }) 
           <small>Потомство</small>
           <h3>{child.name}</h3>
           <p>
-            {owned ? 'На острове появится ещё один дракон этого вида.' : child.rarity + ' · ' + child.element}
+            {owned
+              ? 'На острове появится ещё один дракон этого вида.'
+              : child.rarity + ' · ' + game.dragonElementLabel({ species: child.id })}
           </p>
         </div>
       </div>
@@ -80,7 +82,7 @@ interface PairProps extends Pick<PageProps, 'state' | 'act' | 'notice'> {
 export function PairForm({ state, act, notice, slot, parents, pair, choose }: PairProps) {
   const first = game.owned(state, pair[0])?.species ?? '';
   const second = game.owned(state, pair[1])?.species ?? '';
-  const choices = useMemo(() => game.breedingOptions(first, second), [first, second]);
+  const choices = useMemo(() => game.breedingOptions(first, second, state), [first, second, state]);
   const cost = game.breedCost(first, second);
   const denLevel = facilities.building(state, 'den', slot)?.level;
   const times = choices.map((id) => game.breedDuration(id, denLevel));
@@ -97,7 +99,11 @@ export function PairForm({ state, act, notice, slot, parents, pair, choose }: Pa
         <ParentSelect state={state} parents={parents} pair={pair} index={0} choose={choose} />
         <ParentSelect state={state} parents={parents} pair={pair} index={1} choose={choose} />
       </div>
-      <Offspring state={state} choices={choices} />
+      {choices.length ? (
+        <Offspring state={state} choices={choices} />
+      ) : (
+        <p>Стихийные постройки для потомства пока закрыты.</p>
+      )}
       <div className="nursery-terms">
         <span>
           <Icon name="coin" />
@@ -107,8 +113,8 @@ export function PairForm({ state, act, notice, slot, parents, pair, choose }: Pa
           <Icon name="clock" />
           До появления яйца{' '}
           <b>
-            {duration(min)}
-            {min !== max && ' – ' + duration(max)}
+            {choices.length ? duration(min) : '—'}
+            {choices.length > 0 && min !== max && ' – ' + duration(max)}
           </b>
         </span>
       </div>

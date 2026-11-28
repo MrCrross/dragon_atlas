@@ -3,14 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { game } from '../src/entities/game';
 import { NurseryPage } from '../src/pages/nursery';
 import { duration } from '../src/pages/nursery/model';
-import { breedingDen, hatchery } from './established-island';
+import { breedingAge, breedingDen, hatchery } from './established-island';
 import { renderScreen } from './atlas-react-fixture';
 
 afterEach(() => vi.useRealTimers());
 
 describe('логово и инкубатор', () => {
   it('обновляет прогноз и стоимость с сохранением фокуса и существующих DOM-элементов', () => {
-    renderScreen((props) => <NurseryPage {...props} />);
+    renderScreen((props) => <NurseryPage {...props} />, (state) => breedingAge(state));
     const first = screen.getByRole('combobox', { name: 'Первый родитель' }) as HTMLSelectElement;
     const second = screen.getByRole('combobox', { name: 'Второй родитель' }) as HTMLSelectElement;
     const title = screen.getByRole('heading', { name: 'Свободное логово' });
@@ -27,7 +27,7 @@ describe('логово и инкубатор', () => {
 
   it('ведёт пару от выбора до вылупления с реальными таймерами игрового процесса', () => {
     vi.useFakeTimers();
-    const view = renderScreen((props) => <NurseryPage {...props} />);
+    const view = renderScreen((props) => <NurseryPage {...props} />, (state) => breedingAge(state));
     const gold = view.world().gold;
     fireEvent.click(screen.getByRole('button', { name: 'Начать разведение' }));
     expect(view.world().gold).toBe(gold - game.breedCost('ember', 'tide'));
@@ -81,7 +81,8 @@ describe('логово и инкубатор', () => {
     renderScreen(
       (props) => <NurseryPage {...props} target="den" />,
       (draft) => {
-        draft.dragons.push({ id: 'tide~2', species: 'tide', level: 1 });
+        breedingAge(draft);
+        draft.dragons.push({ id: 'tide~2', species: 'tide', level: 6 });
         draft.gold = 0;
       },
     );

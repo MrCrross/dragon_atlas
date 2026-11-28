@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { facilities, game } from '../src/entities/game';
 import { IslandPage } from '../src/pages/island';
@@ -47,6 +47,34 @@ it('plants, grows each crop stage and harvests food by tapping its token', () =>
   expect(image.src).toContain('farm-idle.webp');
 });
 
+it('shows the selected farm artwork, unlocks the fields, and assigns an elemental worker', () => {
+  vi.useFakeTimers();
+  const ui = island((state) => {
+    state.gold = 10_000;
+    state.dragons[0].level = 6;
+    game.build(state, 4, 'farm-fire');
+    for (let level = 2; level < game.FARM_WORKER_LEVEL; level++) game.upgradeBuilding(state, 4);
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Строить' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Фермы' }));
+  const plan = screen.getByRole('button', { name: /Приливный сад/ });
+  expect(plan.querySelector('img')?.src).toContain('/farms/farm-water.webp');
+  fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+  expect(el<HTMLImageElement>('[data-building="4"] .structure-art').src).toContain('/farms/farm-fire.webp');
+  fireEvent.click(el('[data-building="4"] .structure'));
+  expect(screen.queryByLabelText('Дракон для работы на ферме')).toBeNull();
+  fireEvent.click(el('[data-ip-action="upgrade"]'));
+  const choice = screen.getByLabelText<HTMLSelectElement>('Дракон для работы на ферме');
+  expect(Array.from(choice.options, (option) => option.value)).toEqual(['ember']);
+  fireEvent.click(screen.getByRole('button', { name: 'Назначить' }));
+  fireEvent.click(screen.getByRole('button', { name: /Грядка 2/ }));
+  fireEvent.change(screen.getByLabelText('Автопосев на грядке 2'), { target: { value: 'fire-baby' } });
+  const info = game.buildingInfo(ui.world(), 4)!;
+  expect(info.plots.map((plot) => plot.cropId)).toEqual([null, 'fire-baby', null]);
+  fireEvent.click(screen.getByRole('button', { name: 'Ускорить созревание' }));
+  expect(ui.openShards).toHaveBeenCalledWith('farm', 4, expect.any(Function), 1, info.plots[1].readyAt);
+});
+
 it('keeps the same resident target while feeding an individual, switching stages and growing', () => {
   vi.useFakeTimers();
   const ui = island((s) => {
@@ -90,6 +118,7 @@ it('checks placement before building, moves the same slot at no cost, and restor
   const ui = island(),
     existing = new Set(ui.world().buildings.map((b) => b.slot));
   fireEvent.click(screen.getByRole('button', { name: 'Строить' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Фермы' }));
   fireEvent.click(el('[data-ip-action="place"][data-ip-key="farm"]'));
   expect(el('#confirm-place').disabled).toBe(false);
   fireEvent.click(el('#confirm-place'));
@@ -157,6 +186,7 @@ it('clears a marked plot on the western island and builds there after both purch
   const spot = sampleGround(ui.world(), 'farm', null, plot, 1).suggestion!;
   expect(spot).toEqual({ x: plot.x, y: plot.y });
   fireEvent.click(el('#build-open'));
+  fireEvent.click(screen.getByRole('button', { name: 'Фермы' }));
   fireEvent.click(el('[data-ip-action="place"][data-ip-key="farm"]'));
   vi.spyOn(el('.map-world'), 'getBoundingClientRect').mockReturnValue(new DOMRect(150, 0, 100, 100));
   fireEvent.click(el('.map-view'), { clientX: 150 + spot.x, clientY: spot.y });
@@ -164,6 +194,44 @@ it('clears a marked plot on the western island and builds there after both purch
   const saved = game.load(ui.storage);
   expect(saved.buildings.some((b) => b.type === 'farm' && b.x === spot.x && b.y === spot.y)).toBe(true);
   expect(saved.clearedPlots).toContain(plot.id);
+});
+
+it('lists each unlocked plan in its section and reveals new options when the player levels up', () => {
+  const ui = island((state) => {
+    state.xp = 0;
+    state.buildings = state.buildings.filter(({ type }) => type !== 'den');
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Строить' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'Строительство' }));
+  expect(dialog.getByRole('button', { name: /Огненное жилище/ })).toBeTruthy();
+  expect(dialog.queryByRole('button', { name: /Водное жилище/ })).toBeNull();
+  fireEvent.click(dialog.getByRole('button', { name: 'Фермы' }));
+  expect(dialog.getByRole('button', { name: /Сад тёплых углей/ })).toBeTruthy();
+  expect(dialog.queryByRole('button', { name: /Приливный сад/ })).toBeNull();
+  expect(dialog.queryByLabelText('Стихийная ферма')).toBeNull();
+  act(() =>
+    ui.act((state) => {
+      state.xp = 30;
+    }),
+  );
+  expect(dialog.getByRole('button', { name: /Приливный сад/ })).toBeTruthy();
+  fireEvent.click(dialog.getByRole('button', { name: 'Размножение' }));
+  expect(dialog.queryByRole('button', { name: /Логово разведения/ })).toBeNull();
+  act(() =>
+    ui.act((state) => {
+      state.dragons[0].level = 6;
+      state.dragons[1].level = 6;
+    }),
+  );
+  expect(dialog.getByRole('button', { name: /Логово разведения/ })).toBeTruthy();
+  fireEvent.click(dialog.getByRole('button', { name: 'Острова' }));
+  expect(dialog.queryByRole('button', { name: /Цветочная терраса/ })).toBeNull();
+  act(() =>
+    ui.act((state) => {
+      state.xp = 75;
+    }),
+  );
+  expect(dialog.getByRole('button', { name: /Цветочная терраса.*Купить/ })).toBeTruthy();
 });
 
 it('opens speed-ups for the selected habitat and restores its management dialog', () => {

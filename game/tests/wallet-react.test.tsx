@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from '../src/app/App';
 import { createGameStore } from '../src/features/game-session';
 import { game } from '../src/entities/game';
+import { breedingAge } from './established-island';
 
 beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
@@ -63,6 +64,7 @@ it('собирает ресурсы, открывает склад и покуп
 
 it('ускоряет действующее разведение из питомника и возвращается к готовому яйцу', () => {
   const progress = establishedIsland();
+  breedingAge(progress, 'ember', 'tide');
   game.breed(progress, 'ember', 'tide');
   progress.boosts[1] = 1;
   storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
@@ -79,12 +81,10 @@ it('ускоряет действующее разведение из питом
   expect(screen.getByRole('button', { name: 'Перенести в инкубатор' })).toBeTruthy();
 });
 
-it('показывает запасы всех возрастов по уровням построенных ферм', () => {
+it('показывает пустые запасы по уровням построенных ферм', () => {
   const progress = establishedIsland();
   progress.gold = 1000;
   expect(game.build(progress, 4, 'farm-water').ok).toBe(true);
-  game.addFood(progress, 'fire-baby', 20);
-  game.addFood(progress, 'water-adult', 25);
   storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
   const store = launch();
   fireEvent.click(screen.getByRole('button', { name: /Открыть запасы корма/ }));
@@ -105,6 +105,9 @@ it('показывает запасы всех возрастов по уров�
   act(() => {
     store.getState().act((draft) => game.upgradeBuilding(draft, 4));
   });
+  fireEvent.click(within(screen.getByRole('dialog', { name: 'Достигнут уровень 4' })).getByRole('button', {
+    name: 'Продолжить',
+  }));
   expect(wallet.getByText('Жемчужный лотос')).toBeTruthy();
   expect(wallet.getByText('Приливный сад, ур. 3')).toBeTruthy();
 
@@ -116,6 +119,40 @@ it('показывает запасы всех возрастов по уров�
   fireEvent.change(wallet.getByLabelText('Стихия'), { target: { value: 'Вода' } });
   expect(wallet.queryByText('Мягкая смесь')).toBeNull();
   expect(wallet.getAllByRole('listitem')).toHaveLength(3);
+});
+
+it('показывает весь сохранённый корм, включая запасы без подходящих ферм', () => {
+  const progress = establishedIsland();
+  progress.gold = 1000;
+  expect(game.build(progress, 4, 'farm-fire').ok).toBe(true);
+  expect(game.upgradeBuilding(progress, 4).ok).toBe(true);
+  progress.food = 39;
+  game.addFood(progress, 'fire-baby', 22);
+  game.addFood(progress, 'fire-adult', 25);
+  game.addFood(progress, 'water-baby', 41);
+  storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
+  launch();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Открыть запасы корма · 127' }));
+  const wallet = within(screen.getByRole('dialog', { name: 'Запасы корма' }));
+  expect(wallet.getByText('Всего на складе · 127')).toBeTruthy();
+  expect(
+    wallet.getAllByRole('listitem').map((row) => [
+      row.querySelector('strong')?.textContent,
+      row.querySelector('b')?.textContent,
+    ]),
+  ).toEqual([
+    ['Мягкая смесь', '39'],
+    ['Искрозёрна', '22'],
+    ['Угольная вишня', '0'],
+    ['Лавовый гранат', '25'],
+    ['Капельная ряска', '41'],
+  ]);
+
+  fireEvent.change(wallet.getByLabelText('Стихия'), { target: { value: 'Вода' } });
+  expect(wallet.getAllByRole('listitem')).toHaveLength(1);
+  expect(wallet.getByText('Капельная ряска')).toBeTruthy();
+  expect(wallet.getByText('Всего на складе · 127')).toBeTruthy();
 });
 
 it('справка показывает действующие цены и бонусы, удерживает и возвращает фокус', () => {

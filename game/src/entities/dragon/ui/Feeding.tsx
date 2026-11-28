@@ -52,8 +52,9 @@ export function useFeeding(id: string, { state, act, notice }: FeedingProps, onF
       hint = age.stage(level).name + ' · Ур. ' + level + '. Двойная порция корма текущего возраста. ' + hint;
     }
   }
-  const before = dragon && milestone && game.stats(dragon.species, dragon.level, dragon.strengthenedAt);
-  const after = dragon && milestone && game.stats(dragon.species, dragon.level, milestone);
+  const before =
+    dragon && milestone && game.stats(dragon.species, dragon.level, dragon.strengthenedAt, dragon.stars);
+  const after = dragon && milestone && game.stats(dragon.species, dragon.level, milestone, dragon.stars);
   const preview = before && after ? { before, after } : null;
   function feed() {
     if (!ready || !selected || !command) return;
@@ -69,7 +70,12 @@ export function StrengthPreview({ preview }: { preview: ReturnType<typeof useFee
   const { before, after } = preview;
   return (
     <dl className="strength-preview" aria-label="Характеристики после усиления">
-      {([['Здоровье', 'hp'], ['Атака', 'attack']] as const).map(([label, stat]) => (
+      {(
+        [
+          ['Здоровье', 'hp'],
+          ['Атака', 'attack'],
+        ] as const
+      ).map(([label, stat]) => (
         <div key={stat}>
           <dt>{label}</dt>
           <dd>
@@ -120,8 +126,7 @@ export function FeedingControls({ id, onFed, ...props }: FeedingProps & { id: st
         disabled={!feeding.ready}
         onClick={feeding.feed}
       >
-        <Icon name={feeding.command.icon} size={18} /> {feeding.command.label} ·{' '}
-        {amount.format(feeding.cost)}
+        <Icon name={feeding.command.icon} size={18} /> {feeding.command.label} · {amount.format(feeding.cost)}
       </button>
       <small className="food-choice-hint">{feeding.hint}</small>
     </>

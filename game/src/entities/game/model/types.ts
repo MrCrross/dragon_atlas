@@ -6,7 +6,10 @@ export interface Dragon {
   id: string;
   species: string;
   level: number;
+  stars?: number;
   strengthenedAt?: StrengthMilestone;
+  awakenedAt?: StrengthMilestone;
+  awakeningReadyAt?: number;
 }
 export interface Egg {
   species: string;
@@ -20,6 +23,10 @@ export interface Crop {
   readyAt: number;
   plantedLevel: number;
   remaining: number;
+}
+export interface FarmPlot {
+  crop: Crop | null;
+  repeatId: string | null;
 }
 interface Site {
   slot: number;
@@ -35,16 +42,15 @@ export interface Habitat extends Site {
   goldHourRemainder: number;
   producedAt: number;
   rushReadyAt: number;
-  crop?: never;
 }
 export interface Farm extends Site {
   kind: 'farm';
-  crop: Crop | null;
+  plots: FarmPlot[];
+  workerId: string | null;
 }
 export type FacilityType = 'hatchery' | 'den';
 interface FacilitySite extends Site {
   kind: 'facility';
-  crop?: never;
 }
 export type FacilityBuilding =
   | (FacilitySite & { type: 'hatchery'; eggs: (Egg | null)[] })
@@ -59,6 +65,13 @@ export interface GameState {
   boosts: Record<number, number>;
   timeCrystals: number;
   cleared: number;
+  expeditionWins: number[];
+  repeatFinalWins: number;
+  arenaCleared: number;
+  arenaSeed: number;
+  xp: number;
+  seenPlayerLevel: number;
+  starMaterials: number;
   territories: number;
   clearedPlots: string[];
   tutorial: TutorialStep | null;
@@ -126,6 +139,7 @@ export interface Fighter {
   id: string;
   species: string;
   level: number;
+  stars?: number;
   name: string;
   hp: number;
   maxHp: number;
@@ -135,6 +149,7 @@ export interface Fighter {
 export interface BattleEvent {
   attacker: string;
   target: string;
+  element?: { name: string; affinity: string };
   damage: number;
   hpAfter: number;
   critical: boolean;
@@ -147,5 +162,8 @@ export interface Reward {
   food: number;
   foodId: string | null;
   boostHours: number;
+  xp?: number;
+  materials?: number;
+  timeCrystals?: number;
 }
-export type ProcessKind = 'egg' | 'breeding' | 'farm' | 'habitat';
+export type ProcessKind = 'egg' | 'breeding' | 'farm' | 'habitat' | 'awakening';

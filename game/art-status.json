@@ -254,6 +254,18 @@
       "sprite": "www/assets/dragons/dml-4854.webp"
     },
     {
+      "id": "dml-462",
+      "nameRu": "Ветер",
+      "nameEn": "Wind Dragon",
+      "sprite": "www/assets/dragons/dml-462.webp"
+    },
+    {
+      "id": "dml-1526",
+      "nameRu": "Вода",
+      "nameEn": "Water Dragon",
+      "sprite": "www/assets/dragons/dml-1526.webp"
+    },
+    {
       "id": "dml-1913",
       "nameRu": "Головоломка",
       "nameEn": "Puzzle Dragon",
@@ -456,6 +468,18 @@
       "nameRu": "Драккар",
       "nameEn": "Drakkar Dragon",
       "sprite": "www/assets/dragons/dml-5597.webp"
+    },
+    {
+      "id": "dml-1627",
+      "nameRu": "Зелень",
+      "nameEn": "Plant Dragon",
+      "sprite": "www/assets/dragons/dml-1627.webp"
+    },
+    {
+      "id": "dml-484",
+      "nameRu": "Земля",
+      "nameEn": "Earth Dragon",
+      "sprite": "www/assets/dragons/dml-484.webp"
     },
     {
       "id": "dml-5630",
@@ -752,6 +776,24 @@
       "sprite": "www/assets/dragons/dml-5207.webp"
     },
     {
+      "id": "dml-1675",
+      "nameRu": "Металл",
+      "nameEn": "Metal Dragon",
+      "sprite": "www/assets/dragons/dml-1675.webp"
+    },
+    {
+      "id": "dml-460",
+      "nameRu": "Огонь",
+      "nameEn": "Fire Dragon",
+      "sprite": "www/assets/dragons/dml-460.webp"
+    },
+    {
+      "id": "dml-4860",
+      "nameRu": "Пустота",
+      "nameEn": "Void Dragon",
+      "sprite": "www/assets/dragons/dml-4860.webp"
+    },
+    {
       "id": "dml-3569",
       "nameRu": "Рыбы",
       "nameEn": "Pisces Dragon",
@@ -1008,6 +1050,18 @@
       "nameRu": "Солнцепёрый",
       "nameEn": "Sunfeather Dragon",
       "sprite": "www/assets/dragons/dml-3002.webp"
+    },
+    {
+      "id": "dml-4863",
+      "nameRu": "Тень",
+      "nameEn": "Shadow Dragon",
+      "sprite": "www/assets/dragons/dml-4863.webp"
+    },
+    {
+      "id": "dml-568",
+      "nameRu": "Энергия",
+      "nameEn": "Energy Dragon",
+      "sprite": "www/assets/dragons/dml-568.webp"
     }
   ],
   "pending": [
@@ -1322,11 +1376,6 @@
       "nameEn": "Libra Dragon"
     },
     {
-      "id": "dml-462",
-      "nameRu": "Ветер",
-      "nameEn": "Wind Dragon"
-    },
-    {
       "id": "dml-4795",
       "nameRu": "Ветрокаменный",
       "nameEn": "Breeze Rock Dragon"
@@ -1365,11 +1414,6 @@
       "id": "dml-5119",
       "nameRu": "Внутренний",
       "nameEn": "Inner Dragon"
-    },
-    {
-      "id": "dml-1526",
-      "nameRu": "Вода",
-      "nameEn": "Water Dragon"
     },
     {
       "id": "dml-3396",
@@ -1782,19 +1826,9 @@
       "nameEn": "Green Lion Dragon"
     },
     {
-      "id": "dml-1627",
-      "nameRu": "Зелень",
-      "nameEn": "Plant Dragon"
-    },
-    {
       "id": "dml-2784",
       "nameRu": "Зелье",
       "nameEn": "Potion Dragon"
-    },
-    {
-      "id": "dml-484",
-      "nameRu": "Земля",
-      "nameEn": "Earth Dragon"
     },
     {
       "id": "dml-1631",
@@ -2397,11 +2431,6 @@
       "nameEn": "Twinkles"
     },
     {
-      "id": "dml-1675",
-      "nameRu": "Металл",
-      "nameEn": "Metal Dragon"
-    },
-    {
       "id": "dml-2604",
       "nameRu": "Металлист",
       "nameEn": "Heavy Metal Dragon"
@@ -2720,11 +2749,6 @@
       "id": "dml-1814",
       "nameRu": "Огонёк (эпический)",
       "nameEn": "Firefly Dragon"
-    },
-    {
-      "id": "dml-460",
-      "nameRu": "Огонь",
-      "nameEn": "Fire Dragon"
     },
     {
       "id": "dml-2812",
@@ -3172,11 +3196,6 @@
       "nameEn": "Pulsar Dragon"
     },
     {
-      "id": "dml-4860",
-      "nameRu": "Пустота",
-      "nameEn": "Void Dragon"
-    },
-    {
       "id": "dml-4000",
       "nameRu": "Пустошь",
       "nameEn": "Wasteland Dragon"
@@ -3575,11 +3594,6 @@
       "id": "dml-4697",
       "nameRu": "Тенепуф",
       "nameEn": "Shadowpuff Dragon"
-    },
-    {
-      "id": "dml-4863",
-      "nameRu": "Тень",
-      "nameEn": "Shadow Dragon"
     },
     {
       "id": "dml-3482",
@@ -4230,11 +4244,6 @@
       "id": "dml-5292",
       "nameRu": "Эмун",
       "nameEn": "E'mun Dragon"
-    },
-    {
-      "id": "dml-568",
-      "nameRu": "Энергия",
-      "nameEn": "Energy Dragon"
     },
     {
       "id": "dml-4973",

@@ -52,9 +52,11 @@
 .map-world{position:absolute;isolation:isolate;user-select:none;-webkit-user-select:none}
 .map-world::before{content:"";position:absolute;z-index:-2;inset:0;background:url("assets/settlement/island.webp") center/100% 100% no-repeat;pointer-events:none}
 .terrace-art,.territory-bridge{position:absolute;pointer-events:none}
-.terrace-art{z-index:-1;background:url("assets/settlement/terrace.webp") center/100% 100% no-repeat;filter:drop-shadow(0 8px 4px #0a839380)}
-.terrace-art.terrace-cove{background-image:url("assets/settlement/cove.webp")}
-.terrace-art.unexplored,.plot-obstacle.unavailable{filter:saturate(.75) brightness(.94) drop-shadow(0 4px 3px #0a839359)}
+.terrace-art{z-index:-1;object-fit:fill;filter:var(--island-tone,saturate(1)) drop-shadow(0 8px 4px #0a839380)}
+.island-color-pine{--island-tone:hue-rotate(18deg) saturate(.82)}
+.island-color-wind{--island-tone:hue-rotate(-12deg) saturate(.8)}
+.island-color-sun{--island-tone:hue-rotate(-22deg) saturate(1.2)}
+.terrace-art.unexplored,.plot-obstacle.unavailable{opacity:.76}
 .territory-bridge{z-index:1;overflow:visible;filter:drop-shadow(1px 3px 1px #22685c80)}
 .territory-sign{position:absolute;display:flex;align-items:center;justify-content:center;gap:5px;min-height:35px;white-space:nowrap;transform:translate(-50%,-50%);background:linear-gradient(#466856,#2a4a40);color:#fff1cb;padding:5px 11px;border:1.5px solid #dfbd79;border-radius:13px;font:700 clamp(10px,1.4vw,15px)/1.15 var(--sans);text-shadow:0 1px #324c3a;box-shadow:0 2px 4px #3a593c66}
 .territory-sign.locked{background:linear-gradient(#705f43,#493e32);color:#fff2ce}
@@ -70,8 +72,8 @@ button.plot-obstacle:hover,button.plot-obstacle:focus-visible{filter:drop-shadow
 .is-placing .plot-price{display:none}
 .ip-land{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:14px 16px 0;padding:6px 11px;text-align:left;border-radius:10px;border:1px solid #c8b88b;background:linear-gradient(110deg,#ebefd7,#ffefd1);color:#314e3b}
 .ip-land>img{width:66px;height:40px;object-fit:contain}.ip-land>span:not(.ip-quantity){display:grid;gap:2px;flex:1}.ip-land small{font-size:12px;color:#596955}
-.territory-picture{height:clamp(112px,26vh,210px);background:url("assets/settlement/terrace.webp") center/contain no-repeat,url("assets/settlement/sea.webp") center/420px 260px repeat}
-.territory-picture.terrace-cove{background-image:url("assets/settlement/cove.webp"),url("assets/settlement/sea.webp")}
+.territory-picture{height:clamp(112px,26vh,210px);background:url("assets/settlement/sea.webp") center/420px 260px repeat}
+.territory-picture img{display:block;width:100%;height:100%;object-fit:contain;filter:var(--island-tone,saturate(1))}
 .plot-picture{display:flex;align-items:center;justify-content:center;height:clamp(112px,24vh,180px);background:radial-gradient(ellipse at 50% 80%,#c4d895,#edf1d0)}
 .plot-picture img{width:85%;height:85%;object-fit:contain}
 .territory-info{padding:17px 24px 24px}.territory-info p{margin:0 0 16px;color:#526557;line-height:1.45}

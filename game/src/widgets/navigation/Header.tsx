@@ -4,6 +4,7 @@ import type { Page, PageProps } from '../../features/game-session';
 import { useClock } from '../../shared/lib/useClock';
 import { Icon } from '../../shared/ui/Icon';
 import { Brand } from './Brand';
+import { PlayerProgress } from './PlayerProgress';
 
 const sections: [Page, string, string][] = [
   ['home', 'home', 'Остров'],
@@ -76,6 +77,7 @@ export const Header = memo(function Header({
             ))}
         </nav>
         <div className="balance" aria-label="Запасы острова">
+          <PlayerProgress key={page + game.playerLevel(state)} state={state} />
           <span id="balance-gold">
             <span className="resource" title={'Золото · ' + state.gold} aria-label={'Золото · ' + state.gold}>
               <Icon name="coin" size={19} />

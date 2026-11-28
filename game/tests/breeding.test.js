@@ -2,7 +2,7 @@
 import {test} from "vitest";
 import assert from "node:assert/strict";
 import {game as Game} from "../src/entities/game";
-import { breedingDen, establishedIsland, hatchery } from './established-island';
+import { breedingAge, breedingDen, establishedIsland, hatchery } from './established-island';
 
 function reload(state, now) {
   const storage = { getItem: key => key === Game.SAVE_KEY ? JSON.stringify(state) : null };
@@ -13,7 +13,7 @@ test("all pairs of released species can breed in either order, including two ind
   const ids = Object.keys(Game.SPECIES);
   const state = establishedIsland(0);
   state.dragons = ids.flatMap(species => [
-    { id: species, species, level: 1 }, { id: species + "~2", species, level: 1 }
+    { id: species, species, level: 6 }, { id: species + "~2", species, level: 6 }
   ]);
   for (let a = 0; a < ids.length; a++) {
     for (let b = a; b < ids.length; b++) {
@@ -52,6 +52,7 @@ test("purchased and bred siblings keep separate identity, parents, levels, homes
   assert.ok(Game.assignDragon(state, copy, 2, now).ok);
   assert.equal(Game.buildingInfo(state, 2, now).goldPerHour, Game.SPECIES[avocado].catalog.stats.goldPerHour + 60);
   assert.ok(Game.setTeam(state, [copy, avocado]).ok);
+  breedingAge(state, avocado, copy);
   assert.ok(Game.breed(state, avocado, copy, now).ok);
   assert.ok(Game.buyCatalogEgg(state, avocado, now).ok);
   state = reload(state, now);

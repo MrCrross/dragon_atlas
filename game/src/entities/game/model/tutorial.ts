@@ -41,7 +41,8 @@ function isStep(value: unknown): value is TutorialStep {
 }
 
 function advance(state: GameState, expected: TutorialStep) {
-  if (state.tutorial === expected) state.tutorial = steps[steps.indexOf(expected) + 1] ?? null;
+  if (state.tutorial === expected)
+    state.tutorial = expected === 'settle-tide' ? 'call-ship' : (steps[steps.indexOf(expected) + 1] ?? null);
 }
 
 function reached(state: GameState, step: TutorialStep) {
@@ -88,6 +89,10 @@ function buildPlan(state: GameState) {
   return state.tutorial ? buildPlans[state.tutorial] : undefined;
 }
 
+function canBuild(state: GameState, type: string) {
+  return !state.tutorial || buildPlan(state) === type || (type === 'den' && reached(state, 'call-ship'));
+}
+
 function eggOrder(state: GameState) {
   const step = state.tutorial;
   return step === 'buy-ember' || step === 'buy-tide' ? eggOrders[step] : null;
@@ -121,6 +126,7 @@ export const tutorial = {
   canEnter,
   visit,
   buildPlan,
+  canBuild,
   eggOrder,
   skip,
   starterEggCost,

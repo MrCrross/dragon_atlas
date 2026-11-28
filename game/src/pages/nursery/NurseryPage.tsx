@@ -20,7 +20,7 @@ function DragonRow({ dragon, open }: { dragon: Dragon; open: (id: string) => voi
   return (
     <button className="nursery-dragon" data-nursery-dragon={dragon.id} onClick={() => open(dragon.id)}>
       <DragonIdentity dragon={dragon} portraitClassName="nursery-thumb">
-        {game.SPECIES[dragon.species].element} · {age.stage(dragon.level).name}
+        {game.dragonElementLabel(dragon)} · {age.stage(dragon.level).name}
       </DragonIdentity>
       <span className="nursery-row-arrow" aria-hidden="true">
         ›
@@ -90,7 +90,9 @@ function Nursery(props: PageProps) {
   if (!building) return null;
   const job = building.type === 'den' ? building.breeding : building.eggs[nest];
   const parents =
-    building.type === 'den' && !job ? state.dragons.filter((d) => !game.parentBusy(state, d.id)) : [];
+    building.type === 'den' && !job
+      ? state.dragons.filter((d) => d.level >= game.DEN_DRAGON_LEVEL && !game.parentBusy(state, d.id))
+      : [];
   function title(site: FacilityBuilding) {
     const same = sites.filter((b) => b.type === site.type);
     return facilities[site.type] + (same.length > 1 ? ' № ' + (same.indexOf(site) + 1) : '');
@@ -199,7 +201,7 @@ function Nursery(props: PageProps) {
             ) : (
               <section className="panel nursery-sheet">
                 <h2>Родительская пара</h2>
-                <p>Для разведения нужны два свободных дракона.</p>
+                <p>Для разведения нужны два свободных дракона 6-го уровня или выше.</p>
                 <button className="btn secondary nursery-action" onClick={() => go('atlas')}>
                   Выбрать яйцо в Атласе
                 </button>

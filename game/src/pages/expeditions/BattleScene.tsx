@@ -31,13 +31,13 @@ const formations = [
 type MagicStyle = CSSProperties &
   Partial<Record<'--x' | '--feet' | '--idle-delay' | '--magic' | '--angle' | '--range', string>>;
 
-function speciesSpell(id: string): Spell {
+function speciesSpell(id: string, attackElement?: Hit['element']): Spell {
   if (spells[id]) return spells[id];
   const spec = game.SPECIES[id];
-  const element = spec.catalog?.elements[0];
+  const element = attackElement?.name ?? (game.hasAwakening(id) ? undefined : spec.catalog?.elements[0]);
   return [
     element ? 'Стихийный удар · ' + element : 'Стихийный удар',
-    glyphs[spec.affinities[0]] ?? 'spark',
+    glyphs[attackElement?.affinity ?? spec.affinities[0]] ?? 'spark',
     spec.color,
   ];
 }
@@ -153,19 +153,23 @@ export interface Encounter {
   report: BattleReport;
   stage: number;
   rival: string | null;
+  arenaRank?: number | null;
 }
 
 export function BattleScene({
   encounter,
   leave,
   rematch,
+  nextStage,
 }: {
   encounter: Encounter;
   leave: (stage: number, edit?: boolean) => void;
   rematch: () => void;
+  nextStage?: number | null;
 }) {
-  const { report, stage, rival } = encounter;
-  const arena = rival !== null;
+  const { report, stage, rival, arenaRank } = encounter;
+  const training = rival !== null;
+  const arena = Boolean(arenaRank);
   const field = useRef<HTMLDivElement>(null);
   const [play, setPlay] = useState(() => startPlayback(report));
   useEffect(() => {
@@ -195,7 +199,7 @@ export function BattleScene({
   const units = [...report.allies, ...report.enemies];
   const attacker = hit && units.find((f) => f.id === hit.attacker);
   const target = hit && units.find((f) => f.id === hit.target);
-  const spell = attacker && speciesSpell(attacker.species);
+  const spell = attacker && speciesSpell(attacker.species, hit?.element);
   const impact = play.phase === 'impact';
   const detail =
     !hit || !impact
@@ -207,7 +211,7 @@ export function BattleScene({
           : hit.effective > 1
             ? ' · преимущество стихии'
             : '';
-  const hasNext = !arena && report.win && stage + 1 < game.STAGES.length;
+  const hasNext = !arena && !training && report.win && nextStage != null;
   const round = done
     ? 'Раундов ' + (report.events[report.events.length - 1]?.round ?? 0)
     : 'Раунд ' + (hit?.round ?? 1);
@@ -239,11 +243,11 @@ export function BattleScene({
       <header className="ex-battle-head">
         <button className="ex-arena-btn ex-map-btn" type="button" data-map onClick={() => leave(stage)}>
           <Icon name="chevronLeft" size={16} />
-          {arena ? 'К соперникам' : 'К карте'}
+          {arena ? 'К Арене' : training ? 'К соперникам' : 'К карте'}
         </button>
         <div className="ex-location">
-          <small>{arena ? 'Арена видов' : 'Экспедиция ' + stageNumber(stage)}</small>
-          <h1>{rival ? game.SPECIES[rival].name : game.STAGES[stage].name}</h1>
+          <small>{arena ? 'Арена' : training ? 'Тренировка' : 'Экспедиция ' + stageNumber(stage)}</small>
+          <h1>{arena ? 'Ранг ' + arenaRank : rival ? game.SPECIES[rival].name : game.STAGES[stage].name}</h1>
         </div>
         <span className="ex-round" data-round>
           {round}
@@ -255,7 +259,7 @@ export function BattleScene({
           Мой отряд
         </div>
         <div className="ex-field-side ex-wild">
-          {arena ? 'Соперник' : 'Местные драконы'}
+          {arena || training ? 'Соперники' : 'Местные драконы'}
           <Icon name="swords" size={15} />
         </div>
         {squad(report.allies, 'ally')}
@@ -273,7 +277,7 @@ export function BattleScene({
                 <h2>{report.win ? 'Победа!' : 'Отряд отступил'}</h2>
                 {!report.win ? (
                   <small>Покормите драконов или смените отряд.</small>
-                ) : arena ? (
+                ) : training ? (
                   <small>Тренировка завершена.</small>
                 ) : (
                   report.reward && (
@@ -285,22 +289,28 @@ export function BattleScene({
               </div>
             </div>
             <div className="ex-end-actions">
-              <button className="ex-arena-btn" type="button" data-rematch onClick={rematch}>
-                Повторить бой
-              </button>
+              {(!arena || !report.win) && (
+                <button className="ex-arena-btn" type="button" data-rematch onClick={rematch}>
+                  Повторить бой
+                </button>
+              )}
               <button
                 className="ex-arena-btn ex-primary"
                 type="button"
                 data-result-primary
-                onClick={() => leave(hasNext ? stage + 1 : stage, !report.win)}
+                onClick={() => leave(hasNext ? nextStage : stage, !report.win)}
               >
                 {hasNext
-                  ? 'Следующий остров'
+                  ? 'Следующий этап'
                   : !report.win
                     ? 'Изменить отряд'
                     : arena
-                      ? 'К соперникам'
-                      : 'К карте'}
+                      ? arenaRank === game.ARENA_RANKS
+                        ? 'К Арене'
+                        : 'Следующий ранг'
+                      : training
+                        ? 'К соперникам'
+                        : 'К карте'}
                 <Icon name="chevronRight" size={15} />
               </button>
             </div>

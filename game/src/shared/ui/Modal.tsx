@@ -5,6 +5,12 @@ import { Icon } from './Icon';
 const focusable =
   ':is(button:not(:disabled), select:not(:disabled), input:not(:disabled), summary, [tabindex="0"])';
 
+const overlays: HTMLDivElement[] = [];
+
+function focusClose(overlay?: HTMLDivElement) {
+  overlay?.querySelector<HTMLElement>('.dialog-x')?.focus({ preventScroll: true });
+}
+
 export function Modal({
   label,
   onClose,
@@ -20,21 +26,28 @@ export function Modal({
 }) {
   const overlay = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
+    const current = overlay.current!;
     const previous = document.activeElement;
     const app = document.querySelector<HTMLElement>('#app');
+    const covered = overlays.at(-1);
+    if (covered) covered.hidden = true;
+    overlays.push(current);
     if (app) app.inert = true;
     document.body.classList.add('modal-open');
-    overlay.current?.querySelector<HTMLElement>('.dialog-x')?.focus({ preventScroll: true });
-    const current = overlay.current;
+    focusClose(current);
     return () => {
-      const other = [...document.querySelectorAll('.modal-overlay')].some(
-        (node) => node !== current && node.isConnected,
-      );
-      if (!other) {
+      const wasTop = overlays.at(-1) === current;
+      overlays.splice(overlays.indexOf(current), 1);
+      if (!wasTop) return;
+      const top = overlays.at(-1);
+      if (top) top.hidden = false;
+      else {
         if (app) app.inert = false;
         document.body.classList.remove('modal-open');
       }
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+      if (previous instanceof HTMLElement && previous.isConnected && (!top || top.contains(previous)))
+        previous.focus({ preventScroll: true });
+      else focusClose(top);
     };
   }, []);
 

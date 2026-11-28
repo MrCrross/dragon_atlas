@@ -1,6 +1,8 @@
 import { farms } from './farms';
+import { foodElements } from './food';
+import { addPlayerXp, buildingUnlock, ISLAND_LEVELS, playerLevel } from './progression';
 import { facilities, facilityPlans, legacyFacilitySites } from './facilities';
-import { SPECIES, STARTERS } from './species';
+import { SPECIES, STARTERS, elementHomes } from './species';
 import { tutorial } from './tutorial';
 import { lookup, recordTime, reject } from './world';
 import type { Building, GameState, Plan } from './types';
@@ -76,15 +78,25 @@ interface Clearing {
   cost: number;
 }
 
-function territory(id: string, name: string, cost: number, x: number, y: number, plots: Clearing[]) {
+function territory(
+  id: string,
+  name: string,
+  cost: number,
+  x: number,
+  y: number,
+  plots: Clearing[],
+  width = 106,
+  art = 'terrace',
+) {
   return {
     id,
     name,
     cost,
     x,
     y,
-    width: 106,
-    height: 112,
+    width,
+    height: Math.round((width * 112) / 106),
+    art,
     plots: plots.map((plot) => ({ ...plot, id: id + '-' + plot.id, x: x + plot.x, y: y + plot.y })),
   };
 }
@@ -97,12 +109,64 @@ export const TERRITORIES = [
     { id: 'birches', name: 'Берёзовая роща', kind: 'grove', x: -3, y: -16, radius: 13, cost: 30 },
     { id: 'boulders', name: 'Каменная осыпь', kind: 'rocks', x: 1, y: 22, radius: 13, cost: 35 },
   ]),
-  territory('cove', 'Янтарный берег', 220, -58, 47, [
-    { id: 'shale', name: 'Сланцевые глыбы', kind: 'rocks', x: -25, y: 1, radius: 14, cost: 25 },
-    { id: 'copse', name: 'Густая роща', kind: 'grove', x: 25, y: 3, radius: 14, cost: 35 },
-    { id: 'amber', name: 'Янтарные камни', kind: 'rocks', x: 1, y: -16, radius: 12, cost: 40 },
-    { id: 'thicket', name: 'Лесная чаща', kind: 'grove', x: -3, y: 22, radius: 13, cost: 45 },
-  ]),
+  territory(
+    'cove',
+    'Янтарный берег',
+    220,
+    -58,
+    47,
+    [
+      { id: 'shale', name: 'Сланцевые глыбы', kind: 'rocks', x: -25, y: 1, radius: 14, cost: 25 },
+      { id: 'copse', name: 'Густая роща', kind: 'grove', x: 25, y: 3, radius: 14, cost: 35 },
+      { id: 'amber', name: 'Янтарные камни', kind: 'rocks', x: 1, y: -16, radius: 12, cost: 40 },
+      { id: 'thicket', name: 'Лесная чаща', kind: 'grove', x: -3, y: 22, radius: 13, cost: 45 },
+    ],
+    106,
+    'cove',
+  ),
+  territory(
+    'pine',
+    'Сосновый остров',
+    480,
+    -192,
+    48,
+    [
+      { id: 'pines', name: 'Старые сосны', kind: 'grove', x: -35, y: 2, radius: 14, cost: 55 },
+      { id: 'quartz', name: 'Кварцевые валуны', kind: 'rocks', x: 30, y: -1, radius: 14, cost: 65 },
+      { id: 'fern', name: 'Заросли папоротника', kind: 'grove', x: -7, y: -23, radius: 14, cost: 75 },
+      { id: 'flint', name: 'Кремнёвая осыпь', kind: 'rocks', x: 4, y: 26, radius: 14, cost: 85 },
+    ],
+    142,
+    'cove',
+  ),
+  territory(
+    'wind',
+    'Ветряные холмы',
+    820,
+    296,
+    54,
+    [
+      { id: 'chalk', name: 'Меловые глыбы', kind: 'rocks', x: -34, y: 3, radius: 14, cost: 85 },
+      { id: 'juniper', name: 'Можжевеловый лес', kind: 'grove', x: 31, y: 1, radius: 14, cost: 95 },
+      { id: 'slabs', name: 'Каменные плиты', kind: 'rocks', x: -4, y: -24, radius: 14, cost: 110 },
+      { id: 'willow', name: 'Ивовая роща', kind: 'grove', x: 5, y: 28, radius: 14, cost: 125 },
+    ],
+    150,
+  ),
+  territory(
+    'sun',
+    'Солнечное плато',
+    1250,
+    466,
+    54,
+    [
+      { id: 'limestone', name: 'Известняковые скалы', kind: 'rocks', x: -36, y: -1, radius: 15, cost: 125 },
+      { id: 'acacia', name: 'Заросли акации', kind: 'grove', x: 35, y: 3, radius: 15, cost: 140 },
+      { id: 'sandstone', name: 'Плиты песчаника', kind: 'rocks', x: 0, y: -25, radius: 15, cost: 155 },
+      { id: 'woods', name: 'Роща на склоне', kind: 'grove', x: -4, y: 32, radius: 15, cost: 170 },
+    ],
+    162,
+  ),
 ];
 const TERRACE_EDGE = [
   [0.06, 0.43],
@@ -124,17 +188,41 @@ function terraceShore(t: { x: number; y: number; width: number; height: number }
 }
 const TERRACE_SHORES = TERRITORIES.map(terraceShore);
 
+const habitats = [
+  ['fire', 'Огонь', 'Огненное жилище'],
+  ['water', 'Вода', 'Водное жилище'],
+  ['wood', 'Лес', 'Лесное жилище'],
+  ['home-wind', 'Ветер', 'Ветренное жилище'],
+  ['home-earth', 'Земля', 'Земляное жилище'],
+  ['home-metal', 'Металл', 'Металлическое жилище'],
+  ['home-energy', 'Энергия', 'Энергетическое жилище'],
+  ['home-void', 'Пустота', 'Жилище Пустоты'],
+  ['home-light', 'Свет', 'Световое жилище'],
+  ['home-shadow', 'Тень', 'Теневое жилище'],
+  ['home-legend', 'Легенда', 'Жилище Легенд'],
+  ['home-divine', 'Божество', 'Жилище Божеств'],
+  ['home-ancient', 'Древ', 'Жилище Древних'],
+  ['home-primal', 'Первород', 'Первородное жилище'],
+  ['home-tyrant', 'Тиран', 'Жилище Тиранов'],
+  ['home-clan', 'Клан', 'Клановое жилище'],
+  ['home-steam', 'Пар', 'Паровое жилище'],
+  ['home-bloom', 'Цветение', 'Жилище Цветений'],
+  ['home-amber', 'Янтарь', 'Янтарное жилище'],
+  ['home-aurora', 'Сияние', 'Полярное жилище'],
+] as const;
+
 export const BUILDINGS: Record<string, Plan> = {
-  fire: { id: 'fire', kind: 'habitat', name: 'Огненное жилище', element: 'Огонь', cost: 45 },
-  water: { id: 'water', kind: 'habitat', name: 'Водное жилище', element: 'Вода', cost: 45 },
-  wood: { id: 'wood', kind: 'habitat', name: 'Лесное жилище', element: 'Лес', cost: 45 },
+  ...Object.fromEntries(
+    habitats.map(([id, element, name]) => [id, { id, element, name, kind: 'habitat' as const, cost: 45 }]),
+  ),
   ...farms,
   ...facilityPlans,
 };
 
 export function newBuilding(slot: number, type: string, now: number, x: number, y: number): Building {
   const base = { slot, type, x, y, level: 1 };
-  if (BUILDINGS[type].kind === 'farm') return { ...base, kind: 'farm', crop: null };
+  if (BUILDINGS[type].kind === 'farm')
+    return { ...base, kind: 'farm', plots: [{ crop: null, repeatId: null }], workerId: null };
   if (type === 'hatchery') return { ...base, kind: 'facility', type, eggs: [null] };
   if (type === 'den') return { ...base, kind: 'facility', type, breeding: null };
   return {
@@ -162,6 +250,20 @@ export function startingBuildings(now: number): Building[] {
 
 export function buildingAt(state: GameState, slot: number) {
   return state.buildings.find((building) => building.slot === slot);
+}
+
+export function habitatMatches(
+  type: string,
+  dragon: Pick<GameState['dragons'][number], 'species' | 'awakenedAt'>,
+) {
+  if (type.startsWith('home-'))
+    return foodElements(dragon).some((element) => element === BUILDINGS[type]?.element);
+  return SPECIES[dragon.species].affinities.includes(type);
+}
+
+export function habitatStyle(type: string) {
+  const element = BUILDINGS[type]?.element;
+  return type.startsWith('home-') && element ? (elementHomes[element] ?? 'wood') : type;
 }
 
 function foundationRadius(type: string) {
@@ -279,10 +381,14 @@ export function expandIsland(state: GameState, id: string, now = Date.now()) {
   if (state.tutorial) return reject('Расширение откроется после первых шагов.');
   const next = TERRITORIES[state.territories];
   if (!next || next.id !== id) return reject('Этот остров сейчас нельзя купить.');
+  const required = ISLAND_LEVELS[state.territories];
+  if (playerLevel(state) < required)
+    return reject('Для покупки острова нужен уровень игрока ' + required + '.');
   if (state.gold < next.cost) return reject('Для покупки острова не хватает золота.');
   recordTime(state, now);
   state.gold -= next.cost;
   state.territories++;
+  addPlayerXp(state, 15);
   return { ok: true as const, message: 'Куплен остров «' + next.name + '».' };
 }
 
@@ -296,21 +402,27 @@ export function clearPlot(state: GameState, id: string, now = Date.now()) {
   recordTime(state, now);
   state.gold -= plot.cost;
   state.clearedPlots.push(id);
+  addPlayerXp(state, 5);
   return { ok: true as const, message: 'Участок «' + plot.name + '» расчищен.' };
 }
 
 function construct(state: GameState, slot: number, type: string, x: number, y: number, now: number) {
-  if (state.tutorial && tutorial.buildPlan(state) !== type)
-    return reject('Сначала завершите текущий шаг обучения.');
+  if (!tutorial.canBuild(state, type)) return reject('Сначала завершите текущий шаг обучения.');
   const plan = BUILDINGS[type];
   const spot = placementCheck(state, type, x, y);
   if (!spot.ok) return spot;
+  const required = buildingUnlock(type);
+  if (playerLevel(state) < required) return reject('Для постройки нужен уровень игрока ' + required + '.');
+  if (type === 'den' && facilities.capacity(state, 'den') === 0)
+    return reject('Вырастите двух драконов до 6-го уровня, чтобы получить Логово разведения.');
   if ((type === 'hatchery' || type === 'den') && facilities.available(state, type) <= 0)
     return reject('Дополнительные постройки открываются за прохождение экспедиций.');
   if (state.gold < plan.cost) return reject('Недостаточно золота для строительства.');
   const building = newBuilding(slot, type, recordTime(state, now), spot.x, spot.y);
+  const first = !state.buildings.some((item) => item.type === type);
   state.gold -= plan.cost;
   state.buildings.push(building);
+  if (first) addPlayerXp(state, 5);
   if (type === 'hatchery') tutorial.advance(state, 'build-hatchery');
   if (type === 'den') tutorial.advance(state, 'build-den');
   state.buildings.sort((a, b) => a.slot - b.slot);

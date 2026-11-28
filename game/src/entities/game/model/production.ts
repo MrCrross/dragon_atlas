@@ -1,20 +1,22 @@
-import { buildingAt } from './construction';
+import { buildingAt, habitatMatches } from './construction';
 import { facilities } from './facilities';
-import { crops as CROPS, foods as FOODS, cropDuration } from './farms';
+import { cropInfo, harvestFarm, settleFarms } from './farming';
+import { FARM_PLOT_LEVELS, FARM_UPGRADE_COSTS } from './farms';
 import { addFood } from './food';
+import { addPlayerXp, farmUpgradeUnlock, playerLevel } from './progression';
 import { SPECIES, owned } from './species';
 import { tutorial } from './tutorial';
-import { HOUR, MAX_RESOURCE, MINUTE, lookup, recordTime, reject } from './world';
-import type { Crop, GameState, Habitat } from './types';
+import { HOUR, MAX_RESOURCE, MINUTE, recordTime, reject } from './world';
+import type { GameState, Habitat } from './types';
 
 export const MAX_BUILDING_LEVEL = 3;
 
-const CROP_STAGES = ['sprout', 'growing', 'flowering', 'ready'];
 export const GOLD_CAPS = [0, 90, 240, 540];
-const UPGRADE_COSTS = { habitat: [0, 60, 150, 0], farm: [0, 40, 100, 0] };
+const HABITAT_UPGRADE_COSTS = [0, 60, 150, 0];
 
 function upgradeCost(b: NonNullable<ReturnType<typeof buildingAt>>) {
-  return b.kind === 'facility' ? facilities.upgradeCost(b.type, b.level) : UPGRADE_COSTS[b.kind][b.level];
+  if (b.kind === 'facility') return facilities.upgradeCost(b.type, b.level);
+  return (b.kind === 'farm' ? FARM_UPGRADE_COSTS : HABITAT_UPGRADE_COSTS)[b.level];
 }
 
 export function dragonGoldPerHour(species: string, level: number, homeLevel = 1) {
@@ -46,22 +48,12 @@ export function settleHome(state: GameState, home: Habitat, now: number) {
 }
 
 export function tick(state: GameState, now = Date.now()) {
+  settleFarms(state, now);
   now = recordTime(state, now);
   for (const building of state.buildings) {
     if (building.kind === 'habitat') settleHome(state, building, now);
   }
   return state;
-}
-
-function cropGrowth(crop: Crop | null | undefined, now: number) {
-  if (!crop) return { cropStage: 'idle', cropProgress: 0, remainingMs: 0, canHarvest: false };
-  const duration = crop.readyAt - crop.startedAt;
-  const elapsed = Math.min(duration, Math.max(0, now - crop.startedAt));
-  const cropProgress = elapsed / duration;
-  // Each growing stage lasts one third of the crop's own planting interval.
-  // Only the exact deadline or a later time can select the final stage.
-  const cropStage = CROP_STAGES[Math.floor(cropProgress * (CROP_STAGES.length - 1))];
-  return { cropStage, cropProgress, remainingMs: duration - elapsed, canHarvest: cropStage === 'ready' };
 }
 
 export function buildingInfo(state: GameState, slot: number, now = Date.now()) {
@@ -70,6 +62,10 @@ export function buildingInfo(state: GameState, slot: number, now = Date.now()) {
   now = Math.max(state.clockAt, now);
   const home = b.kind === 'habitat';
   const rate = home ? incomePerHour(state, b) : 0;
+  const plots =
+    b.kind === 'farm' ? b.plots.map(({ crop, repeatId }) => ({ ...cropInfo(crop, now), repeatId })) : [];
+  const ready = plots.filter((plot) => plot.canHarvest);
+  const firstCrop = ready[0] ?? plots.find((plot) => plot.cropId) ?? cropInfo(null, now);
   return {
     slot,
     x: b.x,
@@ -84,10 +80,11 @@ export function buildingInfo(state: GameState, slot: number, now = Date.now()) {
     goldPerMinute: rate / 60,
     goldPerHour: rate,
     upgradeCost: upgradeCost(b),
-    cropId: b.crop ? b.crop.id : null,
-    readyAt: b.crop ? b.crop.readyAt : 0,
-    food: b.crop ? b.crop.remaining : 0,
-    ...cropGrowth(b.crop, now),
+    ...firstCrop,
+    plots,
+    workerId: b.kind === 'farm' ? b.workerId : null,
+    readyPlots: ready.length,
+    readyFood: ready.reduce((sum, plot) => sum + plot.food, 0),
   };
 }
 
@@ -96,7 +93,7 @@ export function production(state: GameState, now = Date.now()) {
   for (const b of state.buildings) {
     const info = buildingInfo(state, b.slot, now)!;
     total.gold += info.storedGold;
-    if (info.canHarvest) total.food += info.food;
+    total.food += info.readyFood;
   }
   return total;
 }
@@ -107,14 +104,25 @@ export function upgradeBuilding(state: GameState, slot: number, now = Date.now()
   if (!b) return reject('На участке нет постройки.');
   const cost = upgradeCost(b);
   if (!cost) return reject('Постройка уже достигла предельного уровня.');
+  const required = b.kind === 'farm' ? farmUpgradeUnlock(b.level + 1) : 1;
+  if (playerLevel(state) < required) return reject('Для улучшения нужен уровень игрока ' + required + '.');
   if (b.kind === 'facility' && b.type === 'den' && b.breeding)
     return reject('Сначала перенесите яйцо из логова.');
+  settleFarms(state, now);
   if (state.gold < cost) return reject('Недостаточно золота для улучшения.');
   now = recordTime(state, now);
   if (b.kind === 'habitat') settleHome(state, b, now);
   state.gold -= cost;
   b.level += 1;
+  if (
+    b.level <= 3 &&
+    !state.buildings.some((other) => other !== b && other.kind === b.kind && other.level >= b.level)
+  ) {
+    addPlayerXp(state, 5);
+  }
   if (b.kind === 'facility' && b.type === 'hatchery') b.eggs.push(null);
+  if (b.kind === 'farm' && FARM_PLOT_LEVELS.some((level) => level === b.level))
+    b.plots.push({ crop: null, repeatId: null });
   return { ok: true as const, level: b.level, message: 'Постройка улучшена до уровня ' + b.level + '.' };
 }
 
@@ -130,8 +138,7 @@ export function assignDragon(state: GameState, id: string, slot: number | null, 
   const next = slot === null ? null : buildingAt(state, slot);
   if (slot !== null) {
     if (!next || next.kind !== 'habitat') return reject('Выберите жилище для дракона.');
-    if (!SPECIES[dragon.species].affinities.includes(next.type))
-      return reject('Стихия жилища не подходит этому дракону.');
+    if (!habitatMatches(next.type, dragon)) return reject('Стихия жилища не подходит этому дракону.');
     if (old === next) return reject('Дракон уже живёт здесь.');
     if (next.residents.length >= next.level) return reject('В жилище нет свободных мест.');
   } else if (!old) return reject('У дракона пока нет жилища.');
@@ -149,6 +156,7 @@ export function assignDragon(state: GameState, id: string, slot: number | null, 
       tutorial.advance(state, 'settle-ember');
     } else if (state.tutorial === 'settle-tide' && dragon.species === 'tide') {
       state.team.push(id);
+      addFood(state, 'grain', 165);
       tutorial.advance(state, 'settle-tide');
     }
   }
@@ -169,45 +177,6 @@ export function collectHabitat(state: GameState, slot: number, now = Date.now())
   return { ok: true as const, gold, message: 'Собрано золота: ' + gold + '.' };
 }
 
-export function plant(state: GameState, slot: number, id: string, now = Date.now()) {
-  if (state.tutorial === 'plant-crop' && id !== 'grain')
-    return reject('Для первого посева выберите златозёрку.');
-  const b = buildingAt(state, slot);
-  if (!b || b.kind !== 'farm') return reject('Для посева нужна ферма.');
-  if (b.crop) return reject('Сначала соберите предыдущий урожай.');
-  const crop = lookup(CROPS, id);
-  if (!crop) return reject('Неизвестная культура.');
-  if (crop.farmType !== b.type) return reject('Эту культуру выращивает другая ферма.');
-  if (b.level < crop.minLevel) return reject('Для посева нужен уровень фермы ' + crop.minLevel + '.');
-  if (state.gold < crop.cost) return reject('Недостаточно золота на семена.');
-  now = recordTime(state, now);
-  state.gold -= crop.cost;
-  b.crop = {
-    id,
-    startedAt: now,
-    readyAt: now + cropDuration(crop, b.level),
-    plantedLevel: b.level,
-    remaining: crop.food * b.level,
-  };
-  tutorial.advance(state, 'plant-crop');
-  return { ok: true as const, crop: b.crop, message: 'Семена посеяны.' };
-}
-
-export function harvest(state: GameState, slot: number, now = Date.now()) {
-  const b = buildingAt(state, slot);
-  if (!b || b.kind !== 'farm' || !b.crop) return reject('На ферме нечего собирать.');
-  now = Math.max(state.clockAt, now);
-  if (!cropGrowth(b.crop, now).canHarvest) return reject('Урожай ещё созревает.');
-  const foodId = CROPS[b.crop.id].foodId;
-  const food = addFood(state, foodId, b.crop.remaining);
-  if (!food) return reject('Склад корма полон.');
-  recordTime(state, now);
-  b.crop.remaining -= food;
-  if (!b.crop.remaining) b.crop = null;
-  tutorial.advance(state, 'harvest-crop');
-  return { ok: true as const, food, foodId, message: FOODS[foodId].name + ' · собрано ' + food + '.' };
-}
-
 export function collectAll(state: GameState, now = Date.now()) {
   now = Math.max(state.clockAt, now);
   let gold = 0,
@@ -217,7 +186,7 @@ export function collectAll(state: GameState, now = Date.now()) {
       const result = collectHabitat(state, b.slot, now);
       if (result.ok) gold += result.gold;
     } else if (b.kind === 'farm') {
-      const result = harvest(state, b.slot, now);
+      const result = harvestFarm(state, b.slot, now);
       if (result.ok) food += result.food;
     }
   }

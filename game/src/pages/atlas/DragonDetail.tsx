@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { bonusLabel, DragonPortrait, FeedingControls, growthMilestone } from '../../entities/dragon';
+import { DragonPortrait, FeedingControls, growthMilestone } from '../../entities/dragon';
 import { age, facilities, game, tutorial, type Species } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
+import { Awakening } from './Awakening';
 import { speciesIds } from './catalog';
+import { DragonDiet, DragonHabitats, DragonResidence, DragonWork } from './DragonSettlement';
 import { ElementBadge } from './ElementBadge';
 
 const number = new Intl.NumberFormat('ru-RU');
@@ -104,6 +106,9 @@ function EggDelivery({
     );
   const nativePrice = tutorial.starterEggCost(species.id);
   const price = nativePrice || game.catalogEggCost(species.id);
+  const required = game.eggUnlock(species.id);
+  if (game.playerLevel(state) < required)
+    return <p className="detail-level">Доставка яйца откроется на {required}-м уровне игрока.</p>;
   function order() {
     const result = act((draft) =>
       nativePrice ? game.buyStarterEgg(draft, species.id) : game.buyCatalogEgg(draft, species.id),
@@ -148,7 +153,10 @@ function DetailBody({ id, ...props }: DetailProps) {
   if (!species) return null;
   const siblings = state.dragons.filter((d) => d.species === species.id);
   const level = dragon?.level ?? 1;
-  const stats = game.stats(species.id, level, dragon?.strengthenedAt);
+  const resident = dragon ?? { species: species.id, level };
+  const stats = game.stats(species.id, level, dragon?.strengthenedAt, dragon?.stars);
+  const star = dragon && game.starInfo(state, dragon);
+  const battleBonus = Math.round(100 * (game.levelBonus(dragon?.strengthenedAt, dragon?.stars) - 1));
   const milestone = meal && dragon ? growthMilestone(dragon) : '';
   return (
     <Modal
@@ -163,7 +171,7 @@ function DetailBody({ id, ...props }: DetailProps) {
           <h2>{dragon ? game.dragonLabel(dragon) : species.name}</h2>
           {species.catalog?.nameEn && <small>{species.catalog.nameEn}</small>}
           <div className="detail-tags">
-            <ElementBadge id={species.id} />
+            <ElementBadge id={species.id} dragon={dragon} />
             <span>{species.rarity}</span>
           </div>
         </header>
@@ -172,14 +180,7 @@ function DetailBody({ id, ...props }: DetailProps) {
       <div className="dragon-detail">
         <StageGallery species={species.id} level={dragon?.level} meal={meal} milestone={milestone} />
         <div className="detail-copy">
-          {species.catalog ? (
-            <p>
-              Жилища на острове · {species.affinities.map((key) => game.BUILDINGS[key].element).join(', ')}
-            </p>
-          ) : (
-            <p>{species.description}</p>
-          )}
-          <div className="food-elements">Стихии корма · {game.foodElements(species.id).join(', ')}</div>
+          {!species.catalog && <p>{species.description}</p>}
           {dragon && siblings.length > 1 && (
             <label className="detail-instance">
               Мои драконы этого вида
@@ -199,6 +200,20 @@ function DetailBody({ id, ...props }: DetailProps) {
               </select>
             </label>
           )}
+          {dragon && (
+            <>
+              <DragonResidence
+                key={dragon.id}
+                state={state}
+                go={go}
+                act={props.act}
+                notice={props.notice}
+                dragon={dragon}
+              />
+              <DragonWork state={state} go={go} id={dragon.id} />
+            </>
+          )}
+          <Awakening {...props} species={species} dragon={dragon} />
           {!dragon && <p className="detail-level">Характеристики на 1-м уровне</p>}
           {stats && (
             <div className="stats">
@@ -229,11 +244,37 @@ function DetailBody({ id, ...props }: DetailProps) {
                   {dragon.level} / {game.MAX_LEVEL}
                 </strong>
               </p>
-              {dragon.strengthenedAt && (
+              {battleBonus > 0 && (
                 <div className="growth-bonus">
-                  <Icon name="shield" size={16} /> Здоровье и атака {bonusLabel(dragon.strengthenedAt)}
+                  <Icon name="shield" size={16} /> Здоровье и атака +{battleBonus}%
                 </div>
               )}
+              <section className="dragon-stars" aria-label="Звёзды дракона">
+                <strong role="img" aria-label={(dragon.stars ?? 0) + ' из 4 звёзд'}>
+                  {'★'.repeat(dragon.stars ?? 0)}
+                  {'☆'.repeat(4 - (dragon.stars ?? 0))}
+                </strong>
+                <span>Звёздные материалы · {state.starMaterials}</span>
+                {star && (
+                  <>
+                    <small>
+                      Следующая звезда · {star.materials} мат. · {star.gold} золота
+                    </small>
+                    {star.reason && <small>{star.reason}</small>}
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      disabled={Boolean(star.reason)}
+                      onClick={() => {
+                        const result = props.act((draft) => game.upgradeStar(draft, dragon.id));
+                        props.notice(result.message);
+                      }}
+                    >
+                      Получить звезду
+                    </button>
+                  </>
+                )}
+              </section>
               <FeedingControls
                 key={dragon.id}
                 {...props}
@@ -242,6 +283,8 @@ function DetailBody({ id, ...props }: DetailProps) {
               />
             </>
           )}
+          <DragonHabitats state={state} go={go} dragon={resident} />
+          <DragonDiet state={state} go={go} dragon={resident} />
           {species.catalog || (!state.tutorial && tutorial.starterEggCost(species.id) > 0) ? (
             <EggDelivery {...props} species={species} />
           ) : null}

@@ -5,7 +5,7 @@ export type Plan = (typeof game.BUILDINGS)[string];
 export type Territory = (typeof game.TERRITORIES)[number];
 export type Point = { x: number; y: number };
 type Bounds = Point & { width: number; height: number };
-function boundsFor(territories: number): Bounds {
+export function boundsFor(territories: number): Bounds {
   const islands = game.TERRITORIES.slice(0, territories);
   const left = Math.floor(Math.min(0, ...islands.map((t) => t.x - t.width / 2)));
   const top = Math.floor(Math.min(0, ...islands.map((t) => t.y - t.height / 2)));
@@ -13,7 +13,6 @@ function boundsFor(territories: number): Bounds {
   const bottom = Math.ceil(Math.max(100, ...islands.map((t) => t.y + t.height / 2)));
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
-export const mapBounds = boundsFor(game.TERRITORIES.length);
 export function mapLayer(bounds: Bounds) {
   return {
     style: {
@@ -28,6 +27,7 @@ export function mapLayer(bounds: Bounds) {
 export type Draft = Point & {
   type: string;
   slot: number | null;
+  settleDragonId?: string;
   original: Point | null;
   grid: string;
   bounds: Bounds;
@@ -57,7 +57,10 @@ export function sprite(info: {
 }) {
   if (info.type === 'hatchery') return picture('hatchery-empty');
   if (info.type === 'den') return picture('breeding-den');
+  if (info.type.startsWith('home-')) return picture('habitats/' + info.type);
   if (game.BUILDINGS[info.type].kind !== 'farm') return picture(info.type + '-' + info.level);
+  if (info.type !== 'farm') return picture('farms/' + info.type);
+  if (info.level >= game.FARM_PLOT_LEVELS[1]) return picture('farms/farm-meadow');
   const id = info.cropId && game.CROPS[info.cropId]?.sprite;
   if (!id) return picture('farm-idle');
   return picture('farm-' + id + '-' + (info.canHarvest ? 'ready' : info.cropStage || 'sprout'));
