@@ -1,0 +1,161 @@
+import { game, shards, type ProcessKind } from '../../entities/game';
+import type { PageProps } from '../../features/game-session';
+import { useClock } from '../../shared/lib/useClock';
+import { Icon } from '../../shared/ui/Icon';
+
+export interface ShardTarget {
+  kind?: ProcessKind;
+  slot?: number;
+  onReturn?: () => void;
+}
+const items = [...shards.HOURS, 'crystal'] as const;
+const payments = [
+  ['gold', 'coin', 'золота'],
+  ['food', 'food', 'общего корма'],
+] as const;
+const format = (n: number) => n.toLocaleString('ru-RU');
+function remaining(ms: number) {
+  const seconds = Math.ceil(ms / 1000),
+    minutes = Math.ceil(seconds / 60);
+  if (seconds < 60) return seconds + ' с';
+  if (minutes < 60) return minutes + ' мин';
+  return Math.floor(minutes / 60) + ' ч' + (minutes % 60 ? ' ' + (minutes % 60) + ' мин' : '');
+}
+export function TimeShop({
+  state,
+  act,
+  notice,
+  closeModal,
+  kind,
+  slot,
+  onReturn,
+}: ShardTarget & Pick<PageProps, 'state' | 'act' | 'notice' | 'closeModal'>) {
+  const now = useClock(Boolean(kind));
+  const quote = kind ? shards.quote(game, state, kind, slot, now) : null;
+  const ms = quote?.remainingMs ?? 0,
+    cooldown = quote?.cooldownMs ?? 0;
+  const plan = shards.finishPlan(state.boosts, ms);
+  function back() {
+    closeModal();
+    onReturn?.();
+  }
+  function spend(amount: number | 'all' | 'crystal') {
+    if (!kind) return;
+    const result = act((s) => shards.accelerate(game, s, kind, slot, amount));
+    notice(result.message);
+    if (result.ok) back();
+  }
+  return (
+    <section className="shard-shop">
+      <header>
+        <span className="shard-emblem">
+          <Icon name="crystal" size={29} />
+        </span>
+        <h2>Ускорения времени</h2>
+      </header>
+      {kind ? (
+        <section className="shard-process">
+          <h3>{quote?.name ?? 'Процесс завершён'}</h3>
+          <p>{ms ? 'Осталось ' + remaining(ms) : 'Ожидание завершено'}</p>
+          {kind === 'habitat' && (
+            <p>
+              {cooldown
+                ? 'Обычные ускорения будут доступны через ' +
+                  remaining(cooldown) +
+                  '. Золото продолжает накапливаться.'
+                : 'Обычные ускорения этого жилища станут доступны снова, когда пройдёт пропущенное время.'}
+            </p>
+          )}
+          <div className="shard-actions">
+            {shards.HOURS.map((h) => (
+              <button
+                key={h}
+                className="btn secondary"
+                data-shard-spend={h}
+                disabled={!ms || cooldown > 0 || !state.boosts[h]}
+                aria-label={'Применить ускорение на ' + h + ' ч. В запасе ' + state.boosts[h]}
+                onClick={() => spend(h)}
+              >
+                −{h} ч
+              </button>
+            ))}
+          </div>
+          {cooldown === 0 && plan && Object.values(plan).reduce((a, b) => a + b, 0) >= 2 && (
+            <button className="btn shard-finish" onClick={() => spend('all')}>
+              Завершить ·{' '}
+              {Object.entries(plan)
+                .map(([h, n]) => n + ' × ' + h + ' ч')
+                .join(' + ')}
+            </button>
+          )}
+          <button
+            className="btn shard-finish"
+            data-shard-spend="crystal"
+            disabled={!ms || !state.timeCrystals}
+            onClick={() => spend('crystal')}
+          >
+            Завершить за 1 кристалл времени
+          </button>
+        </section>
+      ) : (
+        <p className="shard-guide">
+          Чтобы применить ускорение, откройте логово, инкубатор, засеянную ферму или жилище с доходом.
+        </p>
+      )}
+      <section>
+        <h3>Купить ускорение</h3>
+        <p className="shard-wallet">
+          Доступно {format(state.gold)} золота и {format(state.food)} общего корма
+        </p>
+        <table className="shard-prices">
+          <thead>
+            <tr>
+              {['Ускорение', 'В запасе', 'За золото', 'За общий корм'].map((label) => (
+                <th scope="col" key={label}>
+                  {label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => {
+              const name = item === 'crystal' ? 'кристалл времени' : 'ускорение на ' + item + ' ч';
+              const prices = item === 'crystal' ? shards.CRYSTAL_PRICE : shards.PRICES[item];
+              const count = item === 'crystal' ? state.timeCrystals : state.boosts[item];
+              return (
+                <tr key={item}>
+                  <th scope="row">{item === 'crystal' ? 'Кристалл времени' : item + ' ч'}</th>
+                  <td>{format(count)}</td>
+                  {payments.map(([key, glyph, unit]) => (
+                    <td key={key}>
+                      <button
+                        className="btn secondary"
+                        data-hours={item}
+                        data-shard-buy={key}
+                        aria-label={'Купить ' + name + ' за ' + prices[key] + ' ' + unit}
+                        disabled={state[key] < prices[key] || count >= shards.MAX_CRYSTALS}
+                        onClick={() => notice(act((s) => shards.buy(s, item, key)).message)}
+                      >
+                        <Icon name={glyph} size={15} />
+                        {format(prices[key])}
+                      </button>
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="shard-hint">
+          Один редкий кристалл времени мгновенно завершает один процесс любой длительности.
+        </p>
+      </section>
+      {(kind || onReturn) && (
+        <button className="text-btn shard-back" onClick={back}>
+          <Icon name="chevronLeft" size={15} />
+          Вернуться
+        </button>
+      )}
+    </section>
+  );
+}

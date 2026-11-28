@@ -1,0 +1,11 @@
+# Индекс зависимостей содержит исходники приложения, тесты и инструменты сборки.
+/references/
+/game/www/assets/
+/game/www/app.js
+/game/coverage/
+/game/dist/
+/game/android/.local/
+/game/android/build/
+/game/node_modules/
+/.venv-graphify/
+/graphify-out/

@@ -1,0 +1,1 @@
+export { FoodMark } from './FoodMark';

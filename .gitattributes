@@ -1,0 +1,4 @@
+# The catalog importer compares these generated files byte for byte.
+/game/src/entities/game/model/catalog.json text eol=lf
+/game/art-status.json text eol=lf
+/game/DRAGONS.md text eol=lf

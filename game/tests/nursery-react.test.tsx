@@ -1,0 +1,99 @@
+import { act, fireEvent, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { game } from '../src/entities/game';
+import { NurseryPage } from '../src/pages/nursery';
+import { duration } from '../src/pages/nursery/model';
+import { renderScreen } from './atlas-react-fixture';
+
+afterEach(() => vi.useRealTimers());
+
+describe('логово и инкубатор', () => {
+  it('обновляет прогноз и стоимость с сохранением фокуса и существующих DOM-элементов', () => {
+    renderScreen((props) => <NurseryPage {...props} />);
+    const first = screen.getByRole('combobox', { name: 'Первый родитель' }) as HTMLSelectElement;
+    const second = screen.getByRole('combobox', { name: 'Второй родитель' }) as HTMLSelectElement;
+    const title = screen.getByRole('heading', { name: 'Свободное логово' });
+    expect(screen.getByRole('heading', { name: 'Туманник' })).toBeTruthy();
+    first.focus();
+    fireEvent.change(first, { target: { value: 'grove' } });
+    expect(screen.getByRole('heading', { name: 'Лотосник' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Свободное логово' })).toBe(title);
+    expect(screen.getByRole('combobox', { name: 'Первый родитель' })).toBe(first);
+    expect(screen.getByRole('combobox', { name: 'Второй родитель' })).toBe(second);
+    expect(document.activeElement).toBe(first);
+    expect(Array.from(second.options).find((option) => option.value === 'grove')?.disabled).toBe(true);
+  });
+
+  it('ведёт пару от выбора до вылупления с реальными таймерами игрового процесса', () => {
+    vi.useFakeTimers();
+    const view = renderScreen((props) => <NurseryPage {...props} />);
+    const gold = view.world().gold;
+    fireEvent.click(screen.getByRole('button', { name: 'Начать разведение' }));
+    expect(view.world().gold).toBe(gold - game.breedCost('ember', 'tide'));
+    expect(screen.queryByRole('button', { name: /Перенести в инкубатор/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Ускорить' }));
+    expect(view.openShards).toHaveBeenCalledWith('breeding');
+    act(() => vi.advanceTimersByTime(game.breedDuration('mist')));
+    fireEvent.click(screen.getByRole('button', { name: 'Перенести в инкубатор' }));
+    expect(view.world().egg?.species).toBe('mist');
+    expect(view.world().breeding).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Инкубатор' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ускорить' }));
+    expect(view.openShards).toHaveBeenCalledWith('egg');
+    act(() => vi.advanceTimersByTime(game.hatchDuration('mist')));
+    fireEvent.click(screen.getByRole('button', { name: 'Вылупить дракона' }));
+    expect(game.owned(view.world(), 'mist')?.level).toBe(1);
+    expect(view.world().egg).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Свободное гнездо' })).toBeTruthy();
+  });
+
+  it('открывает готовую кладку и учитывает занятое гнездо, даже после перезапуска', () => {
+    const now = Date.now();
+    const view = renderScreen(
+      (props) => <NurseryPage {...props} />,
+      (draft) => {
+        draft.egg = { species: 'mist', startedAt: now - 5000, readyAt: now - 1, parents: ['ember', 'tide'] };
+        draft.breeding = {
+          species: 'amber',
+          startedAt: now - 5000,
+          readyAt: now - 1,
+          parents: ['grove', 'ember'],
+        };
+      },
+    );
+    expect(screen.getByRole('heading', { name: 'Пора вылупляться' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Логово разведения' }));
+    expect(
+      (screen.getByRole('button', { name: 'Перенести в инкубатор' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(game.load(view.storage).breeding?.species).toBe('amber');
+    fireEvent.click(screen.getByRole('button', { name: /Листокрыл/ }));
+    expect(view.openDragon).toHaveBeenCalledWith('grove');
+  });
+
+  it('различает особей одного вида и блокирует разведение при нехватке золота', () => {
+    renderScreen(
+      (props) => <NurseryPage {...props} target="den" />,
+      (draft) => {
+        draft.dragons.push({ id: 'tide~2', species: 'tide', level: 1 });
+        draft.gold = 0;
+      },
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Первый родитель' }), {
+      target: { value: 'tide~2' },
+    });
+    expect(screen.getByRole('heading', { name: 'Приливник' })).toBeTruthy();
+    expect(screen.getByText(/ещё один дракон этого вида/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Начать разведение' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(screen.getByText(/Нужно ещё 30 золота/)).toBeTruthy();
+  });
+
+  it('показывает большие сроки яиц в днях и часах', () => {
+    expect(duration(24 * 3_600_000 + 3_600_000)).toBe('1 д 1 ч');
+    expect(duration(3_660_000)).toBe('1 ч 1 мин');
+    expect(duration(59_100)).toBe('1:00');
+    expect(duration(-5000)).toBe('0:00');
+  });
+});

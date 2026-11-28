@@ -1,0 +1,194 @@
+import catalogData from './catalog.json';
+import type { CatalogEntry, Dragon, GameState, Species } from './types';
+
+export const MAX_LEVEL = 30;
+
+export const STARTERS = ['ember', 'tide', 'grove'];
+
+function species(
+  id: string,
+  name: string,
+  element: string,
+  description: string,
+  rarity: string,
+  color: string,
+  affinities: string[],
+  hp: number,
+  attack: number,
+  speed: number,
+): Species {
+  return {
+    id,
+    name,
+    element,
+    description,
+    rarity,
+    color,
+    affinities,
+    hp,
+    attack,
+    speed,
+    sprite: 'assets/settlement/' + id + '.webp',
+  };
+}
+
+export const SPECIES: Record<string, Species> = {
+  ember: species(
+    'ember',
+    'Искрик',
+    'Огонь',
+    'Греет базальтовые утёсы на рассвете. На бегу с кончика хвоста слетают искры.',
+    'Обычный',
+    '#ee955d',
+    ['fire'],
+    72,
+    18,
+    17,
+  ),
+  tide: species(
+    'tide',
+    'Приливник',
+    'Вода',
+    'Дремлет в приливных заводях. Перед штормом его гребень светится под водой.',
+    'Обычный',
+    '#5cb8cf',
+    ['water'],
+    87,
+    15,
+    14,
+  ),
+  grove: species(
+    'grove',
+    'Листокрыл',
+    'Лес',
+    'Прячет гнездо в кронах. Весной на перепонках крыльев распускаются почки.',
+    'Обычный',
+    '#79b878',
+    ['wood'],
+    79,
+    16,
+    16,
+  ),
+  mist: species(
+    'mist',
+    'Туманник',
+    'Пар',
+    'Над тёплыми источниками от его дыхания поднимается серебристый туман.',
+    'Редкий',
+    '#94a9cf',
+    ['fire', 'water'],
+    84,
+    20,
+    18,
+  ),
+  bloom: species(
+    'bloom',
+    'Лотосник',
+    'Цветение',
+    'Его легко спутать с цветком, пока он не нырнёт за светящимся мотыльком.',
+    'Редкий',
+    '#a9be80',
+    ['water', 'wood'],
+    102,
+    16,
+    16,
+  ),
+  amber: species(
+    'amber',
+    'Янтарник',
+    'Янтарь',
+    'Лесная смола застывает на его чешуе, образуя тёплый золотистый панцирь.',
+    'Редкий',
+    '#deb16b',
+    ['fire', 'wood'],
+    95,
+    19,
+    14,
+  ),
+  aurora: species(
+    'aurora',
+    'Сиянокрыл',
+    'Сияние',
+    'Выше облаков его крылья ловят свет сразу трёх стихий архипелага.',
+    'Легендарный',
+    '#bc92db',
+    ['fire', 'water', 'wood'],
+    106,
+    22,
+    19,
+  ),
+};
+
+export const NATIVE_SPECIES = Object.keys(SPECIES);
+// The archipelago has three kinds of homes. Keep the catalogue's own
+// elements and numbers intact, and map housing to the existing island rules.
+const elementHomes: Record<string, string> = {
+  Огонь: 'fire',
+  Энергия: 'fire',
+  Свет: 'fire',
+  Тиран: 'fire',
+  Божество: 'fire',
+  Вода: 'water',
+  Ветер: 'water',
+  Тень: 'water',
+  Пустота: 'water',
+  Первород: 'water',
+  Зелень: 'wood',
+  Земля: 'wood',
+  Металл: 'wood',
+  Древ: 'wood',
+  Легенда: 'wood',
+};
+const catalog: CatalogEntry[] = catalogData;
+for (const row of catalog) {
+  const homes = [...new Set(row.elements.map((element) => elementHomes[element]).filter(Boolean))];
+  const s = species(
+    row.id,
+    row.nameRu,
+    row.elements.join(' · ') || 'Стихия неизвестна',
+    '',
+    row.rarity || 'Редкость неизвестна',
+    row.visualCues.palette[0] || '#818c75',
+    homes.length ? homes : ['fire', 'water', 'wood'],
+    row.stats.health ?? 79,
+    row.stats.attack ?? 16,
+    16,
+  );
+  s.catalog = row;
+  s.sprite = 'assets/dragons/' + row.id + '.webp';
+  SPECIES[row.id] = s;
+}
+
+// Native elements are expressed in the same vocabulary as the catalogue so
+// an island dragon can pass its elements on to catalogue offspring and vice versa.
+const nativeElements: Record<string, string> = { fire: 'Огонь', water: 'Вода', wood: 'Зелень' };
+export const inheritedElements = new Map(
+  Object.values(SPECIES).map((s) => [
+    s.id,
+    s.catalog ? s.catalog.elements : s.affinities.map((home) => nativeElements[home]),
+  ]),
+);
+
+export function known(id: unknown): id is string {
+  return typeof id === 'string' && Object.prototype.hasOwnProperty.call(SPECIES, id);
+}
+
+export function owned(state: GameState, id: string) {
+  return state.dragons.find((dragon) => dragon.id === id);
+}
+
+export function dragonLabel(dragon: Dragon) {
+  const number = dragon.id.split('~')[1];
+  return SPECIES[dragon.species].name + (number ? ' №' + number : '');
+}
+
+export function collectionCount(state: GameState) {
+  return new Set(state.dragons.map((dragon) => dragon.species)).size;
+}
+
+export function newDragon(state: GameState, species: string) {
+  const ids = new Set(state.dragons.map((dragon) => dragon.id));
+  let id = species;
+  for (let number = 2; ids.has(id); number++) id = species + '~' + number;
+  return { id, species, level: 1 };
+}

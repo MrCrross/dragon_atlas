@@ -1,0 +1,26 @@
+# Android packages and local signing material
+*.apk
+*.xapk
+*.aab
+*.idsig
+*.p12
+*.jks
+*.keystore
+/game/android/.local/
+/game/android/build/
+/game/android/.gradle/
+/game/android/local.properties
+/game/dist/
+
+# Built web bundle, dependencies and test reports
+/game/www/app.js
+/game/node_modules/
+/game/coverage/
+
+# Local archives and reference material
+/references/
+
+# Local Graphify environment and generated graphs
+/.venv-graphify/
+graphify-out/
+__pycache__/

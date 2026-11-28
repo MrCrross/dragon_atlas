@@ -1,0 +1,54 @@
+#balance-crystals {
+  flex: none;
+  border: 0;
+  padding: 4px 2px;
+  background: transparent;
+  color: #daf0d7;
+}
+#balance-crystals:hover { filter: brightness(1.16); }
+.shard-plus { color: #ecdaab; font-size: .86em; }
+.on-island .balance #balance-crystals { min-width: 0; padding-inline: 7px; gap: 3px; }
+.on-island .balance #balance-crystals svg { display: block; }
+.on-island .balance #balance-crystals::before { display: none; }
+
+.modal-overlay .dialog:has(.shard-shop) { width: min(470px, 100%); }
+.shard-shop { width: 100%; padding: 27px clamp(18px, 4vw, 30px); color: var(--ink); }
+.shard-shop header { display: flex; align-items: center; gap: 12px; padding-right: 20px; }
+.shard-emblem {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 43px;
+  height: 47px;
+  background: #254c40;
+  border: 1px solid #bcaa71;
+  border-radius: 45% 45% 48% 48%;
+}
+.shard-shop h2 { margin: 0; font: 700 clamp(24px, 5vw, 31px)/1.05 var(--serif); }
+.shard-wallet, .shard-guide, .shard-process p { color: var(--muted); }
+.shard-wallet { margin: 0 0 12px; font-size: 13px; }
+.shard-hint { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.shard-guide { margin: 18px 0; line-height: 1.45; }
+.shard-shop h3 { margin: 0 0 9px; font: 650 22px/1.15 var(--serif); }
+.shard-process { padding-block: 13px 16px; margin-block: 15px; border-block: 1px solid var(--line); }
+.shard-process p { margin: -3px 0 10px; font-size: 14px; }
+.shard-prices { width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; font-size: 14px; }
+.shard-prices thead th { color: var(--muted); font-size: 12px; line-height: 1.1; font-weight: 600; padding-bottom: 6px; }
+.shard-prices th:first-child { text-align: left; }
+.shard-prices td { text-align: center; }
+.shard-prices tbody :is(th,td) { border-top: 1px solid var(--line); padding: 4px 2px; }
+.shard-prices .btn { width: 100%; white-space: nowrap; padding: 8px 4px; font-size: 14px; }
+.shard-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.shard-actions .btn { padding: 9px 12px; font-size: 14px; }
+.shard-finish { margin-top: 8px; }
+.shard-finish[data-shard-spend="crystal"] { display: block; }
+.shard-shop [hidden], .island-panel [data-ip-action="rush"][hidden] { display: none; }
+.shard-back { display: inline-flex; gap: 5px; align-items: center; margin-top: 18px; padding: 5px 0; color: var(--green); }
+.ip-income [data-ip-action="rush"] { grid-column: 1 / -1; justify-self: start; }
+.ip-growing [data-ip-action="rush"] { margin-top: 7px; }
+@media (max-width: 430px) {
+  .on-island .balance #balance-crystals { padding-inline: 4px; gap: 2px; }
+  .on-island .masthead .brand { min-width: 0; }
+  .on-island .island-heading { min-width: 0; overflow: hidden; }
+  .on-island .island-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

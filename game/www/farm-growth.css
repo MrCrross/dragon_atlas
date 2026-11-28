@@ -1,0 +1,20 @@
+.structure > .farm-growth-previous {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.structure > .farm-growth-previous.fading {
+  animation: farm-growth-reveal 420ms ease-out both;
+}
+
+@keyframes farm-growth-reveal {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .structure > .farm-growth-previous.fading { animation-duration: 1ms; }
+}

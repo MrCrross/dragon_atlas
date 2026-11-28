@@ -1,0 +1,168 @@
+.nursery-page {
+  color: #253c33;
+}
+.nursery-heading,
+.nursery-total,
+.nursery-countdown,
+.nursery-countdown span,
+.nursery-terms,
+.nursery-terms span {
+  display: flex;
+  align-items: center;
+}
+.nursery-heading { justify-content: space-between; gap: 1rem; }
+.nursery-heading .eyebrow { margin: 0 0 .35rem; }
+.nursery-heading h1 { margin: 0; }
+.nursery-total {
+  gap: .5rem;
+  color: #536451;
+  font-size: .85rem;
+  white-space: nowrap;
+}
+.nursery-total b { color: #284735; font-variant-numeric: tabular-nums; }
+.nursery-layout {
+  display: grid;
+  grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr);
+  align-items: start;
+  gap: clamp(1rem, 2.2vw, 2rem);
+}
+.nursery-nest,
+.nursery-sheet {
+  min-width: 0;
+  background: #faf7ec;
+  border: 1px solid #d3cfb9;
+  border-radius: 14px;
+}
+.nursery-nest { padding: 0; overflow: hidden; }
+.nursery-art {
+  width: 100%;
+  height: clamp(190px, 26vw, 320px);
+  overflow: hidden;
+  background: #cfbd90;
+  border-bottom: 1px solid #c4ba9d;
+}
+.nursery-illustration { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 50%; }
+.nursery-nest-info,
+.nursery-sheet { padding: clamp(16px, 2.1vw, 30px); }
+.nursery-nest h2,
+.nursery-sheet h2 { margin: 0 0 .65rem; }
+.nursery-sheet h2 { margin-bottom: 1.2rem; }
+.nursery-nest-info p,
+.nursery-hint p,
+.nursery-result p { margin: 0; color: #586252; line-height: 1.5; }
+.nursery-parents,
+.nursery-roster { display: grid; gap: .6rem; }
+.nursery-parent,
+.nursery-dragon {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  gap: .9rem;
+  align-items: center;
+  min-height: 62px;
+  padding: .45rem .7rem;
+  text-align: left;
+  color: #233f32;
+  background: #fffdf5;
+  border: 1px solid #d9d5c1;
+  border-radius: 9px;
+}
+.nursery-parent:focus-within,
+.nursery-dragon:focus-visible { outline: 2px solid #24744f; outline-offset: 1px; }
+.nursery-parent:hover,
+.nursery-dragon:hover { border-color: #8c9b75; }
+.nursery-thumb {
+  display: block;
+  width: 47px;
+  height: 47px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid #c8bea3;
+  object-fit: cover;
+}
+.nursery-parent span,
+.nursery-dragon span:not(.nursery-row-arrow) { display: grid; flex: 1; min-width: 0; gap: .15rem; }
+.nursery-parent small,
+.nursery-dragon small,
+.nursery-result small {
+  color: #64715f;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.nursery-parent select {
+  display: block;
+  padding: .06rem 0;
+  margin: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: #243f33;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.nursery-dragon { font: inherit; cursor: pointer; }
+.nursery-row-arrow { margin-left: auto; font-size: 1.4rem; color: #66765d; }
+.nursery-result,
+.nursery-hint {
+  margin-top: 1rem;
+  padding: 1rem .2rem;
+  border-block: 1px dashed #c8c7ae;
+}
+.nursery-result { display: flex; align-items: center; gap: .9rem; }
+.nursery-result .nursery-thumb { width: 58px; height: 58px; }
+.nursery-result h3 { margin: .15rem 0; }
+.nursery-result p,
+.nursery-hint p { font-size: .85rem; }
+.nursery-hint p { margin-top: .27rem; }
+.nursery-terms { flex-wrap: wrap; gap: .4rem 1.1rem; margin: 1rem 0; }
+.nursery-terms span,
+.nursery-countdown span { gap: .4rem; color: #52634e; font-size: .85rem; }
+.nursery-terms b { color: #2a4834; }
+.nursery-shortage { color: #874d2a; font-size: .85rem; margin: .3rem 0 .8rem; }
+.nursery-page .nursery-action { margin-top: .8rem; }
+.nursery-sheet .nursery-action { width: 100%; }
+.nursery-terms + .nursery-action,
+.nursery-shortage + .nursery-action { margin-top: 0; }
+.nursery-action:disabled { opacity: .55; cursor: default; }
+.nursery-countdown { justify-content: space-between; margin: 1rem 0 .4rem; }
+.nursery-countdown strong { font-variant-numeric: tabular-nums; }
+.nursery-progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  border: 0;
+  border-radius: 5px;
+  overflow: hidden;
+  appearance: none;
+  background: #e3dfca;
+  accent-color: #307456;
+}
+.nursery-progress::-webkit-progress-bar { background: #e3dfca; }
+.nursery-progress::-webkit-progress-value { background: #307456; }
+.nursery-progress::-moz-progress-bar { background: #307456; }
+.nursery-tabs { display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 1rem; }
+.nursery-tabs button { display:inline-flex; align-items:center; gap:.45rem; padding:.3rem .85rem .3rem .45rem; color:#425647; border:1px solid #cccab7; border-radius:24px; background:#f3efe0; font-weight:650; }
+.nursery-tabs button[aria-pressed="true"] { background:#2f5144; color:#fff1cd; border-color:#2f5144; }
+.nursery-tabs img { width:32px; height:32px; object-fit:contain; }
+.nursery-diorama { position:relative; isolation:isolate; background:radial-gradient(ellipse at 50% 73%,#bacb85 0%,#d5d6a5 49%,#c0d3b5 73%,#95b8a9); }
+.nursery-diorama::before { content:""; position:absolute; inset:72% 12% 8%; border-radius:50%; background:#6c7c46; filter:blur(9px); opacity:.28; }
+.nursery-facility { position:absolute; inset:4% 8% 10%; width:84%; height:86%; object-fit:contain; }
+.nest-resident { position:absolute; bottom:11%; width:25%; height:37%; object-fit:contain; filter:drop-shadow(1px 3px 2px #45513080); transform-origin:center bottom; }
+.nest-0 { left:23%; transform:scaleX(-1); }.nest-1 { right:22%; }.nest-only { left:36%; width:28%; }
+@media(prefers-reduced-motion:no-preference) { .nest-only { animation:nest-rock 3.2s ease-in-out infinite; } @keyframes nest-rock { 43%,58% { transform:rotate(0) } 46% { transform:rotate(4deg) } 52% { transform:rotate(-3deg) } } }
+@media (max-width: 700px) {
+  .nursery-layout { grid-template-columns: minmax(0, 1fr); }
+  .nursery-nest { display: grid; grid-template-columns: minmax(90px, 32%) minmax(0, 1fr); }
+  .nursery-art { height: 100%; min-height: 145px; border: 0; }
+  .nursery-nest-info { align-self: center; }
+}
+@media (max-width: 390px) {
+  .nursery-heading { flex-wrap: wrap; gap: .4rem; }
+  .nursery-nest { grid-template-columns: 86px minmax(0, 1fr); }
+  .nursery-nest-info { padding: 14px; }
+}

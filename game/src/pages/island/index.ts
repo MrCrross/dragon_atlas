@@ -1,0 +1,1 @@
+export { IslandPage } from './IslandPage';

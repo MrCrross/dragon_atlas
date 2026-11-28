@@ -1,0 +1,4290 @@
+{
+  "catalogTotal": 823,
+  "ready": [
+    {
+      "id": "dml-1596",
+      "nameRu": "4 Крыла",
+      "nameEn": "Quadwing Dragon",
+      "sprite": "www/assets/dragons/dml-1596.webp"
+    },
+    {
+      "id": "dml-1042",
+      "nameRu": "Авокадо",
+      "nameEn": "Avocado Dragon",
+      "sprite": "www/assets/dragons/dml-1042.webp"
+    },
+    {
+      "id": "dml-518",
+      "nameRu": "Агава",
+      "nameEn": "Agave Dragon",
+      "sprite": "www/assets/dragons/dml-518.webp"
+    },
+    {
+      "id": "dml-510",
+      "nameRu": "Агент",
+      "nameEn": "Agent Dragon",
+      "sprite": "www/assets/dragons/dml-510.webp"
+    },
+    {
+      "id": "dml-743",
+      "nameRu": "Агнес",
+      "nameEn": "Agnes Dragon",
+      "sprite": "www/assets/dragons/dml-743.webp"
+    },
+    {
+      "id": "dml-5296",
+      "nameRu": "Адатз",
+      "nameEn": "Adatz Dragon",
+      "sprite": "www/assets/dragons/dml-5296.webp"
+    },
+    {
+      "id": "dml-1866",
+      "nameRu": "Адский",
+      "nameEn": "Hellfire Dragon",
+      "sprite": "www/assets/dragons/dml-1866.webp"
+    },
+    {
+      "id": "dml-1865",
+      "nameRu": "Аид",
+      "nameEn": "Hades Dragon",
+      "sprite": "www/assets/dragons/dml-1865.webp"
+    },
+    {
+      "id": "dml-4810",
+      "nameRu": "Айсберг",
+      "nameEn": "Iceberg Dragon",
+      "sprite": "www/assets/dragons/dml-4810.webp"
+    },
+    {
+      "id": "dml-734",
+      "nameRu": "Академик",
+      "nameEn": "Academic Dragon",
+      "sprite": "www/assets/dragons/dml-734.webp"
+    },
+    {
+      "id": "dml-5250",
+      "nameRu": "Академия",
+      "nameEn": "Academy Dragon",
+      "sprite": "www/assets/dragons/dml-5250.webp"
+    },
+    {
+      "id": "dml-1603",
+      "nameRu": "Аксолотль",
+      "nameEn": "Axolotl Dragon",
+      "sprite": "www/assets/dragons/dml-1603.webp"
+    },
+    {
+      "id": "dml-6050",
+      "nameRu": "Алая Чешуя",
+      "nameEn": "Crimson Scale Dragon",
+      "sprite": "www/assets/dragons/dml-6050.webp"
+    },
+    {
+      "id": "dml-5916",
+      "nameRu": "Али-Баба",
+      "nameEn": "Ali Baba Dragon",
+      "sprite": "www/assets/dragons/dml-5916.webp"
+    },
+    {
+      "id": "dml-1679",
+      "nameRu": "Алмаз",
+      "nameEn": "Gem Dragon",
+      "sprite": "www/assets/dragons/dml-1679.webp"
+    },
+    {
+      "id": "dml-752",
+      "nameRu": "Алоха",
+      "nameEn": "Aloha Dragon",
+      "sprite": "www/assets/dragons/dml-752.webp"
+    },
+    {
+      "id": "dml-2950",
+      "nameRu": "Алоэ",
+      "nameEn": "Aloe Dragon",
+      "sprite": "www/assets/dragons/dml-2950.webp"
+    },
+    {
+      "id": "dml-6058",
+      "nameRu": "Алый Рот",
+      "nameEn": "Red Jaw Dragon",
+      "sprite": "www/assets/dragons/dml-6058.webp"
+    },
+    {
+      "id": "dml-5087",
+      "nameRu": "Альпийский",
+      "nameEn": "Tracht Dragon",
+      "sprite": "www/assets/dragons/dml-5087.webp"
+    },
+    {
+      "id": "dml-2457",
+      "nameRu": "Амазонка",
+      "nameEn": "Amazon Dragon",
+      "sprite": "www/assets/dragons/dml-2457.webp"
+    },
+    {
+      "id": "dml-5147",
+      "nameRu": "Аматэрасу",
+      "nameEn": "Amaterasu Dragon",
+      "sprite": "www/assets/dragons/dml-5147.webp"
+    },
+    {
+      "id": "dml-766",
+      "nameRu": "Амура",
+      "nameEn": "Amoura",
+      "sprite": "www/assets/dragons/dml-766.webp"
+    },
+    {
+      "id": "dml-4783",
+      "nameRu": "Амфибия",
+      "nameEn": "Amphibian Dragon",
+      "sprite": "www/assets/dragons/dml-4783.webp"
+    },
+    {
+      "id": "dml-5283",
+      "nameRu": "Амэ-но-Удзумэ",
+      "nameEn": "Ame-no-Uzume Dragon",
+      "sprite": "www/assets/dragons/dml-5283.webp"
+    },
+    {
+      "id": "dml-1647",
+      "nameRu": "Ангелок",
+      "nameEn": "Li'l Angel Dragon",
+      "sprite": "www/assets/dragons/dml-1647.webp"
+    },
+    {
+      "id": "dml-2192",
+      "nameRu": "Анубис",
+      "nameEn": "Anubis Dragon",
+      "sprite": "www/assets/dragons/dml-2192.webp"
+    },
+    {
+      "id": "dml-1671",
+      "nameRu": "Апельсин",
+      "nameEn": "Orange Dragon",
+      "sprite": "www/assets/dragons/dml-1671.webp"
+    },
+    {
+      "id": "dml-835",
+      "nameRu": "Апокалипсис",
+      "nameEn": "Apocalypse Dragon",
+      "sprite": "www/assets/dragons/dml-835.webp"
+    },
+    {
+      "id": "dml-936",
+      "nameRu": "Аполлон",
+      "nameEn": "Apollo Dragon",
+      "sprite": "www/assets/dragons/dml-936.webp"
+    },
+    {
+      "id": "dml-2461",
+      "nameRu": "Апофис",
+      "nameEn": "Apep Dragon",
+      "sprite": "www/assets/dragons/dml-2461.webp"
+    },
+    {
+      "id": "dml-1989",
+      "nameRu": "Арбитр",
+      "nameEn": "Referee Dragon",
+      "sprite": "www/assets/dragons/dml-1989.webp"
+    },
+    {
+      "id": "dml-1663",
+      "nameRu": "Арбуз",
+      "nameEn": "Melon Dragon",
+      "sprite": "www/assets/dragons/dml-1663.webp"
+    },
+    {
+      "id": "dml-873",
+      "nameRu": "Арес",
+      "nameEn": "Ares Dragon",
+      "sprite": "www/assets/dragons/dml-873.webp"
+    },
+    {
+      "id": "dml-869",
+      "nameRu": "Арктический",
+      "nameEn": "Arctic Dragon",
+      "sprite": "www/assets/dragons/dml-869.webp"
+    },
+    {
+      "id": "dml-2122",
+      "nameRu": "Ароматный",
+      "nameEn": "Perfume Dragon",
+      "sprite": "www/assets/dragons/dml-2122.webp"
+    },
+    {
+      "id": "dml-5276",
+      "nameRu": "Артемида",
+      "nameEn": "Artemis Dragon",
+      "sprite": "www/assets/dragons/dml-5276.webp"
+    },
+    {
+      "id": "dml-3595",
+      "nameRu": "Артоба",
+      "nameEn": "Artoba Dragon",
+      "sprite": "www/assets/dragons/dml-3595.webp"
+    },
+    {
+      "id": "dml-862",
+      "nameRu": "Архангел",
+      "nameEn": "Archangel Dragon",
+      "sprite": "www/assets/dragons/dml-862.webp"
+    },
+    {
+      "id": "dml-5254",
+      "nameRu": "Арья",
+      "nameEn": "Arya Dragon",
+      "sprite": "www/assets/dragons/dml-5254.webp"
+    },
+    {
+      "id": "dml-916",
+      "nameRu": "Ассасин",
+      "nameEn": "Assassin Dragon",
+      "sprite": "www/assets/dragons/dml-916.webp"
+    },
+    {
+      "id": "dml-3371",
+      "nameRu": "Астероид",
+      "nameEn": "Asteroid Dragon",
+      "sprite": "www/assets/dragons/dml-3371.webp"
+    },
+    {
+      "id": "dml-4854",
+      "nameRu": "Астролог",
+      "nameEn": "Astrologist Dragon",
+      "sprite": "www/assets/dragons/dml-4854.webp"
+    },
+    {
+      "id": "dml-1913",
+      "nameRu": "Головоломка",
+      "nameEn": "Puzzle Dragon",
+      "sprite": "www/assets/dragons/dml-1913.webp"
+    },
+    {
+      "id": "dml-5284",
+      "nameRu": "Гор",
+      "nameEn": "Horus Dragon",
+      "sprite": "www/assets/dragons/dml-5284.webp"
+    },
+    {
+      "id": "dml-1655",
+      "nameRu": "Горгулья",
+      "nameEn": "Gargoyle Dragon",
+      "sprite": "www/assets/dragons/dml-1655.webp"
+    },
+    {
+      "id": "dml-5654",
+      "nameRu": "Гордость",
+      "nameEn": "Pride Dragon",
+      "sprite": "www/assets/dragons/dml-5654.webp"
+    },
+    {
+      "id": "dml-2543",
+      "nameRu": "Горилла",
+      "nameEn": "Gorilla Dragon",
+      "sprite": "www/assets/dragons/dml-2543.webp"
+    },
+    {
+      "id": "dml-4423",
+      "nameRu": "Горный",
+      "nameEn": "Alpine Dragon",
+      "sprite": "www/assets/dragons/dml-4423.webp"
+    },
+    {
+      "id": "dml-5933",
+      "nameRu": "Горящий",
+      "nameEn": "Burning Dragon",
+      "sprite": "www/assets/dragons/dml-5933.webp"
+    },
+    {
+      "id": "dml-2136",
+      "nameRu": "Гравий",
+      "nameEn": "Gravelis",
+      "sprite": "www/assets/dragons/dml-2136.webp"
+    },
+    {
+      "id": "dml-4004",
+      "nameRu": "Гран-При",
+      "nameEn": "Grand Prize Dragon",
+      "sprite": "www/assets/dragons/dml-4004.webp"
+    },
+    {
+      "id": "dml-2499",
+      "nameRu": "Гриб",
+      "nameEn": "Fungus Dragon",
+      "sprite": "www/assets/dragons/dml-2499.webp"
+    },
+    {
+      "id": "dml-2547",
+      "nameRu": "Грифон",
+      "nameEn": "Gryphon Dragon",
+      "sprite": "www/assets/dragons/dml-2547.webp"
+    },
+    {
+      "id": "dml-5103",
+      "nameRu": "Громила",
+      "nameEn": "Shade Brute Dragon",
+      "sprite": "www/assets/dragons/dml-5103.webp"
+    },
+    {
+      "id": "dml-653",
+      "nameRu": "Громоволк",
+      "nameEn": "Thunder Wolf",
+      "sprite": "www/assets/dragons/dml-653.webp"
+    },
+    {
+      "id": "dml-1623",
+      "nameRu": "Грязь",
+      "nameEn": "Mud Dragon",
+      "sprite": "www/assets/dragons/dml-1623.webp"
+    },
+    {
+      "id": "dml-1833",
+      "nameRu": "Гуань Ди",
+      "nameEn": "Guan Di Dragon",
+      "sprite": "www/assets/dragons/dml-1833.webp"
+    },
+    {
+      "id": "dml-5600",
+      "nameRu": "Гунхильда",
+      "nameEn": "Gunhilda Dragon",
+      "sprite": "www/assets/dragons/dml-5600.webp"
+    },
+    {
+      "id": "dml-5190",
+      "nameRu": "Гуппи",
+      "nameEn": "Guppy Dragon",
+      "sprite": "www/assets/dragons/dml-5190.webp"
+    },
+    {
+      "id": "dml-1201",
+      "nameRu": "Гусеница",
+      "nameEn": "Caterpillar Dragon",
+      "sprite": "www/assets/dragons/dml-1201.webp"
+    },
+    {
+      "id": "dml-3157",
+      "nameRu": "Дальний Космос",
+      "nameEn": "Deep Space Dragon",
+      "sprite": "www/assets/dragons/dml-3157.webp"
+    },
+    {
+      "id": "dml-3327",
+      "nameRu": "Дамочка",
+      "nameEn": "Rosie Dragon",
+      "sprite": "www/assets/dragons/dml-3327.webp"
+    },
+    {
+      "id": "dml-5672",
+      "nameRu": "Дар Осени",
+      "nameEn": "Fall Bounty Dragon",
+      "sprite": "www/assets/dragons/dml-5672.webp"
+    },
+    {
+      "id": "dml-5018",
+      "nameRu": "Дебютант",
+      "nameEn": "Debutante Dragon",
+      "sprite": "www/assets/dragons/dml-5018.webp"
+    },
+    {
+      "id": "dml-3129",
+      "nameRu": "Дева",
+      "nameEn": "Virgo Dragon",
+      "sprite": "www/assets/dragons/dml-3129.webp"
+    },
+    {
+      "id": "dml-5366",
+      "nameRu": "Девушка С Цветами",
+      "nameEn": "Blossom Lass Dragon",
+      "sprite": "www/assets/dragons/dml-5366.webp"
+    },
+    {
+      "id": "dml-2019",
+      "nameRu": "Деко",
+      "nameEn": "Deco Dragon",
+      "sprite": "www/assets/dragons/dml-2019.webp"
+    },
+    {
+      "id": "dml-1719",
+      "nameRu": "Демон",
+      "nameEn": "Demonic Dragon",
+      "sprite": "www/assets/dragons/dml-1719.webp"
+    },
+    {
+      "id": "dml-1659",
+      "nameRu": "Дерево",
+      "nameEn": "Tree Dragon",
+      "sprite": "www/assets/dragons/dml-1659.webp"
+    },
+    {
+      "id": "dml-2515",
+      "nameRu": "Джентльмен",
+      "nameEn": "Gentleman Dragon",
+      "sprite": "www/assets/dragons/dml-2515.webp"
+    },
+    {
+      "id": "dml-2511",
+      "nameRu": "Джинн",
+      "nameEn": "Genie Dragon",
+      "sprite": "www/assets/dragons/dml-2511.webp"
+    },
+    {
+      "id": "dml-5342",
+      "nameRu": "Джунипер",
+      "nameEn": "Juniper Dragon",
+      "sprite": "www/assets/dragons/dml-5342.webp"
+    },
+    {
+      "id": "dml-2485",
+      "nameRu": "Дизель",
+      "nameEn": "Engine Dragon",
+      "sprite": "www/assets/dragons/dml-2485.webp"
+    },
+    {
+      "id": "dml-5194",
+      "nameRu": "Динамо",
+      "nameEn": "Dynamo Dragon",
+      "sprite": "www/assets/dragons/dml-5194.webp"
+    },
+    {
+      "id": "dml-2269",
+      "nameRu": "Дозорный",
+      "nameEn": "Warden Dragon",
+      "sprite": "www/assets/dragons/dml-2269.webp"
+    },
+    {
+      "id": "dml-5597",
+      "nameRu": "Драккар",
+      "nameEn": "Drakkar Dragon",
+      "sprite": "www/assets/dragons/dml-5597.webp"
+    },
+    {
+      "id": "dml-5630",
+      "nameRu": "Командир",
+      "nameEn": "Commander Dragon",
+      "sprite": "www/assets/dragons/dml-5630.webp"
+    },
+    {
+      "id": "dml-1302",
+      "nameRu": "Комета",
+      "nameEn": "Comet Dragon",
+      "sprite": "www/assets/dragons/dml-1302.webp"
+    },
+    {
+      "id": "dml-3323",
+      "nameRu": "Контрабас",
+      "nameEn": "Tololoche Dragon",
+      "sprite": "www/assets/dragons/dml-3323.webp"
+    },
+    {
+      "id": "dml-1178",
+      "nameRu": "Конфетка",
+      "nameEn": "Candy Dragon",
+      "sprite": "www/assets/dragons/dml-1178.webp"
+    },
+    {
+      "id": "dml-1399",
+      "nameRu": "Коралл",
+      "nameEn": "Coral Dragon",
+      "sprite": "www/assets/dragons/dml-1399.webp"
+    },
+    {
+      "id": "dml-5644",
+      "nameRu": "Коралловый",
+      "nameEn": "Ocean Coral Dragon",
+      "sprite": "www/assets/dragons/dml-5644.webp"
+    },
+    {
+      "id": "dml-5651",
+      "nameRu": "Корейский",
+      "nameEn": "Korea Dragon",
+      "sprite": "www/assets/dragons/dml-5651.webp"
+    },
+    {
+      "id": "dml-2591",
+      "nameRu": "Корица",
+      "nameEn": "Cinnamon Dragon",
+      "sprite": "www/assets/dragons/dml-2591.webp"
+    },
+    {
+      "id": "dml-1825",
+      "nameRu": "Корлот",
+      "nameEn": "Korloth",
+      "sprite": "www/assets/dragons/dml-1825.webp"
+    },
+    {
+      "id": "dml-1513",
+      "nameRu": "Корни",
+      "nameEn": "Root Dragon",
+      "sprite": "www/assets/dragons/dml-1513.webp"
+    },
+    {
+      "id": "dml-1128",
+      "nameRu": "Коробка",
+      "nameEn": "Box Dragon",
+      "sprite": "www/assets/dragons/dml-1128.webp"
+    },
+    {
+      "id": "dml-3312",
+      "nameRu": "Королевский",
+      "nameEn": "Royal Dragon",
+      "sprite": "www/assets/dragons/dml-3312.webp"
+    },
+    {
+      "id": "dml-5615",
+      "nameRu": "Королевский Нос",
+      "nameEn": "Royal Snout Dragon",
+      "sprite": "www/assets/dragons/dml-5615.webp"
+    },
+    {
+      "id": "dml-5675",
+      "nameRu": "Королевский Страж",
+      "nameEn": "Royal Warden Dragon",
+      "sprite": "www/assets/dragons/dml-5675.webp"
+    },
+    {
+      "id": "dml-3250",
+      "nameRu": "Косатка",
+      "nameEn": "Orca Dragon",
+      "sprite": "www/assets/dragons/dml-3250.webp"
+    },
+    {
+      "id": "dml-1403",
+      "nameRu": "Космос",
+      "nameEn": "Cosmos Dragon",
+      "sprite": "www/assets/dragons/dml-1403.webp"
+    },
+    {
+      "id": "dml-1119",
+      "nameRu": "Костлявый",
+      "nameEn": "Bone Dragon",
+      "sprite": "www/assets/dragons/dml-1119.webp"
+    },
+    {
+      "id": "dml-2942",
+      "nameRu": "Костюмный",
+      "nameEn": "Costume Dragon",
+      "sprite": "www/assets/dragons/dml-2942.webp"
+    },
+    {
+      "id": "dml-3133",
+      "nameRu": "Костяной",
+      "nameEn": "Bonewing Dragon",
+      "sprite": "www/assets/dragons/dml-3133.webp"
+    },
+    {
+      "id": "dml-1723",
+      "nameRu": "Костяшка",
+      "nameEn": "Dice Dragon",
+      "sprite": "www/assets/dragons/dml-1723.webp"
+    },
+    {
+      "id": "dml-5913",
+      "nameRu": "Кот В Сапогах",
+      "nameEn": "Puss in Boots Dragon",
+      "sprite": "www/assets/dragons/dml-5913.webp"
+    },
+    {
+      "id": "dml-3609",
+      "nameRu": "Котез",
+      "nameEn": "Koth’ez Dragon",
+      "sprite": "www/assets/dragons/dml-3609.webp"
+    },
+    {
+      "id": "dml-4262",
+      "nameRu": "Котик",
+      "nameEn": "Kitty Dragon",
+      "sprite": "www/assets/dragons/dml-4262.webp"
+    },
+    {
+      "id": "dml-5637",
+      "nameRu": "Крампус",
+      "nameEn": "Krampus Dragon",
+      "sprite": "www/assets/dragons/dml-5637.webp"
+    },
+    {
+      "id": "dml-5994",
+      "nameRu": "Красная Шапочка",
+      "nameEn": "Red Hood Dragon",
+      "sprite": "www/assets/dragons/dml-5994.webp"
+    },
+    {
+      "id": "dml-3660",
+      "nameRu": "Краснополосая Ящерица",
+      "nameEn": "Red Rib Dragon",
+      "sprite": "www/assets/dragons/dml-3660.webp"
+    },
+    {
+      "id": "dml-4622",
+      "nameRu": "Краснорог",
+      "nameEn": "Red Horn Dragon",
+      "sprite": "www/assets/dragons/dml-4622.webp"
+    },
+    {
+      "id": "dml-2938",
+      "nameRu": "Красные Чешуйки",
+      "nameEn": "Red Scale Dragon",
+      "sprite": "www/assets/dragons/dml-2938.webp"
+    },
+    {
+      "id": "dml-4656",
+      "nameRu": "Красный Лев",
+      "nameEn": "Red Lion Dragon",
+      "sprite": "www/assets/dragons/dml-4656.webp"
+    },
+    {
+      "id": "dml-2062",
+      "nameRu": "Крашенка",
+      "nameEn": "Painted Dragon",
+      "sprite": "www/assets/dragons/dml-2062.webp"
+    },
+    {
+      "id": "dml-1684",
+      "nameRu": "Крестоносец",
+      "nameEn": "Crusader Dragon",
+      "sprite": "www/assets/dragons/dml-1684.webp"
+    },
+    {
+      "id": "dml-1565",
+      "nameRu": "Кристалл",
+      "nameEn": "Crystal Dragon",
+      "sprite": "www/assets/dragons/dml-1565.webp"
+    },
+    {
+      "id": "dml-5992",
+      "nameRu": "Кристальный Грубиян",
+      "nameEn": "Crystal Brute Dragon",
+      "sprite": "www/assets/dragons/dml-5992.webp"
+    },
+    {
+      "id": "dml-2475",
+      "nameRu": "Крок",
+      "nameEn": "Croc",
+      "sprite": "www/assets/dragons/dml-2475.webp"
+    },
+    {
+      "id": "dml-2253",
+      "nameRu": "Крокодил",
+      "nameEn": "Dile Dragon",
+      "sprite": "www/assets/dragons/dml-2253.webp"
+    },
+    {
+      "id": "dml-1422",
+      "nameRu": "Кролик",
+      "nameEn": "Cottontail Dragon",
+      "sprite": "www/assets/dragons/dml-1422.webp"
+    },
+    {
+      "id": "dml-1561",
+      "nameRu": "Крошка",
+      "nameEn": "Crumbly Dragon",
+      "sprite": "www/assets/dragons/dml-1561.webp"
+    },
+    {
+      "id": "dml-3496",
+      "nameRu": "Крыса",
+      "nameEn": "Rat Dragon",
+      "sprite": "www/assets/dragons/dml-3496.webp"
+    },
+    {
+      "id": "dml-1432",
+      "nameRu": "Крюкстр",
+      "nameEn": "Crankster",
+      "sprite": "www/assets/dragons/dml-1432.webp"
+    },
+    {
+      "id": "dml-2877",
+      "nameRu": "Ксилофон",
+      "nameEn": "Xylophone Dragon",
+      "sprite": "www/assets/dragons/dml-2877.webp"
+    },
+    {
+      "id": "dml-1085",
+      "nameRu": "Кубик",
+      "nameEn": "Block Dragon",
+      "sprite": "www/assets/dragons/dml-1085.webp"
+    },
+    {
+      "id": "dml-3641",
+      "nameRu": "Кувшинка",
+      "nameEn": "Waterlily Dragon",
+      "sprite": "www/assets/dragons/dml-3641.webp"
+    },
+    {
+      "id": "dml-4989",
+      "nameRu": "Кукольная Фея",
+      "nameEn": "Toy Fairy Dragon",
+      "sprite": "www/assets/dragons/dml-4989.webp"
+    },
+    {
+      "id": "dml-1695",
+      "nameRu": "Купидон",
+      "nameEn": "Cupid Dragon",
+      "sprite": "www/assets/dragons/dml-1695.webp"
+    },
+    {
+      "id": "dml-2139",
+      "nameRu": "Куттер",
+      "nameEn": "Kutter",
+      "sprite": "www/assets/dragons/dml-2139.webp"
+    },
+    {
+      "id": "dml-1225",
+      "nameRu": "Лава",
+      "nameEn": "Lava Dragon",
+      "sprite": "www/assets/dragons/dml-1225.webp"
+    },
+    {
+      "id": "dml-3690",
+      "nameRu": "Лавина",
+      "nameEn": "Avalanche Dragon",
+      "sprite": "www/assets/dragons/dml-3690.webp"
+    },
+    {
+      "id": "dml-3783",
+      "nameRu": "Лазермолот",
+      "nameEn": "Laser Hammer Dragon",
+      "sprite": "www/assets/dragons/dml-3783.webp"
+    },
+    {
+      "id": "dml-5207",
+      "nameRu": "Ламулин",
+      "nameEn": "Lamulyn Dragon",
+      "sprite": "www/assets/dragons/dml-5207.webp"
+    },
+    {
+      "id": "dml-3569",
+      "nameRu": "Рыбы",
+      "nameEn": "Pisces Dragon",
+      "sprite": "www/assets/dragons/dml-3569.webp"
+    },
+    {
+      "id": "dml-5588",
+      "nameRu": "Рыночный",
+      "nameEn": "Market Dragon",
+      "sprite": "www/assets/dragons/dml-5588.webp"
+    },
+    {
+      "id": "dml-4249",
+      "nameRu": "Ряска",
+      "nameEn": "Algae Dragon",
+      "sprite": "www/assets/dragons/dml-4249.webp"
+    },
+    {
+      "id": "dml-5636",
+      "nameRu": "Саблезуб",
+      "nameEn": "Sabertooth Dragon",
+      "sprite": "www/assets/dragons/dml-5636.webp"
+    },
+    {
+      "id": "dml-5054",
+      "nameRu": "Садовник",
+      "nameEn": "Gardener Dragon",
+      "sprite": "www/assets/dragons/dml-5054.webp"
+    },
+    {
+      "id": "dml-2261",
+      "nameRu": "Садовый",
+      "nameEn": "Garden Dragon",
+      "sprite": "www/assets/dragons/dml-2261.webp"
+    },
+    {
+      "id": "dml-1310",
+      "nameRu": "Саламандра",
+      "nameEn": "Salamander Dragon",
+      "sprite": "www/assets/dragons/dml-1310.webp"
+    },
+    {
+      "id": "dml-1922",
+      "nameRu": "Свет",
+      "nameEn": "Light Dragon",
+      "sprite": "www/assets/dragons/dml-1922.webp"
+    },
+    {
+      "id": "dml-6017",
+      "nameRu": "Светорыбка",
+      "nameEn": "Lightfish Dragon",
+      "sprite": "www/assets/dragons/dml-6017.webp"
+    },
+    {
+      "id": "dml-536",
+      "nameRu": "Светоч",
+      "nameEn": "Lantern Dragon",
+      "sprite": "www/assets/dragons/dml-536.webp"
+    },
+    {
+      "id": "dml-2765",
+      "nameRu": "Свинка",
+      "nameEn": "Pigsy Dragon",
+      "sprite": "www/assets/dragons/dml-2765.webp"
+    },
+    {
+      "id": "dml-1294",
+      "nameRu": "Свобода",
+      "nameEn": "Liberty Dragon",
+      "sprite": "www/assets/dragons/dml-1294.webp"
+    },
+    {
+      "id": "dml-2727",
+      "nameRu": "Северное Сияние",
+      "nameEn": "Borealis Dragon",
+      "sprite": "www/assets/dragons/dml-2727.webp"
+    },
+    {
+      "id": "dml-3478",
+      "nameRu": "Северянин",
+      "nameEn": "Northern Dragon",
+      "sprite": "www/assets/dragons/dml-3478.webp"
+    },
+    {
+      "id": "dml-5324",
+      "nameRu": "Седьмой",
+      "nameEn": "Seventh Dragon",
+      "sprite": "www/assets/dragons/dml-5324.webp"
+    },
+    {
+      "id": "dml-1144",
+      "nameRu": "Сера",
+      "nameEn": "Brimstone",
+      "sprite": "www/assets/dragons/dml-1144.webp"
+    },
+    {
+      "id": "dml-2595",
+      "nameRu": "Сердечко",
+      "nameEn": "Hearts Dragon",
+      "sprite": "www/assets/dragons/dml-2595.webp"
+    },
+    {
+      "id": "dml-4740",
+      "nameRu": "Серебряный",
+      "nameEn": "Snowpelt Dragon",
+      "sprite": "www/assets/dragons/dml-4740.webp"
+    },
+    {
+      "id": "dml-4930",
+      "nameRu": "Серый Рог",
+      "nameEn": "Greyhorn Dragon",
+      "sprite": "www/assets/dragons/dml-4930.webp"
+    },
+    {
+      "id": "dml-2188",
+      "nameRu": "Сет",
+      "nameEn": "Seth Dragon",
+      "sprite": "www/assets/dragons/dml-2188.webp"
+    },
+    {
+      "id": "dml-3161",
+      "nameRu": "Сингулярность",
+      "nameEn": "Singularity Dragon",
+      "sprite": "www/assets/dragons/dml-3161.webp"
+    },
+    {
+      "id": "dml-1102",
+      "nameRu": "Синее Пламя",
+      "nameEn": "Blueflame Dragon",
+      "sprite": "www/assets/dragons/dml-1102.webp"
+    },
+    {
+      "id": "dml-6041",
+      "nameRu": "Синесвет",
+      "nameEn": "Fluorescent Blue Dragon",
+      "sprite": "www/assets/dragons/dml-6041.webp"
+    },
+    {
+      "id": "dml-6040",
+      "nameRu": "Синий Алмаз",
+      "nameEn": "Blue Diamond Dragon",
+      "sprite": "www/assets/dragons/dml-6040.webp"
+    },
+    {
+      "id": "dml-3844",
+      "nameRu": "Синий Цвет",
+      "nameEn": "Blue Bloom Dragon",
+      "sprite": "www/assets/dragons/dml-3844.webp"
+    },
+    {
+      "id": "dml-5918",
+      "nameRu": "Синяя Борода",
+      "nameEn": "Bluebeard Dragon",
+      "sprite": "www/assets/dragons/dml-5918.webp"
+    },
+    {
+      "id": "dml-6027",
+      "nameRu": "Сипактли",
+      "nameEn": "Cipactli Dragon",
+      "sprite": "www/assets/dragons/dml-6027.webp"
+    },
+    {
+      "id": "dml-3230",
+      "nameRu": "Сирена",
+      "nameEn": "Siren Dragon",
+      "sprite": "www/assets/dragons/dml-3230.webp"
+    },
+    {
+      "id": "dml-4799",
+      "nameRu": "Сияющий",
+      "nameEn": "Bright Dragon",
+      "sprite": "www/assets/dragons/dml-4799.webp"
+    },
+    {
+      "id": "dml-2277",
+      "nameRu": "Скарабей",
+      "nameEn": "Scarab Dragon",
+      "sprite": "www/assets/dragons/dml-2277.webp"
+    },
+    {
+      "id": "dml-2265",
+      "nameRu": "Скаут",
+      "nameEn": "Scout Dragon",
+      "sprite": "www/assets/dragons/dml-2265.webp"
+    },
+    {
+      "id": "dml-3266",
+      "nameRu": "Скелет",
+      "nameEn": "Skeleton Dragon",
+      "sprite": "www/assets/dragons/dml-3266.webp"
+    },
+    {
+      "id": "dml-3217",
+      "nameRu": "Скорпион",
+      "nameEn": "Scorpio Dragon",
+      "sprite": "www/assets/dragons/dml-3217.webp"
+    },
+    {
+      "id": "dml-2681",
+      "nameRu": "Скрипка",
+      "nameEn": "Violin Dragon",
+      "sprite": "www/assets/dragons/dml-2681.webp"
+    },
+    {
+      "id": "dml-5005",
+      "nameRu": "Скунс",
+      "nameEn": "Skunk Dragon",
+      "sprite": "www/assets/dragons/dml-5005.webp"
+    },
+    {
+      "id": "dml-1770",
+      "nameRu": "Слон",
+      "nameEn": "Elephant Dragon",
+      "sprite": "www/assets/dragons/dml-1770.webp"
+    },
+    {
+      "id": "dml-3121",
+      "nameRu": "Слоновая Кость",
+      "nameEn": "Ivory Dragon",
+      "sprite": "www/assets/dragons/dml-3121.webp"
+    },
+    {
+      "id": "dml-3464",
+      "nameRu": "Слякоть",
+      "nameEn": "Slushy Dragon",
+      "sprite": "www/assets/dragons/dml-3464.webp"
+    },
+    {
+      "id": "dml-1537",
+      "nameRu": "Снег",
+      "nameEn": "Snow Dragon",
+      "sprite": "www/assets/dragons/dml-1537.webp"
+    },
+    {
+      "id": "dml-2685",
+      "nameRu": "Снежинка",
+      "nameEn": "Snowflake Dragon",
+      "sprite": "www/assets/dragons/dml-2685.webp"
+    },
+    {
+      "id": "dml-2946",
+      "nameRu": "Снежная Королева",
+      "nameEn": "Snow Queen Dragon",
+      "sprite": "www/assets/dragons/dml-2946.webp"
+    },
+    {
+      "id": "dml-3707",
+      "nameRu": "Снежный Призрак",
+      "nameEn": "Snow Ghost Dragon",
+      "sprite": "www/assets/dragons/dml-3707.webp"
+    },
+    {
+      "id": "dml-3002",
+      "nameRu": "Солнцепёрый",
+      "nameEn": "Sunfeather Dragon",
+      "sprite": "www/assets/dragons/dml-3002.webp"
+    }
+  ],
+  "pending": [
+    {
+      "id": "dml-920",
+      "nameRu": "Астронавт",
+      "nameEn": "Astronaut Dragon"
+    },
+    {
+      "id": "dml-924",
+      "nameRu": "Атлас",
+      "nameEn": "Atlas"
+    },
+    {
+      "id": "dml-5609",
+      "nameRu": "Атраментум",
+      "nameEn": "Atramentum Dragon"
+    },
+    {
+      "id": "dml-6039",
+      "nameRu": "Афина",
+      "nameEn": "Athena Dragon"
+    },
+    {
+      "id": "dml-830",
+      "nameRu": "Афродита",
+      "nameEn": "Aphrodite Dragon"
+    },
+    {
+      "id": "dml-3599",
+      "nameRu": "Ашкелон",
+      "nameEn": "Ashkelon Dragon"
+    },
+    {
+      "id": "dml-1161",
+      "nameRu": "Бабочка",
+      "nameEn": "Butterfly Dragon"
+    },
+    {
+      "id": "dml-1050",
+      "nameRu": "Бамбуковый",
+      "nameEn": "Bamboo Dragon"
+    },
+    {
+      "id": "dml-948",
+      "nameRu": "Банан",
+      "nameEn": "Banana Dragon"
+    },
+    {
+      "id": "dml-1046",
+      "nameRu": "Банановый Дух",
+      "nameEn": "Ba Jiao Gui Dragon"
+    },
+    {
+      "id": "dml-4912",
+      "nameRu": "Барашек",
+      "nameEn": "Wooly Dragon"
+    },
+    {
+      "id": "dml-1477",
+      "nameRu": "Баскетболист",
+      "nameEn": "Slam Dunk Dragon"
+    },
+    {
+      "id": "dml-2225",
+      "nameRu": "Бастет",
+      "nameEn": "Mau Dragon"
+    },
+    {
+      "id": "dml-4566",
+      "nameRu": "Баха-Джир",
+      "nameEn": "Baha'jir Dragon"
+    },
+    {
+      "id": "dml-5162",
+      "nameRu": "Башня Таро",
+      "nameEn": "The Tower Dragon"
+    },
+    {
+      "id": "dml-2176",
+      "nameRu": "Бегемот",
+      "nameEn": "Hippo Dragon"
+    },
+    {
+      "id": "dml-2902",
+      "nameRu": "Бегония",
+      "nameEn": "Begonia Dragon"
+    },
+    {
+      "id": "dml-699",
+      "nameRu": "Бездна",
+      "nameEn": "Abyss Dragon"
+    },
+    {
+      "id": "dml-5605",
+      "nameRu": "Безумный Гаджет",
+      "nameEn": "Mad Gadget Dragon"
+    },
+    {
+      "id": "dml-5991",
+      "nameRu": "Белая Кобра",
+      "nameEn": "Pale Cobra Dragon"
+    },
+    {
+      "id": "dml-5198",
+      "nameRu": "Белый Кит",
+      "nameEn": "White Whale Dragon"
+    },
+    {
+      "id": "dml-3696",
+      "nameRu": "Бионический",
+      "nameEn": "Bionic Dragon"
+    },
+    {
+      "id": "dml-2951",
+      "nameRu": "Бирюзовый",
+      "nameEn": "Fluffspot Dragon"
+    },
+    {
+      "id": "dml-5627",
+      "nameRu": "Блестящий",
+      "nameEn": "Glitter Dragon"
+    },
+    {
+      "id": "dml-2989",
+      "nameRu": "Близнец-Альфа",
+      "nameEn": "Gemini Alpha Dragon"
+    },
+    {
+      "id": "dml-2991",
+      "nameRu": "Близнец-Бета",
+      "nameEn": "Gemini Beta Dragon"
+    },
+    {
+      "id": "dml-2133",
+      "nameRu": "Боец",
+      "nameEn": "Striker"
+    },
+    {
+      "id": "dml-1452",
+      "nameRu": "Божественный",
+      "nameEn": "Heavenly Dragon"
+    },
+    {
+      "id": "dml-1931",
+      "nameRu": "Божья Коровка",
+      "nameEn": "Ladybug Dragon"
+    },
+    {
+      "id": "dml-1135",
+      "nameRu": "Боксёр",
+      "nameEn": "Boxer Dragon"
+    },
+    {
+      "id": "dml-1947",
+      "nameRu": "Болотный",
+      "nameEn": "Turf Dragon"
+    },
+    {
+      "id": "dml-988",
+      "nameRu": "Большерог",
+      "nameEn": "Bighorn Dragon"
+    },
+    {
+      "id": "dml-1611",
+      "nameRu": "Бонсай",
+      "nameEn": "Bonsai Dragon"
+    },
+    {
+      "id": "dml-1120",
+      "nameRu": "Бонхед",
+      "nameEn": "Bonehead"
+    },
+    {
+      "id": "dml-4997",
+      "nameRu": "Бородавочник",
+      "nameEn": "Warthog Dragon"
+    },
+    {
+      "id": "dml-5359",
+      "nameRu": "Босс Мха",
+      "nameEn": "Moss Boss Dragon"
+    },
+    {
+      "id": "dml-2299",
+      "nameRu": "Бразильеро",
+      "nameEn": "Golden Green Dragon"
+    },
+    {
+      "id": "dml-5593",
+      "nameRu": "Брант",
+      "nameEn": "Brant Dragon"
+    },
+    {
+      "id": "dml-5349",
+      "nameRu": "Бригида",
+      "nameEn": "Brigid Dragon"
+    },
+    {
+      "id": "dml-4539",
+      "nameRu": "Бромелия",
+      "nameEn": "Bromelia Dragon"
+    },
+    {
+      "id": "dml-908",
+      "nameRu": "Бронебой",
+      "nameEn": "Armory Dragon"
+    },
+    {
+      "id": "dml-882",
+      "nameRu": "Броненосец",
+      "nameEn": "Armadillo Dragon"
+    },
+    {
+      "id": "dml-1150",
+      "nameRu": "Бронзовый",
+      "nameEn": "Bronze Dragon"
+    },
+    {
+      "id": "dml-5311",
+      "nameRu": "Бронированный Фантом",
+      "nameEn": "Armored Phasm Dragon"
+    },
+    {
+      "id": "dml-883",
+      "nameRu": "Броня",
+      "nameEn": "Armored Dragon"
+    },
+    {
+      "id": "dml-1154",
+      "nameRu": "Брунгильда",
+      "nameEn": "Brunhilda Dragon"
+    },
+    {
+      "id": "dml-1155",
+      "nameRu": "Брут",
+      "nameEn": "Brutus"
+    },
+    {
+      "id": "dml-4887",
+      "nameRu": "Бубенчик",
+      "nameEn": "Jingle Dragon"
+    },
+    {
+      "id": "dml-1124",
+      "nameRu": "Бун",
+      "nameEn": "Boone"
+    },
+    {
+      "id": "dml-1160",
+      "nameRu": "Бургер",
+      "nameEn": "Burger Dragon"
+    },
+    {
+      "id": "dml-4907",
+      "nameRu": "Бургундский",
+      "nameEn": "Burgundy Dragon"
+    },
+    {
+      "id": "dml-4803",
+      "nameRu": "Бутон",
+      "nameEn": "Budding Dragon"
+    },
+    {
+      "id": "dml-5995",
+      "nameRu": "Вавилонянин",
+      "nameEn": "Babylonian Dragon"
+    },
+    {
+      "id": "dml-4626",
+      "nameRu": "Валентин",
+      "nameEn": "Valentine Dragon"
+    },
+    {
+      "id": "dml-3448",
+      "nameRu": "Валькирия",
+      "nameEn": "Valkyrie Dragon"
+    },
+    {
+      "id": "dml-4715",
+      "nameRu": "Вальков",
+      "nameEn": "Valkov Dragon"
+    },
+    {
+      "id": "dml-5091",
+      "nameRu": "Варг",
+      "nameEn": "Warg Dragon"
+    },
+    {
+      "id": "dml-3756",
+      "nameRu": "Великий Апофис",
+      "nameEn": "The Great Apep"
+    },
+    {
+      "id": "dml-5664",
+      "nameRu": "Венчу",
+      "nameEn": "Venchu Dragon"
+    },
+    {
+      "id": "dml-4879",
+      "nameRu": "Веселье",
+      "nameEn": "Revelry Dragon"
+    },
+    {
+      "id": "dml-1444",
+      "nameRu": "Весна",
+      "nameEn": "Springtime Dragon"
+    },
+    {
+      "id": "dml-3183",
+      "nameRu": "Весы",
+      "nameEn": "Libra Dragon"
+    },
+    {
+      "id": "dml-462",
+      "nameRu": "Ветер",
+      "nameEn": "Wind Dragon"
+    },
+    {
+      "id": "dml-4795",
+      "nameRu": "Ветрокаменный",
+      "nameEn": "Breeze Rock Dragon"
+    },
+    {
+      "id": "dml-2822",
+      "nameRu": "Виртуальный",
+      "nameEn": "Cyber Dragon"
+    },
+    {
+      "id": "dml-3176",
+      "nameRu": "Вишнёвый Змей",
+      "nameEn": "Cherry Wyrm Dragon"
+    },
+    {
+      "id": "dml-3621",
+      "nameRu": "Вишнёвый Лёд",
+      "nameEn": "Cherry Ice Dragon"
+    },
+    {
+      "id": "dml-1348",
+      "nameRu": "Вишнёвый Цвет",
+      "nameEn": "Cherry Blossom Dragon"
+    },
+    {
+      "id": "dml-1469",
+      "nameRu": "Вкусняшка",
+      "nameEn": "Sweet Treat Dragon"
+    },
+    {
+      "id": "dml-5606",
+      "nameRu": "Влюблённость",
+      "nameEn": "Lovestrike Dragon"
+    },
+    {
+      "id": "dml-5119",
+      "nameRu": "Внутренний",
+      "nameEn": "Inner Dragon"
+    },
+    {
+      "id": "dml-1526",
+      "nameRu": "Вода",
+      "nameEn": "Water Dragon"
+    },
+    {
+      "id": "dml-3396",
+      "nameRu": "Водолей",
+      "nameEn": "Aquarius Dragon"
+    },
+    {
+      "id": "dml-3805",
+      "nameRu": "Водоросль",
+      "nameEn": "Kelp Dragon"
+    },
+    {
+      "id": "dml-1943",
+      "nameRu": "Водяной",
+      "nameEn": "Jinqiu Dragon"
+    },
+    {
+      "id": "dml-1607",
+      "nameRu": "Воздушный Дракон",
+      "nameEn": "Balloon Dragon"
+    },
+    {
+      "id": "dml-1493",
+      "nameRu": "Войлочный",
+      "nameEn": "Felted Dragon"
+    },
+    {
+      "id": "dml-1983",
+      "nameRu": "Война",
+      "nameEn": "War Dragon"
+    },
+    {
+      "id": "dml-4892",
+      "nameRu": "Вол",
+      "nameEn": "Ox Dragon"
+    },
+    {
+      "id": "dml-4578",
+      "nameRu": "Волшебная Пыльца",
+      "nameEn": "Fairy Dust Dragon"
+    },
+    {
+      "id": "dml-1786",
+      "nameRu": "Волшебница",
+      "nameEn": "Enchantress Dragon"
+    },
+    {
+      "id": "dml-4692",
+      "nameRu": "Вор",
+      "nameEn": "Thief Dragon"
+    },
+    {
+      "id": "dml-5441",
+      "nameRu": "Восьмой",
+      "nameEn": "Eighth Dragon"
+    },
+    {
+      "id": "dml-5635",
+      "nameRu": "Вьюгодуй",
+      "nameEn": "Frostwind Dragon"
+    },
+    {
+      "id": "dml-5915",
+      "nameRu": "Гадкий Утёнок",
+      "nameEn": "Ugly Duckling Dragon"
+    },
+    {
+      "id": "dml-2257",
+      "nameRu": "Газель",
+      "nameEn": "Gazelle Dragon"
+    },
+    {
+      "id": "dml-3648",
+      "nameRu": "Галактика",
+      "nameEn": "Galaxy Dragon"
+    },
+    {
+      "id": "dml-2644",
+      "nameRu": "Гарпия",
+      "nameEn": "Harpy Dragon"
+    },
+    {
+      "id": "dml-2507",
+      "nameRu": "Гейгер",
+      "nameEn": "Geiger Dragon"
+    },
+    {
+      "id": "dml-2519",
+      "nameRu": "Гейзер",
+      "nameEn": "Geyser Dragon"
+    },
+    {
+      "id": "dml-2619",
+      "nameRu": "Гелиотроп",
+      "nameEn": "Heliotrope Dragon"
+    },
+    {
+      "id": "dml-3755",
+      "nameRu": "Генерал",
+      "nameEn": "The General"
+    },
+    {
+      "id": "dml-5601",
+      "nameRu": "Генрих",
+      "nameEn": "Heinrich Dragon"
+    },
+    {
+      "id": "dml-2792",
+      "nameRu": "Гермес",
+      "nameEn": "Hermes Dragon"
+    },
+    {
+      "id": "dml-3117",
+      "nameRu": "Герой",
+      "nameEn": "Heroic Dragon"
+    },
+    {
+      "id": "dml-2237",
+      "nameRu": "Герольд",
+      "nameEn": "Herald Dragon"
+    },
+    {
+      "id": "dml-2193",
+      "nameRu": "Гефест",
+      "nameEn": "Hephaestus Dragon"
+    },
+    {
+      "id": "dml-3102",
+      "nameRu": "Гиена",
+      "nameEn": "Hyena Dragon"
+    },
+    {
+      "id": "dml-2201",
+      "nameRu": "Гипнос",
+      "nameEn": "Hypnos Dragon"
+    },
+    {
+      "id": "dml-1473",
+      "nameRu": "Гладиатор",
+      "nameEn": "Gladiator Dragon"
+    },
+    {
+      "id": "dml-1798",
+      "nameRu": "Глаз",
+      "nameEn": "Eyeball Dragon"
+    },
+    {
+      "id": "dml-1371",
+      "nameRu": "Глина",
+      "nameEn": "Clay Dragon"
+    },
+    {
+      "id": "dml-5107",
+      "nameRu": "Глом",
+      "nameEn": "Glom Dragon"
+    },
+    {
+      "id": "dml-4535",
+      "nameRu": "Глубинный Свет",
+      "nameEn": "Deep Light Dragon"
+    },
+    {
+      "id": "dml-4850",
+      "nameRu": "Глупец",
+      "nameEn": "The Fool Dragon"
+    },
+    {
+      "id": "dml-1141",
+      "nameRu": "Глыба",
+      "nameEn": "Brickon"
+    },
+    {
+      "id": "dml-2535",
+      "nameRu": "Гоблин",
+      "nameEn": "Goblin Dragon"
+    },
+    {
+      "id": "dml-2011",
+      "nameRu": "Голем",
+      "nameEn": "Golem Dragon"
+    },
+    {
+      "id": "dml-1731",
+      "nameRu": "Диско-Шар",
+      "nameEn": "Disco Ball Dragon"
+    },
+    {
+      "id": "dml-3343",
+      "nameRu": "Дождевик",
+      "nameEn": "Raincoat Dragon"
+    },
+    {
+      "id": "dml-2109",
+      "nameRu": "Дон",
+      "nameEn": "Don Dragon"
+    },
+    {
+      "id": "dml-1948",
+      "nameRu": "Дракон-Цунами",
+      "nameEn": "Tsunami Dragon"
+    },
+    {
+      "id": "dml-1754",
+      "nameRu": "Дракула",
+      "nameEn": "Dracula Dragon"
+    },
+    {
+      "id": "dml-4186",
+      "nameRu": "Драчун",
+      "nameEn": "Cockerel Dragon"
+    },
+    {
+      "id": "dml-858",
+      "nameRu": "Древесный",
+      "nameEn": "Arboreal Dragon"
+    },
+    {
+      "id": "dml-5639",
+      "nameRu": "Древесный Воин",
+      "nameEn": "Wooded Warrior Dragon"
+    },
+    {
+      "id": "dml-5659",
+      "nameRu": "Древний Эмиссар",
+      "nameEn": "Ancient Emissary Dragon"
+    },
+    {
+      "id": "dml-1760",
+      "nameRu": "Дроид",
+      "nameEn": "Droid Dragon"
+    },
+    {
+      "id": "dml-4766",
+      "nameRu": "Друид",
+      "nameEn": "Druid Dragon"
+    },
+    {
+      "id": "dml-2081",
+      "nameRu": "Дубина",
+      "nameEn": "Bludgeon Dragon"
+    },
+    {
+      "id": "dml-5262",
+      "nameRu": "Дух Земли",
+      "nameEn": "Earth Spirit Dragon"
+    },
+    {
+      "id": "dml-5166",
+      "nameRu": "Дух Зимы",
+      "nameEn": "Frost Spirit Dragon"
+    },
+    {
+      "id": "dml-466",
+      "nameRu": "Дым",
+      "nameEn": "Smoke Dragon"
+    },
+    {
+      "id": "dml-1823",
+      "nameRu": "Дымоход",
+      "nameEn": "Gasper"
+    },
+    {
+      "id": "dml-5315",
+      "nameRu": "Дэмония",
+      "nameEn": "Daemonia Dragon"
+    },
+    {
+      "id": "dml-2069",
+      "nameRu": "Дядя Сэм",
+      "nameEn": "Uncle Sam Dragon"
+    },
+    {
+      "id": "dml-2578",
+      "nameRu": "Единорог",
+      "nameEn": "Unicorn Dragon"
+    },
+    {
+      "id": "dml-1001",
+      "nameRu": "Ежевика",
+      "nameEn": "Blackberry Dragon"
+    },
+    {
+      "id": "dml-3486",
+      "nameRu": "Ёрмунганд",
+      "nameEn": "Jormungand Dragon"
+    },
+    {
+      "id": "dml-5638",
+      "nameRu": "Желание",
+      "nameEn": "Wish Dragon"
+    },
+    {
+      "id": "dml-1521",
+      "nameRu": "Железное Пламя",
+      "nameEn": "Ironfire Dragon"
+    },
+    {
+      "id": "dml-5170",
+      "nameRu": "Железный Лев",
+      "nameEn": "Iron Lion Dragon"
+    },
+    {
+      "id": "dml-4523",
+      "nameRu": "Жёлтая Корона",
+      "nameEn": "Yellow Crown Dragon"
+    },
+    {
+      "id": "dml-2303",
+      "nameRu": "Жидкое Пламя",
+      "nameEn": "Liquid Fire Dragon"
+    },
+    {
+      "id": "dml-2172",
+      "nameRu": "Жрица",
+      "nameEn": "Priestess Dragon"
+    },
+    {
+      "id": "dml-2687",
+      "nameRu": "Жу",
+      "nameEn": "Zhu"
+    },
+    {
+      "id": "dml-5647",
+      "nameRu": "Жуткий",
+      "nameEn": "Eldritch Dragon"
+    },
+    {
+      "id": "dml-976",
+      "nameRu": "Жучок",
+      "nameEn": "Beetle Dragon"
+    },
+    {
+      "id": "dml-2315",
+      "nameRu": "Заботливый",
+      "nameEn": "Nurture Dragon"
+    },
+    {
+      "id": "dml-1790",
+      "nameRu": "Зависть",
+      "nameEn": "Envy Dragon"
+    },
+    {
+      "id": "dml-1905",
+      "nameRu": "Заводной",
+      "nameEn": "Wind-Up Dragon"
+    },
+    {
+      "id": "dml-2229",
+      "nameRu": "Закат",
+      "nameEn": "Sunset Dragon"
+    },
+    {
+      "id": "dml-4688",
+      "nameRu": "Заклинание",
+      "nameEn": "Spellwork Dragon"
+    },
+    {
+      "id": "dml-1190",
+      "nameRu": "Замок",
+      "nameEn": "Castle Dragon"
+    },
+    {
+      "id": "dml-5123",
+      "nameRu": "Звезда Таро",
+      "nameEn": "The Star Dragon"
+    },
+    {
+      "id": "dml-3431",
+      "nameRu": "Звёздная Пыль",
+      "nameEn": "Stardust Dragon"
+    },
+    {
+      "id": "dml-5022",
+      "nameRu": "Звёздно-Полосатый (2015)",
+      "nameEn": "Star Stripe Dragon"
+    },
+    {
+      "id": "dml-5199",
+      "nameRu": "Звёздно-Полосатый (2022)",
+      "nameEn": "Star-Spangled Dragon"
+    },
+    {
+      "id": "dml-980",
+      "nameRu": "Звоночек",
+      "nameEn": "Bell Dragon"
+    },
+    {
+      "id": "dml-1035",
+      "nameRu": "Зевс",
+      "nameEn": "Zeus Dragon"
+    },
+    {
+      "id": "dml-5214",
+      "nameRu": "Зеилк",
+      "nameEn": "Zeilk Dragon"
+    },
+    {
+      "id": "dml-1573",
+      "nameRu": "Зелёный",
+      "nameEn": "Go Green Dragon"
+    },
+    {
+      "id": "dml-4603",
+      "nameRu": "Зелёный Агат",
+      "nameEn": "Green Agate Dragon"
+    },
+    {
+      "id": "dml-4872",
+      "nameRu": "Зелёный Лев",
+      "nameEn": "Green Lion Dragon"
+    },
+    {
+      "id": "dml-1627",
+      "nameRu": "Зелень",
+      "nameEn": "Plant Dragon"
+    },
+    {
+      "id": "dml-2784",
+      "nameRu": "Зелье",
+      "nameEn": "Potion Dragon"
+    },
+    {
+      "id": "dml-484",
+      "nameRu": "Земля",
+      "nameEn": "Earth Dragon"
+    },
+    {
+      "id": "dml-1631",
+      "nameRu": "Зёрнышко",
+      "nameEn": "Seed Dragon"
+    },
+    {
+      "id": "dml-5996",
+      "nameRu": "Зёрнышко Ничего",
+      "nameEn": "Nul Seed Dragon"
+    },
+    {
+      "id": "dml-1545",
+      "nameRu": "Зефирчик",
+      "nameEn": "Marshmallow Dragon"
+    },
+    {
+      "id": "dml-3605",
+      "nameRu": "Зефуджин",
+      "nameEn": "Zephujin Dragon"
+    },
+    {
+      "id": "dml-4787",
+      "nameRu": "Зимняя Ягода",
+      "nameEn": "Berry Frost Dragon"
+    },
+    {
+      "id": "dml-3758",
+      "nameRu": "Зловещий Крушитель",
+      "nameEn": "Malice Striker"
+    },
+    {
+      "id": "dml-3151",
+      "nameRu": "Зодиак",
+      "nameEn": "Zodiac Dragon"
+    },
+    {
+      "id": "dml-1359",
+      "nameRu": "Зола",
+      "nameEn": "Cinder Dragon"
+    },
+    {
+      "id": "dml-4709",
+      "nameRu": "Золден",
+      "nameEn": "Solden Dragon"
+    },
+    {
+      "id": "dml-1460",
+      "nameRu": "Золото",
+      "nameEn": "Golden Dragon"
+    },
+    {
+      "id": "dml-2539",
+      "nameRu": "Золотой Ворон",
+      "nameEn": "Golden Crow Dragon"
+    },
+    {
+      "id": "dml-5323",
+      "nameRu": "Золотой Свет",
+      "nameEn": "Aureum Lumen Dragon"
+    },
+    {
+      "id": "dml-5667",
+      "nameRu": "Золотой Страж",
+      "nameEn": "Golden Sentinel Dragon"
+    },
+    {
+      "id": "dml-5203",
+      "nameRu": "Золто",
+      "nameEn": "Zolto Dragon"
+    },
+    {
+      "id": "dml-1030",
+      "nameRu": "Зомби",
+      "nameEn": "Zombie Dragon"
+    },
+    {
+      "id": "dml-6052",
+      "nameRu": "Игнис Нивеус",
+      "nameEn": "Ignis Niveus Dragon"
+    },
+    {
+      "id": "dml-1774",
+      "nameRu": "Изумруд",
+      "nameEn": "Emerald Dragon"
+    },
+    {
+      "id": "dml-1703",
+      "nameRu": "Изящный",
+      "nameEn": "Dainty Dragon"
+    },
+    {
+      "id": "dml-3547",
+      "nameRu": "Икез",
+      "nameEn": "Ik’ez Dragon"
+    },
+    {
+      "id": "dml-1778",
+      "nameRu": "Император",
+      "nameEn": "Emperor Dragon"
+    },
+    {
+      "id": "dml-4846",
+      "nameRu": "Императорский",
+      "nameEn": "The Emperor Dragon"
+    },
+    {
+      "id": "dml-1782",
+      "nameRu": "Императрица",
+      "nameEn": "Empress Dragon"
+    },
+    {
+      "id": "dml-4948",
+      "nameRu": "Императрица Таро",
+      "nameEn": "The Empress Dragon"
+    },
+    {
+      "id": "dml-5656",
+      "nameRu": "Имперское Яйцо",
+      "nameEn": "Imperial Egg Dragon"
+    },
+    {
+      "id": "dml-4668",
+      "nameRu": "Индукция",
+      "nameEn": "Tesla Dragon"
+    },
+    {
+      "id": "dml-2036",
+      "nameRu": "Индюк",
+      "nameEn": "Gobbler Dragon"
+    },
+    {
+      "id": "dml-3938",
+      "nameRu": "Инфо",
+      "nameEn": "Data Dragon"
+    },
+    {
+      "id": "dml-2040",
+      "nameRu": "Инь-Ян",
+      "nameEn": "Yin Yang Dragon"
+    },
+    {
+      "id": "dml-2184",
+      "nameRu": "Исида",
+      "nameEn": "Isis Dragon"
+    },
+    {
+      "id": "dml-3629",
+      "nameRu": "Исторический",
+      "nameEn": "Historical Dragon"
+    },
+    {
+      "id": "dml-2913",
+      "nameRu": "Йети",
+      "nameEn": "Yeti Dragon"
+    },
+    {
+      "id": "dml-5070",
+      "nameRu": "Йолхан",
+      "nameEn": "Íolhan Dragon"
+    },
+    {
+      "id": "dml-6043",
+      "nameRu": "Казуар",
+      "nameEn": "Cassowary Dragon"
+    },
+    {
+      "id": "dml-1391",
+      "nameRu": "Какаду",
+      "nameEn": "Cockatoo Dragon"
+    },
+    {
+      "id": "dml-1169",
+      "nameRu": "Калавера",
+      "nameEn": "Calavera Dragon"
+    },
+    {
+      "id": "dml-4457",
+      "nameRu": "Калао",
+      "nameEn": "Hornbill Dragon"
+    },
+    {
+      "id": "dml-5655",
+      "nameRu": "Калтревас",
+      "nameEn": "Caltrevas Dragon"
+    },
+    {
+      "id": "dml-1639",
+      "nameRu": "Каменный",
+      "nameEn": "Rock Dragon"
+    },
+    {
+      "id": "dml-1497",
+      "nameRu": "Каменный Змей",
+      "nameEn": "Rock Snake Dragon"
+    },
+    {
+      "id": "dml-5666",
+      "nameRu": "Каменный Тотем",
+      "nameEn": "Stone Totem Dragon"
+    },
+    {
+      "id": "dml-1182",
+      "nameRu": "Капучино",
+      "nameEn": "Cappuccino Dragon"
+    },
+    {
+      "id": "dml-3787",
+      "nameRu": "Карамель",
+      "nameEn": "Caramel Dragon"
+    },
+    {
+      "id": "dml-1683",
+      "nameRu": "Карга",
+      "nameEn": "Crone Dragon"
+    },
+    {
+      "id": "dml-3222",
+      "nameRu": "Кармин",
+      "nameEn": "Carmine Dragon"
+    },
+    {
+      "id": "dml-1186",
+      "nameRu": "Карнавальный",
+      "nameEn": "Carnival Dragon"
+    },
+    {
+      "id": "dml-2465",
+      "nameRu": "Каштан",
+      "nameEn": "Chestnut Dragon"
+    },
+    {
+      "id": "dml-1691",
+      "nameRu": "Кекс",
+      "nameEn": "Cupcake Dragon"
+    },
+    {
+      "id": "dml-1325",
+      "nameRu": "Кенгуру",
+      "nameEn": "Kangaroo Dragon"
+    },
+    {
+      "id": "dml-5631",
+      "nameRu": "Кибервоин",
+      "nameEn": "Cyber Suit Dragon"
+    },
+    {
+      "id": "dml-1699",
+      "nameRu": "Киборг",
+      "nameEn": "Cyborg Dragon"
+    },
+    {
+      "id": "dml-3652",
+      "nameRu": "Кино",
+      "nameEn": "Cinema Dragon"
+    },
+    {
+      "id": "dml-1115",
+      "nameRu": "Кипение",
+      "nameEn": "Boiling Dragon"
+    },
+    {
+      "id": "dml-593",
+      "nameRu": "Кирпич",
+      "nameEn": "Brick Dragon"
+    },
+    {
+      "id": "dml-3452",
+      "nameRu": "Китайский",
+      "nameEn": "Kongming Dragon"
+    },
+    {
+      "id": "dml-5613",
+      "nameRu": "Китайский Кролик",
+      "nameEn": "Tuzi Dragon"
+    },
+    {
+      "id": "dml-2311",
+      "nameRu": "Кицунэ",
+      "nameEn": "Kitsune Dragon"
+    },
+    {
+      "id": "dml-1367",
+      "nameRu": "Классик",
+      "nameEn": "Classical Dragon"
+    },
+    {
+      "id": "dml-1383",
+      "nameRu": "Клевер",
+      "nameEn": "Clover Dragon"
+    },
+    {
+      "id": "dml-2054",
+      "nameRu": "Кленовый Лист",
+      "nameEn": "Maple Leaf Dragon"
+    },
+    {
+      "id": "dml-4579",
+      "nameRu": "Клирик",
+      "nameEn": "Cleric Dragon"
+    },
+    {
+      "id": "dml-5586",
+      "nameRu": "Клычиха",
+      "nameEn": "Femme Fang Dragon"
+    },
+    {
+      "id": "dml-3311",
+      "nameRu": "Козерог",
+      "nameEn": "Capricorn Dragon"
+    },
+    {
+      "id": "dml-2473",
+      "nameRu": "Кококраб",
+      "nameEn": "Coco Crab Dragon"
+    },
+    {
+      "id": "dml-4614",
+      "nameRu": "Колдун",
+      "nameEn": "Warlock Dragon"
+    },
+    {
+      "id": "dml-3490",
+      "nameRu": "Колосс",
+      "nameEn": "Colossus Dragon"
+    },
+    {
+      "id": "dml-2696",
+      "nameRu": "Колючий Дуб",
+      "nameEn": "Oak-Thorny"
+    },
+    {
+      "id": "dml-5154",
+      "nameRu": "Коляда",
+      "nameEn": "Koliada Dragon"
+    },
+    {
+      "id": "dml-2662",
+      "nameRu": "Лазер",
+      "nameEn": "Laser Dragon"
+    },
+    {
+      "id": "dml-2379",
+      "nameRu": "Лазурь",
+      "nameEn": "Azure Dragon"
+    },
+    {
+      "id": "dml-5674",
+      "nameRu": "Лаоху",
+      "nameEn": "Laohu Dragon"
+    },
+    {
+      "id": "dml-3087",
+      "nameRu": "Лев",
+      "nameEn": "Leo Dragon"
+    },
+    {
+      "id": "dml-1533",
+      "nameRu": "Лёд",
+      "nameEn": "Ice Dragon"
+    },
+    {
+      "id": "dml-1174",
+      "nameRu": "Леденец",
+      "nameEn": "Candy Cane Dragon"
+    },
+    {
+      "id": "dml-1889",
+      "nameRu": "Ледышка",
+      "nameEn": "Frostbite Dragon"
+    },
+    {
+      "id": "dml-5266",
+      "nameRu": "Ледяная Леди",
+      "nameEn": "Ice Lady Dragon"
+    },
+    {
+      "id": "dml-5616",
+      "nameRu": "Ледяной Корал",
+      "nameEn": "Ice Coral Dragon"
+    },
+    {
+      "id": "dml-5267",
+      "nameRu": "Ледяной Лорд",
+      "nameEn": "Ice Lord Dragon"
+    },
+    {
+      "id": "dml-2371",
+      "nameRu": "Ленточка",
+      "nameEn": "Ribbon Dragon"
+    },
+    {
+      "id": "dml-5993",
+      "nameRu": "Леопардовый Геккон",
+      "nameEn": "Leopard Gecko Dragon"
+    },
+    {
+      "id": "dml-1549",
+      "nameRu": "Лепесток",
+      "nameEn": "Petal Dragon"
+    },
+    {
+      "id": "dml-5620",
+      "nameRu": "Лепрекон",
+      "nameEn": "Leprechaun Dragon"
+    },
+    {
+      "id": "dml-2959",
+      "nameRu": "Лесная Ведьма",
+      "nameEn": "Wood Witch Dragon"
+    },
+    {
+      "id": "dml-4952",
+      "nameRu": "Лесной Воин",
+      "nameEn": "Forest Warrior Dragon"
+    },
+    {
+      "id": "dml-2126",
+      "nameRu": "Летний",
+      "nameEn": "Summer Dragon"
+    },
+    {
+      "id": "dml-2003",
+      "nameRu": "Леший",
+      "nameEn": "Sylvan Dragon"
+    },
+    {
+      "id": "dml-3933",
+      "nameRu": "Лилейник",
+      "nameEn": "Lily Gem Dragon"
+    },
+    {
+      "id": "dml-3491",
+      "nameRu": "Лилиерог",
+      "nameEn": "Lilac Horn Dragon"
+    },
+    {
+      "id": "dml-2758",
+      "nameRu": "Лилит",
+      "nameEn": "Lilith Dragon"
+    },
+    {
+      "id": "dml-5608",
+      "nameRu": "Лиловый Рыцарь",
+      "nameEn": "Lilac Knight Dragon"
+    },
+    {
+      "id": "dml-4705",
+      "nameRu": "Лиск",
+      "nameEn": "Lysk Dragon"
+    },
+    {
+      "id": "dml-639",
+      "nameRu": "Лист",
+      "nameEn": "Leaf Dragon"
+    },
+    {
+      "id": "dml-2360",
+      "nameRu": "Листопад",
+      "nameEn": "Fall Dragon"
+    },
+    {
+      "id": "dml-5663",
+      "nameRu": "Ловкая Пикси",
+      "nameEn": "Swift Pixie Dragon"
+    },
+    {
+      "id": "dml-2101",
+      "nameRu": "Лодка",
+      "nameEn": "Gondola Dragon"
+    },
+    {
+      "id": "dml-2443",
+      "nameRu": "Локи",
+      "nameEn": "Loki Dragon"
+    },
+    {
+      "id": "dml-3504",
+      "nameRu": "Лонггуи",
+      "nameEn": "Longgui Dragon"
+    },
+    {
+      "id": "dml-3865",
+      "nameRu": "Луговой",
+      "nameEn": "Meadow Dragon"
+    },
+    {
+      "id": "dml-4719",
+      "nameRu": "Лузра",
+      "nameEn": "Luzra Dragon"
+    },
+    {
+      "id": "dml-5045",
+      "nameRu": "Луна Таро",
+      "nameEn": "The Moon Dragon"
+    },
+    {
+      "id": "dml-4938",
+      "nameRu": "Лунван",
+      "nameEn": "Longwang Dragon"
+    },
+    {
+      "id": "dml-3141",
+      "nameRu": "Лунный",
+      "nameEn": "Lunar Dragon"
+    },
+    {
+      "id": "dml-4610",
+      "nameRu": "Лунный Кролик",
+      "nameEn": "Moon Rabbit Dragon"
+    },
+    {
+      "id": "dml-1820",
+      "nameRu": "Льдина",
+      "nameEn": "Floe"
+    },
+    {
+      "id": "dml-2655",
+      "nameRu": "Любовь",
+      "nameEn": "Love Dragon"
+    },
+    {
+      "id": "dml-6042",
+      "nameRu": "Люси с Лимоном",
+      "nameEn": "Lucy and Lemon Dragon"
+    },
+    {
+      "id": "dml-4922",
+      "nameRu": "Маг",
+      "nameEn": "The Magician Dragon"
+    },
+    {
+      "id": "dml-4921",
+      "nameRu": "Магнит",
+      "nameEn": "Magnet Dragon"
+    },
+    {
+      "id": "dml-5437",
+      "nameRu": "Магнусорог",
+      "nameEn": "Magnus Horn Dragon"
+    },
+    {
+      "id": "dml-5341",
+      "nameRu": "Майя",
+      "nameEn": "Maya Dragon"
+    },
+    {
+      "id": "dml-5337",
+      "nameRu": "Максин",
+      "nameEn": "Maxine Dragon"
+    },
+    {
+      "id": "dml-5612",
+      "nameRu": "Малитцал",
+      "nameEn": "Malitzal Dragon"
+    },
+    {
+      "id": "dml-1993",
+      "nameRu": "Маска",
+      "nameEn": "Masque Dragon"
+    },
+    {
+      "id": "dml-1464",
+      "nameRu": "Матриарх",
+      "nameEn": "Matriarch Dragon"
+    },
+    {
+      "id": "dml-1963",
+      "nameRu": "Медалист",
+      "nameEn": "Medalist Dragon"
+    },
+    {
+      "id": "dml-3791",
+      "nameRu": "Медный",
+      "nameEn": "Copper Dragon"
+    },
+    {
+      "id": "dml-1569",
+      "nameRu": "Медуза (легендарный)",
+      "nameEn": "Medusa Dragon"
+    },
+    {
+      "id": "dml-3799",
+      "nameRu": "Медуза (эпический)",
+      "nameEn": "Jellyfish Dragon"
+    },
+    {
+      "id": "dml-5598",
+      "nameRu": "Мелвин",
+      "nameEn": "Melvin Dragon"
+    },
+    {
+      "id": "dml-5079",
+      "nameRu": "Мелюзина",
+      "nameEn": "Melusine Dragon"
+    },
+    {
+      "id": "dml-2689",
+      "nameRu": "Мерцающий Дракон",
+      "nameEn": "Twinkles"
+    },
+    {
+      "id": "dml-1675",
+      "nameRu": "Металл",
+      "nameEn": "Metal Dragon"
+    },
+    {
+      "id": "dml-2604",
+      "nameRu": "Металлист",
+      "nameEn": "Heavy Metal Dragon"
+    },
+    {
+      "id": "dml-3617",
+      "nameRu": "Металлолом",
+      "nameEn": "Scrap Metal Dragon"
+    },
+    {
+      "id": "dml-3419",
+      "nameRu": "Метеор",
+      "nameEn": "Meteor Dragon"
+    },
+    {
+      "id": "dml-2155",
+      "nameRu": "Метеорит",
+      "nameEn": "Meteorite Dragon"
+    },
+    {
+      "id": "dml-3820",
+      "nameRu": "Механизм",
+      "nameEn": "Machine Dragon"
+    },
+    {
+      "id": "dml-5914",
+      "nameRu": "Мидас",
+      "nameEn": "Gold Touch Dragon"
+    },
+    {
+      "id": "dml-4618",
+      "nameRu": "Минерал",
+      "nameEn": "Mineral Dragon"
+    },
+    {
+      "id": "dml-1979",
+      "nameRu": "Минотавр",
+      "nameEn": "Minotaur Dragon"
+    },
+    {
+      "id": "dml-5135",
+      "nameRu": "Миркар",
+      "nameEn": "Myrkur Dragon"
+    },
+    {
+      "id": "dml-3749",
+      "nameRu": "Мисс Хисс",
+      "nameEn": "Ms. Hiss"
+    },
+    {
+      "id": "dml-2293",
+      "nameRu": "Мистер Попсил",
+      "nameEn": "Mr. Popsicle"
+    },
+    {
+      "id": "dml-3677",
+      "nameRu": "Мистический",
+      "nameEn": "Arcane Dragon"
+    },
+    {
+      "id": "dml-5587",
+      "nameRu": "Мишио",
+      "nameEn": "Mishiyo Dragon"
+    },
+    {
+      "id": "dml-3551",
+      "nameRu": "Молим",
+      "nameEn": "Molim Dragon"
+    },
+    {
+      "id": "dml-1939",
+      "nameRu": "Молния",
+      "nameEn": "Lightning Dragon"
+    },
+    {
+      "id": "dml-2552",
+      "nameRu": "Молотоголовый",
+      "nameEn": "Hammerhead Dragon"
+    },
+    {
+      "id": "dml-4562",
+      "nameRu": "Момо-Ту",
+      "nameEn": "Momo’tu Dragon"
+    },
+    {
+      "id": "dml-1893",
+      "nameRu": "Мороз",
+      "nameEn": "Frosty Dragon"
+    },
+    {
+      "id": "dml-5614",
+      "nameRu": "Мороз-Оттепель",
+      "nameEn": "Frost Melt Dragon"
+    },
+    {
+      "id": "dml-1878",
+      "nameRu": "Морозная Фея",
+      "nameEn": "Frost Fairy Dragon"
+    },
+    {
+      "id": "dml-2032",
+      "nameRu": "Морской Конёк",
+      "nameEn": "Seahorse Dragon"
+    },
+    {
+      "id": "dml-4647",
+      "nameRu": "Морской Огурец",
+      "nameEn": "Sea Slug Dragon"
+    },
+    {
+      "id": "dml-1553",
+      "nameRu": "Мотылёк",
+      "nameEn": "Flutterby Dragon"
+    },
+    {
+      "id": "dml-5115",
+      "nameRu": "Мрачный",
+      "nameEn": "Sinister Dragon"
+    },
+    {
+      "id": "dml-3907",
+      "nameRu": "Мультяшка",
+      "nameEn": "Cartoon Dragon"
+    },
+    {
+      "id": "dml-775",
+      "nameRu": "Муравей",
+      "nameEn": "Ant Dragon"
+    },
+    {
+      "id": "dml-3007",
+      "nameRu": "Мурано",
+      "nameEn": "Murano Dragon"
+    },
+    {
+      "id": "dml-2891",
+      "nameRu": "Мутант",
+      "nameEn": "Mutant Dragon"
+    },
+    {
+      "id": "dml-5238",
+      "nameRu": "Муэрте",
+      "nameEn": "Muerte Dragon"
+    },
+    {
+      "id": "dml-4348",
+      "nameRu": "Мюзикл",
+      "nameEn": "Musical Dragon"
+    },
+    {
+      "id": "dml-4774",
+      "nameRu": "Наёмник",
+      "nameEn": "Bounty Hunter Dragon"
+    },
+    {
+      "id": "dml-1861",
+      "nameRu": "Наперстянка",
+      "nameEn": "Foxglove Dragon"
+    },
+    {
+      "id": "dml-3238",
+      "nameRu": "Нарвал",
+      "nameEn": "Narwhale Dragon"
+    },
+    {
+      "id": "dml-3351",
+      "nameRu": "Наставник",
+      "nameEn": "Mentor Dragon"
+    },
+    {
+      "id": "dml-1208",
+      "nameRu": "Небесный Дракон",
+      "nameEn": "Celestial Dragon"
+    },
+    {
+      "id": "dml-4254",
+      "nameRu": "Небесный Рог",
+      "nameEn": "Skyhorn Dragon"
+    },
+    {
+      "id": "dml-2317",
+      "nameRu": "Невероятный",
+      "nameEn": "The Oddest"
+    },
+    {
+      "id": "dml-5258",
+      "nameRu": "Нед",
+      "nameEn": "Ned Dragon"
+    },
+    {
+      "id": "dml-5997",
+      "nameRu": "Недертоль",
+      "nameEn": "Nedertohl Dragon"
+    },
+    {
+      "id": "dml-5127",
+      "nameRu": "Нежить",
+      "nameEn": "Undying Dragon"
+    },
+    {
+      "id": "dml-3937",
+      "nameRu": "Неокость",
+      "nameEn": "Neo Bone Dragon"
+    },
+    {
+      "id": "dml-1994",
+      "nameRu": "Неон",
+      "nameEn": "Neon Dragon"
+    },
+    {
+      "id": "dml-3948",
+      "nameRu": "Нефритовый",
+      "nameEn": "Jade Dragon"
+    },
+    {
+      "id": "dml-5229",
+      "nameRu": "Нефритовый Бес",
+      "nameEn": "Jade Devil Dragon"
+    },
+    {
+      "id": "dml-4643",
+      "nameRu": "Нефритовый Воин",
+      "nameEn": "Jade Warrior Dragon"
+    },
+    {
+      "id": "dml-5288",
+      "nameRu": "Нигиль",
+      "nameEn": "Nihl Dragon"
+    },
+    {
+      "id": "dml-5935",
+      "nameRu": "Нидхегг",
+      "nameEn": "Nidhogg Dragon"
+    },
+    {
+      "id": "dml-3187",
+      "nameRu": "Нимфа",
+      "nameEn": "Sprite Dragon"
+    },
+    {
+      "id": "dml-5611",
+      "nameRu": "Нолскол",
+      "nameEn": "Nolskol Dragon"
+    },
+    {
+      "id": "dml-5218",
+      "nameRu": "Нольодин",
+      "nameEn": "O’won Dragon"
+    },
+    {
+      "id": "dml-3246",
+      "nameRu": "Носорог",
+      "nameEn": "Rhino Dragon"
+    },
+    {
+      "id": "dml-5171",
+      "nameRu": "Ночная Фея",
+      "nameEn": "Night Fairy Dragon"
+    },
+    {
+      "id": "dml-3583",
+      "nameRu": "Нуар",
+      "nameEn": "Noir Dragon"
+    },
+    {
+      "id": "dml-5139",
+      "nameRu": "Нут",
+      "nameEn": "Nut Dragon"
+    },
+    {
+      "id": "dml-2217",
+      "nameRu": "Нэчжа",
+      "nameEn": "Nezha Dragon"
+    },
+    {
+      "id": "dml-1379",
+      "nameRu": "Облако",
+      "nameEn": "Cloud Dragon"
+    },
+    {
+      "id": "dml-1541",
+      "nameRu": "Оборотень",
+      "nameEn": "Werewolf Dragon"
+    },
+    {
+      "id": "dml-1834",
+      "nameRu": "Обсидиан",
+      "nameEn": "Obsidian Dragon"
+    },
+    {
+      "id": "dml-2873",
+      "nameRu": "Овен",
+      "nameEn": "Aries Dragon"
+    },
+    {
+      "id": "dml-5010",
+      "nameRu": "Огненная Летучка",
+      "nameEn": "Glow-Bat Dragon"
+    },
+    {
+      "id": "dml-1081",
+      "nameRu": "Огненная Птица",
+      "nameEn": "Blazebird Dragon"
+    },
+    {
+      "id": "dml-1818",
+      "nameRu": "Огненный Шторм",
+      "nameEn": "Firestorm Dragon"
+    },
+    {
+      "id": "dml-5646",
+      "nameRu": "Огонёк (легендарный)",
+      "nameEn": "Twinkle Light Dragon"
+    },
+    {
+      "id": "dml-1814",
+      "nameRu": "Огонёк (эпический)",
+      "nameEn": "Firefly Dragon"
+    },
+    {
+      "id": "dml-460",
+      "nameRu": "Огонь",
+      "nameEn": "Fire Dragon"
+    },
+    {
+      "id": "dml-2812",
+      "nameRu": "Один",
+      "nameEn": "Odin Dragon"
+    },
+    {
+      "id": "dml-3711",
+      "nameRu": "Озеленитель",
+      "nameEn": "Verdant Dragon"
+    },
+    {
+      "id": "dml-4558",
+      "nameRu": "Ой-Ра",
+      "nameEn": "Oi’ra Dragon"
+    },
+    {
+      "id": "dml-3555",
+      "nameRu": "Ойяр",
+      "nameEn": "Oyar Dragon"
+    },
+    {
+      "id": "dml-1857",
+      "nameRu": "Окаменелость",
+      "nameEn": "Fossil Dragon"
+    },
+    {
+      "id": "dml-5643",
+      "nameRu": "Океанская Волна",
+      "nameEn": "Ocean Wave Dragon"
+    },
+    {
+      "id": "dml-5592",
+      "nameRu": "Олаф",
+      "nameEn": "Olaf Dragon"
+    },
+    {
+      "id": "dml-2654",
+      "nameRu": "Олень",
+      "nameEn": "Reindeer Dragon"
+    },
+    {
+      "id": "dml-3234",
+      "nameRu": "Омут",
+      "nameEn": "Vortex Dragon"
+    },
+    {
+      "id": "dml-3125",
+      "nameRu": "Опунция",
+      "nameEn": "Prickly Pear Dragon"
+    },
+    {
+      "id": "dml-4926",
+      "nameRu": "Оракул",
+      "nameEn": "Oracle Dragon"
+    },
+    {
+      "id": "dml-4993",
+      "nameRu": "Оранжевая Шея",
+      "nameEn": "Orange Throat Dragon"
+    },
+    {
+      "id": "dml-4867",
+      "nameRu": "Оранжевокрыл",
+      "nameEn": "Orange-Wing Dragon"
+    },
+    {
+      "id": "dml-5433",
+      "nameRu": "Оранжевый Аспид",
+      "nameEn": "Orange Viper Dragon"
+    },
+    {
+      "id": "dml-1766",
+      "nameRu": "Орёл",
+      "nameEn": "Eagle Dragon"
+    },
+    {
+      "id": "dml-944",
+      "nameRu": "Осень",
+      "nameEn": "Autumn Dragon"
+    },
+    {
+      "id": "dml-2205",
+      "nameRu": "Осирис",
+      "nameEn": "Osiris Dragon"
+    },
+    {
+      "id": "dml-1643",
+      "nameRu": "Остролист",
+      "nameEn": "Holly Dragon"
+    },
+    {
+      "id": "dml-4969",
+      "nameRu": "Острый Шлем",
+      "nameEn": "Razorhelm Dragon"
+    },
+    {
+      "id": "dml-6047",
+      "nameRu": "Отрава",
+      "nameEn": "Toxic Dragon"
+    },
+    {
+      "id": "dml-5599",
+      "nameRu": "Отто",
+      "nameEn": "Otto Dragon"
+    },
+    {
+      "id": "dml-1901",
+      "nameRu": "Очаг",
+      "nameEn": "Furnace Dragon"
+    },
+    {
+      "id": "dml-1635",
+      "nameRu": "Павлин",
+      "nameEn": "Peacock Dragon"
+    },
+    {
+      "id": "dml-1436",
+      "nameRu": "Падающая Звезда",
+      "nameEn": "Shooting Star Dragon"
+    },
+    {
+      "id": "dml-5099",
+      "nameRu": "Падший",
+      "nameEn": "Fallen Dragon"
+    },
+    {
+      "id": "dml-1453",
+      "nameRu": "Палитра",
+      "nameEn": "Palette Dragon"
+    },
+    {
+      "id": "dml-2307",
+      "nameRu": "Пальма",
+      "nameEn": "Palm Dragon"
+    },
+    {
+      "id": "dml-2241",
+      "nameRu": "Память",
+      "nameEn": "Memorial Dragon"
+    },
+    {
+      "id": "dml-2375",
+      "nameRu": "Панда",
+      "nameEn": "Panda Dragon"
+    },
+    {
+      "id": "dml-2221",
+      "nameRu": "Паньгу",
+      "nameEn": "Pangu Dragon"
+    },
+    {
+      "id": "dml-5014",
+      "nameRu": "Пастушок",
+      "nameEn": "Cowpoke Dragon"
+    },
+    {
+      "id": "dml-2085",
+      "nameRu": "Патриот",
+      "nameEn": "Patriot Dragon"
+    },
+    {
+      "id": "dml-2321",
+      "nameRu": "Паяц",
+      "nameEn": "Jester Dragon"
+    },
+    {
+      "id": "dml-5219",
+      "nameRu": "Пекло",
+      "nameEn": "Hellish Dragon"
+    },
+    {
+      "id": "dml-5929",
+      "nameRu": "Пень",
+      "nameEn": "Stump Dragon"
+    },
+    {
+      "id": "dml-912",
+      "nameRu": "Пепел",
+      "nameEn": "Ash Dragon"
+    },
+    {
+      "id": "dml-6024",
+      "nameRu": "Пёрышко",
+      "nameEn": "Feather"
+    },
+    {
+      "id": "dml-3270",
+      "nameRu": "Песчаная Тень",
+      "nameEn": "Sandshade Dragon"
+    },
+    {
+      "id": "dml-5923",
+      "nameRu": "Пецилия",
+      "nameEn": "Poecilia Dragon"
+    },
+    {
+      "id": "dml-1395",
+      "nameRu": "Печенька",
+      "nameEn": "Cookie Dragon"
+    },
+    {
+      "id": "dml-2898",
+      "nameRu": "Пещерный",
+      "nameEn": "Cave Dragon"
+    },
+    {
+      "id": "dml-2666",
+      "nameRu": "Пиксель",
+      "nameEn": "Pixel Dragon"
+    },
+    {
+      "id": "dml-1481",
+      "nameRu": "Пилигрим",
+      "nameEn": "Pilgrim Dragon"
+    },
+    {
+      "id": "dml-4806",
+      "nameRu": "Пингвин",
+      "nameEn": "Penguin Dragon"
+    },
+    {
+      "id": "dml-2245",
+      "nameRu": "Пиньята",
+      "nameEn": "Pinata Dragon"
+    },
+    {
+      "id": "dml-1615",
+      "nameRu": "Пирог",
+      "nameEn": "Bundt Dragon"
+    },
+    {
+      "id": "dml-3359",
+      "nameRu": "Питайя",
+      "nameEn": "Pitaya Dragon"
+    },
+    {
+      "id": "dml-4531",
+      "nameRu": "Плавник",
+      "nameEn": "Spinefin Dragon"
+    },
+    {
+      "id": "dml-1851",
+      "nameRu": "Плазма",
+      "nameEn": "Plasma Dragon"
+    },
+    {
+      "id": "dml-2050",
+      "nameRu": "Пламенная Звезда",
+      "nameEn": "Firestar Dragon"
+    },
+    {
+      "id": "dml-4693",
+      "nameRu": "Пламя",
+      "nameEn": "Flame Dragon"
+    },
+    {
+      "id": "dml-1956",
+      "nameRu": "Планета",
+      "nameEn": "Planet Dragon"
+    },
+    {
+      "id": "dml-851",
+      "nameRu": "Пловец",
+      "nameEn": "Aquatic Dragon"
+    },
+    {
+      "id": "dml-3254",
+      "nameRu": "Плюш",
+      "nameEn": "Plushie Dragon"
+    },
+    {
+      "id": "dml-5178",
+      "nameRu": "Пляжный",
+      "nameEn": "Beach Day Dragon"
+    },
+    {
+      "id": "dml-1340",
+      "nameRu": "Повар",
+      "nameEn": "Chef Dragon"
+    },
+    {
+      "id": "dml-5058",
+      "nameRu": "Повелитель",
+      "nameEn": "Underlord Dragon"
+    },
+    {
+      "id": "dml-3344",
+      "nameRu": "Подарок",
+      "nameEn": "Present Dragon"
+    },
+    {
+      "id": "dml-2113",
+      "nameRu": "Подводный",
+      "nameEn": "Submarine Dragon"
+    },
+    {
+      "id": "dml-1275",
+      "nameRu": "Подменыш",
+      "nameEn": "Changeling Dragon"
+    },
+    {
+      "id": "dml-1651",
+      "nameRu": "Поднебесный",
+      "nameEn": "Imperial Dragon"
+    },
+    {
+      "id": "dml-1667",
+      "nameRu": "Подсолнух",
+      "nameEn": "Sunflower Dragon"
+    },
+    {
+      "id": "dml-5939",
+      "nameRu": "Пожарный",
+      "nameEn": "Firefighter Dragon"
+    },
+    {
+      "id": "dml-3539",
+      "nameRu": "Покра",
+      "nameEn": "Pokra Dragon"
+    },
+    {
+      "id": "dml-4985",
+      "nameRu": "Полвелес",
+      "nameEn": "Polveles Dragon"
+    },
+    {
+      "id": "dml-3656",
+      "nameRu": "Полководец",
+      "nameEn": "Warlord Dragon"
+    },
+    {
+      "id": "dml-1298",
+      "nameRu": "Полуночник",
+      "nameEn": "Midnight Dragon"
+    },
+    {
+      "id": "dml-4817",
+      "nameRu": "Полярный Медведь",
+      "nameEn": "Polar Bear Dragon"
+    },
+    {
+      "id": "dml-2285",
+      "nameRu": "Поп-Арт",
+      "nameEn": "Pop Art Dragon"
+    },
+    {
+      "id": "dml-2808",
+      "nameRu": "Посейдон",
+      "nameEn": "Poseidon Dragon"
+    },
+    {
+      "id": "dml-2180",
+      "nameRu": "Посланник",
+      "nameEn": "Envoy Dragon"
+    },
+    {
+      "id": "dml-5158",
+      "nameRu": "Прана",
+      "nameEn": "Prana Dragon"
+    },
+    {
+      "id": "dml-4661",
+      "nameRu": "Превосходный Хронос",
+      "nameEn": "Ultimate Chronos Dragon"
+    },
+    {
+      "id": "dml-481",
+      "nameRu": "Прерия",
+      "nameEn": "Prairie Dragon"
+    },
+    {
+      "id": "dml-4778",
+      "nameRu": "Претендент",
+      "nameEn": "Challenger Dragon"
+    },
+    {
+      "id": "dml-2045",
+      "nameRu": "Привидение",
+      "nameEn": "Wraith Dragon"
+    },
+    {
+      "id": "dml-5319",
+      "nameRu": "Призма",
+      "nameEn": "Prisma Dragon"
+    },
+    {
+      "id": "dml-2523",
+      "nameRu": "Призрак",
+      "nameEn": "Ghost Dragon"
+    },
+    {
+      "id": "dml-5607",
+      "nameRu": "Призрак Лавы",
+      "nameEn": "Lava Wraith Dragon"
+    },
+    {
+      "id": "dml-2347",
+      "nameRu": "Принц",
+      "nameEn": "Regal Dragon"
+    },
+    {
+      "id": "dml-1557",
+      "nameRu": "Принцесса",
+      "nameEn": "Princess Dragon"
+    },
+    {
+      "id": "dml-1316",
+      "nameRu": "Просвет",
+      "nameEn": "Lumino Dragon"
+    },
+    {
+      "id": "dml-4888",
+      "nameRu": "Пряжа",
+      "nameEn": "Yarn Dragon"
+    },
+    {
+      "id": "dml-1440",
+      "nameRu": "Пряник",
+      "nameEn": "Ginger Dragon"
+    },
+    {
+      "id": "dml-5919",
+      "nameRu": "Пряничный",
+      "nameEn": "Gingerbread Dragon"
+    },
+    {
+      "id": "dml-4911",
+      "nameRu": "Пряный",
+      "nameEn": "Spicy Dragon"
+    },
+    {
+      "id": "dml-847",
+      "nameRu": "Пугало",
+      "nameEn": "Scarecrow Dragon"
+    },
+    {
+      "id": "dml-1909",
+      "nameRu": "Пузырик",
+      "nameEn": "Bubble Dragon"
+    },
+    {
+      "id": "dml-4258",
+      "nameRu": "Пульсар",
+      "nameEn": "Pulsar Dragon"
+    },
+    {
+      "id": "dml-4860",
+      "nameRu": "Пустота",
+      "nameEn": "Void Dragon"
+    },
+    {
+      "id": "dml-4000",
+      "nameRu": "Пустошь",
+      "nameEn": "Wasteland Dragon"
+    },
+    {
+      "id": "dml-1847",
+      "nameRu": "Пушок",
+      "nameEn": "Fluffy Dragon"
+    },
+    {
+      "id": "dml-972",
+      "nameRu": "Пчела",
+      "nameEn": "Bee Dragon"
+    },
+    {
+      "id": "dml-1525",
+      "nameRu": "Пыль",
+      "nameEn": "Dust Dragon"
+    },
+    {
+      "id": "dml-1762",
+      "nameRu": "Пыльный",
+      "nameEn": "Dusty"
+    },
+    {
+      "id": "dml-4883",
+      "nameRu": "Пятно",
+      "nameEn": "Splotch Dragon"
+    },
+    {
+      "id": "dml-3460",
+      "nameRu": "Пятый",
+      "nameEn": "Fifth Dragon"
+    },
+    {
+      "id": "dml-2209",
+      "nameRu": "Ра",
+      "nameEn": "Ra Dragon"
+    },
+    {
+      "id": "dml-1955",
+      "nameRu": "Работник",
+      "nameEn": "Handyman Dragon"
+    },
+    {
+      "id": "dml-1915",
+      "nameRu": "Радуга",
+      "nameEn": "Rainbow Dragon"
+    },
+    {
+      "id": "dml-5075",
+      "nameRu": "Разоритель",
+      "nameEn": "Ravager Dragon"
+    },
+    {
+      "id": "dml-2998",
+      "nameRu": "Рак",
+      "nameEn": "Cancer Dragon"
+    },
+    {
+      "id": "dml-738",
+      "nameRu": "Ракетка",
+      "nameEn": "Ace Dragon"
+    },
+    {
+      "id": "dml-2818",
+      "nameRu": "Раскалённый",
+      "nameEn": "Molten Dragon"
+    },
+    {
+      "id": "dml-3535",
+      "nameRu": "Расписной",
+      "nameEn": "Painting Dragon"
+    },
+    {
+      "id": "dml-940",
+      "nameRu": "Рассвет",
+      "nameEn": "Aurora Dragon"
+    },
+    {
+      "id": "dml-2007",
+      "nameRu": "Растафари",
+      "nameEn": "Rastafari Dragon"
+    },
+    {
+      "id": "dml-4871",
+      "nameRu": "Рататоск",
+      "nameEn": "Ratatoskr Dragon"
+    },
+    {
+      "id": "dml-5602",
+      "nameRu": "Ратхорн",
+      "nameEn": "Rathorn Dragon"
+    },
+    {
+      "id": "dml-4770",
+      "nameRu": "Рейнджер",
+      "nameEn": "Ranger Dragon"
+    },
+    {
+      "id": "dml-5111",
+      "nameRu": "Рейск",
+      "nameEn": "Reisk Dragon"
+    },
+    {
+      "id": "dml-3625",
+      "nameRu": "Река",
+      "nameEn": "River Dragon"
+    },
+    {
+      "id": "dml-5001",
+      "nameRu": "Рептилия",
+      "nameEn": "Reptilian Dragon"
+    },
+    {
+      "id": "dml-2130",
+      "nameRu": "Рептия",
+      "nameEn": "Ruptia"
+    },
+    {
+      "id": "dml-2343",
+      "nameRu": "Ржавчина",
+      "nameEn": "Rust Dragon"
+    },
+    {
+      "id": "dml-2590",
+      "nameRu": "Ржавые Воды",
+      "nameEn": "Rustwater Dragon"
+    },
+    {
+      "id": "dml-5239",
+      "nameRu": "Рифовый",
+      "nameEn": "Reef Dragon"
+    },
+    {
+      "id": "dml-5917",
+      "nameRu": "Робин Гуд",
+      "nameEn": "Robin Hood Dragon"
+    },
+    {
+      "id": "dml-1448",
+      "nameRu": "Роза",
+      "nameEn": "Redflower Dragon"
+    },
+    {
+      "id": "dml-4934",
+      "nameRu": "Розовый Кристалл",
+      "nameEn": "Rose Crystal Dragon"
+    },
+    {
+      "id": "dml-3840",
+      "nameRu": "Розовый Цвет",
+      "nameEn": "Pink Bloom Dragon"
+    },
+    {
+      "id": "dml-622",
+      "nameRu": "Рок",
+      "nameEn": "Doom Dragon"
+    },
+    {
+      "id": "dml-5662",
+      "nameRu": "Романтик",
+      "nameEn": "Romance Dragon"
+    },
+    {
+      "id": "dml-2339",
+      "nameRu": "Ртуть",
+      "nameEn": "Mercury Dragon"
+    },
+    {
+      "id": "dml-2719",
+      "nameRu": "Рубин",
+      "nameEn": "Ruby Dragon"
+    },
+    {
+      "id": "dml-3470",
+      "nameRu": "Рубиноспин",
+      "nameEn": "Ruby-Back Dragon"
+    },
+    {
+      "id": "dml-5673",
+      "nameRu": "Рудная Жила",
+      "nameEn": "Ore Vein Dragon"
+    },
+    {
+      "id": "dml-2826",
+      "nameRu": "Рунический",
+      "nameEn": "Runic Dragon"
+    },
+    {
+      "id": "dml-2249",
+      "nameRu": "Рунный Камень",
+      "nameEn": "Runestone Dragon"
+    },
+    {
+      "id": "dml-2531",
+      "nameRu": "Русалка",
+      "nameEn": "Gloom Lady Dragon"
+    },
+    {
+      "id": "dml-1387",
+      "nameRu": "Рыба-Клоун",
+      "nameEn": "Clownfish Dragon"
+    },
+    {
+      "id": "dml-771",
+      "nameRu": "Рыболов",
+      "nameEn": "Angler Dragon"
+    },
+    {
+      "id": "dml-4762",
+      "nameRu": "Слизь",
+      "nameEn": "Slime Dragon"
+    },
+    {
+      "id": "dml-2955",
+      "nameRu": "Снежное Пёрышко",
+      "nameEn": "Icefeather Dragon"
+    },
+    {
+      "id": "dml-3474",
+      "nameRu": "Снежный Спортсмен",
+      "nameEn": "Snow Sport Dragon"
+    },
+    {
+      "id": "dml-4745",
+      "nameRu": "Снежный Шар",
+      "nameEn": "Snow Globe Dragon"
+    },
+    {
+      "id": "dml-5062",
+      "nameRu": "Солнце Таро",
+      "nameEn": "The Sun Dragon"
+    },
+    {
+      "id": "dml-5300",
+      "nameRu": "Солум",
+      "nameEn": "Solum Dragon"
+    },
+    {
+      "id": "dml-2562",
+      "nameRu": "Сосулька",
+      "nameEn": "Ice Spike Dragon"
+    },
+    {
+      "id": "dml-5066",
+      "nameRu": "Соты",
+      "nameEn": "Honeycomb Dragon"
+    },
+    {
+      "id": "dml-3440",
+      "nameRu": "Стервятник",
+      "nameEn": "Vulture Dragon"
+    },
+    {
+      "id": "dml-2355",
+      "nameRu": "Стимпанк",
+      "nameEn": "Steampunk Dragon"
+    },
+    {
+      "id": "dml-589",
+      "nameRu": "Стихия",
+      "nameEn": "Elemental Dragon"
+    },
+    {
+      "id": "dml-2551",
+      "nameRu": "Страж",
+      "nameEn": "Guardian Dragon"
+    },
+    {
+      "id": "dml-3308",
+      "nameRu": "Стрелец",
+      "nameEn": "Sagittarius Dragon"
+    },
+    {
+      "id": "dml-2093",
+      "nameRu": "Студент",
+      "nameEn": "Student Dragon"
+    },
+    {
+      "id": "dml-2273",
+      "nameRu": "Судный День",
+      "nameEn": "Doomsday Dragon"
+    },
+    {
+      "id": "dml-3335",
+      "nameRu": "Сульфур",
+      "nameEn": "Sulfur Dragon"
+    },
+    {
+      "id": "dml-3165",
+      "nameRu": "Сумерки",
+      "nameEn": "Twilight Dragon"
+    },
+    {
+      "id": "dml-3715",
+      "nameRu": "Сумоист",
+      "nameEn": "Sumo Dragon"
+    },
+    {
+      "id": "dml-2077",
+      "nameRu": "Сумрак",
+      "nameEn": "Duskwing Dragon"
+    },
+    {
+      "id": "dml-5934",
+      "nameRu": "Супернова",
+      "nameEn": "Supernova Dragon"
+    },
+    {
+      "id": "dml-5243",
+      "nameRu": "Суши",
+      "nameEn": "Sushi Dragon"
+    },
+    {
+      "id": "dml-3331",
+      "nameRu": "Сюаньцзан",
+      "nameEn": "Xuanzang Dragon"
+    },
+    {
+      "id": "dml-4022",
+      "nameRu": "Сюзерен",
+      "nameEn": "Sovereign Dragon"
+    },
+    {
+      "id": "dml-2213",
+      "nameRu": "Тай И",
+      "nameEn": "Taiyi Zhenren Dragon"
+    },
+    {
+      "id": "dml-4893",
+      "nameRu": "Тайга",
+      "nameEn": "Taiga Dragon"
+    },
+    {
+      "id": "dml-1306",
+      "nameRu": "Тайновидец",
+      "nameEn": "Mystic Dragon"
+    },
+    {
+      "id": "dml-2291",
+      "nameRu": "Тайфун",
+      "nameEn": "Typhoon Dragon"
+    },
+    {
+      "id": "dml-2073",
+      "nameRu": "Тачдаун",
+      "nameEn": "Touchdown Dragon"
+    },
+    {
+      "id": "dml-3153",
+      "nameRu": "Телец",
+      "nameEn": "Taurus Dragon"
+    },
+    {
+      "id": "dml-1711",
+      "nameRu": "Тёмная Материя",
+      "nameEn": "Dark Matter Dragon"
+    },
+    {
+      "id": "dml-1707",
+      "nameRu": "Тёмная Машина",
+      "nameEn": "Dark Machine Dragon"
+    },
+    {
+      "id": "dml-5641",
+      "nameRu": "Тёмная Угроза",
+      "nameEn": "Dark Menace Dragon"
+    },
+    {
+      "id": "dml-2015",
+      "nameRu": "Тёмное Пламя",
+      "nameEn": "Darkfire Dragon"
+    },
+    {
+      "id": "dml-3795",
+      "nameRu": "Темнотех",
+      "nameEn": "Dark-Tech Dragon"
+    },
+    {
+      "id": "dml-2706",
+      "nameRu": "Тёмный Лёд",
+      "nameEn": "Dark Ice Dragon"
+    },
+    {
+      "id": "dml-1715",
+      "nameRu": "Тёмный Механизм",
+      "nameEn": "Dark Mech Dragon"
+    },
+    {
+      "id": "dml-5632",
+      "nameRu": "Тенеметалл",
+      "nameEn": "Shadow Metal Dragon"
+    },
+    {
+      "id": "dml-4697",
+      "nameRu": "Тенепуф",
+      "nameEn": "Shadowpuff Dragon"
+    },
+    {
+      "id": "dml-4863",
+      "nameRu": "Тень",
+      "nameEn": "Shadow Dragon"
+    },
+    {
+      "id": "dml-3482",
+      "nameRu": "Терракотовый",
+      "nameEn": "Terracotta Dragon"
+    },
+    {
+      "id": "dml-4981",
+      "nameRu": "Тецакуэва",
+      "nameEn": "Tezacueva Dragon"
+    },
+    {
+      "id": "dml-5653",
+      "nameRu": "Тигровая Рыба",
+      "nameEn": "Tigerfish Dragon"
+    },
+    {
+      "id": "dml-2281",
+      "nameRu": "Тик-Так",
+      "nameEn": "Tick Tock Dragon"
+    },
+    {
+      "id": "dml-2701",
+      "nameRu": "Тина",
+      "nameEn": "The Sludge"
+    },
+    {
+      "id": "dml-5307",
+      "nameRu": "Тираннос",
+      "nameEn": "Tyrannos Dragon"
+    },
+    {
+      "id": "dml-3242",
+      "nameRu": "Титан",
+      "nameEn": "Titan Dragon"
+    },
+    {
+      "id": "dml-3746",
+      "nameRu": "Тлеющая Сталь",
+      "nameEn": "Steel Ember Dragon"
+    },
+    {
+      "id": "dml-2788",
+      "nameRu": "Тор",
+      "nameEn": "Thor Dragon"
+    },
+    {
+      "id": "dml-2676",
+      "nameRu": "Травник",
+      "nameEn": "Herbalist Dragon"
+    },
+    {
+      "id": "dml-2699",
+      "nameRu": "Триада",
+      "nameEn": "Triad"
+    },
+    {
+      "id": "dml-1967",
+      "nameRu": "Триколор",
+      "nameEn": "Tricolor Dragon"
+    },
+    {
+      "id": "dml-3562",
+      "nameRu": "Трилистник",
+      "nameEn": "Shamrock Dragon"
+    },
+    {
+      "id": "dml-4545",
+      "nameRu": "Тропический",
+      "nameEn": "Tropic Dragon"
+    },
+    {
+      "id": "dml-5731",
+      "nameRu": "Труба",
+      "nameEn": "Pipe Dragon"
+    },
+    {
+      "id": "dml-3754",
+      "nameRu": "Трясина",
+      "nameEn": "Bog Dragon"
+    },
+    {
+      "id": "dml-1290",
+      "nameRu": "Туземец",
+      "nameEn": "Tribal Dragon"
+    },
+    {
+      "id": "dml-3137",
+      "nameRu": "Тундра",
+      "nameEn": "Tundra Dragon"
+    },
+    {
+      "id": "dml-3295",
+      "nameRu": "Тыква",
+      "nameEn": "Pumpkin Dragon"
+    },
+    {
+      "id": "dml-4263",
+      "nameRu": "Угловатый",
+      "nameEn": "Craggy Dragon"
+    },
+    {
+      "id": "dml-1501",
+      "nameRu": "Уголёк",
+      "nameEn": "Hellhound Dragon"
+    },
+    {
+      "id": "dml-1747",
+      "nameRu": "Угорь",
+      "nameEn": "Eel Dragon"
+    },
+    {
+      "id": "dml-1619",
+      "nameRu": "Ударопрочный",
+      "nameEn": "Crash Dragon"
+    },
+    {
+      "id": "dml-4652",
+      "nameRu": "Удача",
+      "nameEn": "Luck Dragon"
+    },
+    {
+      "id": "dml-4352",
+      "nameRu": "Ужас",
+      "nameEn": "Horror Dragon"
+    },
+    {
+      "id": "dml-5095",
+      "nameRu": "Умбра",
+      "nameEn": "Umbra Dragon"
+    },
+    {
+      "id": "dml-1975",
+      "nameRu": "Ураган",
+      "nameEn": "Tornado Dragon"
+    },
+    {
+      "id": "dml-2558",
+      "nameRu": "Урожай",
+      "nameEn": "Harvest Dragon"
+    },
+    {
+      "id": "dml-2058",
+      "nameRu": "Усатый",
+      "nameEn": "Stache Dragon"
+    },
+    {
+      "id": "dml-5642",
+      "nameRu": "Усатый Угорь",
+      "nameEn": "Cat Eel Dragon"
+    },
+    {
+      "id": "dml-1806",
+      "nameRu": "Фавн",
+      "nameEn": "Faun Dragon"
+    },
+    {
+      "id": "dml-1810",
+      "nameRu": "Файербол",
+      "nameEn": "Fireball Dragon"
+    },
+    {
+      "id": "dml-1418",
+      "nameRu": "Фанат",
+      "nameEn": "Cosplay Dragon"
+    },
+    {
+      "id": "dml-1238",
+      "nameRu": "Фарфор",
+      "nameEn": "Ceramic Dragon"
+    },
+    {
+      "id": "dml-1829",
+      "nameRu": "Феечка",
+      "nameEn": "Pixie Dot Dragon"
+    },
+    {
+      "id": "dml-1927",
+      "nameRu": "Фейерверк",
+      "nameEn": "Sparkler Dragon"
+    },
+    {
+      "id": "dml-2163",
+      "nameRu": "Фенек",
+      "nameEn": "Fennec Dragon"
+    },
+    {
+      "id": "dml-843",
+      "nameRu": "Феникс",
+      "nameEn": "Phoenix Dragon"
+    },
+    {
+      "id": "dml-2488",
+      "nameRu": "Фенрир",
+      "nameEn": "Fenrir Dragon"
+    },
+    {
+      "id": "dml-1802",
+      "nameRu": "Фермер",
+      "nameEn": "Farmer Dragon"
+    },
+    {
+      "id": "dml-5924",
+      "nameRu": "Фестиваль",
+      "nameEn": "Festival Dragon"
+    },
+    {
+      "id": "dml-3226",
+      "nameRu": "Фея",
+      "nameEn": "Pixie Dragon"
+    },
+    {
+      "id": "dml-3511",
+      "nameRu": "Фиалка",
+      "nameEn": "Pansy Flower Dragon"
+    },
+    {
+      "id": "dml-5634",
+      "nameRu": "Фован",
+      "nameEn": "Fovan Dragon"
+    },
+    {
+      "id": "dml-2503",
+      "nameRu": "Фосан",
+      "nameEn": "Fut San Dragon"
+    },
+    {
+      "id": "dml-1874",
+      "nameRu": "Франкенштейн",
+      "nameEn": "Frankie Dragon"
+    },
+    {
+      "id": "dml-4942",
+      "nameRu": "Фрейр",
+      "nameEn": "Freyr Dragon"
+    },
+    {
+      "id": "dml-2491",
+      "nameRu": "Фрейя",
+      "nameEn": "Freyja Dragon"
+    },
+    {
+      "id": "dml-2494",
+      "nameRu": "Фригг",
+      "nameEn": "Frigg Dragon"
+    },
+    {
+      "id": "dml-4977",
+      "nameRu": "Фундиджу",
+      "nameEn": "Fundiju Dragon"
+    },
+    {
+      "id": "dml-1971",
+      "nameRu": "Футболист",
+      "nameEn": "Soccer Dragon"
+    },
+    {
+      "id": "dml-5928",
+      "nameRu": "Фьорд",
+      "nameEn": "Fjord Dragon"
+    },
+    {
+      "id": "dml-1263",
+      "nameRu": "Хамелеон",
+      "nameEn": "Chameleon Dragon"
+    },
+    {
+      "id": "dml-2159",
+      "nameRu": "Хатхор",
+      "nameEn": "Hathor Dragon"
+    },
+    {
+      "id": "dml-5128",
+      "nameRu": "Хауск",
+      "nameEn": "Hausk Dragon"
+    },
+    {
+      "id": "dml-1489",
+      "nameRu": "Хвойный",
+      "nameEn": "Spruce Dragon"
+    },
+    {
+      "id": "dml-2599",
+      "nameRu": "Хеймдалль",
+      "nameEn": "Heimdall Dragon"
+    },
+    {
+      "id": "dml-2615",
+      "nameRu": "Хель",
+      "nameEn": "Hel Dragon"
+    },
+    {
+      "id": "dml-2566",
+      "nameRu": "Химзащита",
+      "nameEn": "Hazmat Dragon"
+    },
+    {
+      "id": "dml-1341",
+      "nameRu": "Химический",
+      "nameEn": "Chemistry Dragon"
+    },
+    {
+      "id": "dml-1485",
+      "nameRu": "Хиппи",
+      "nameEn": "Hippie Dragon"
+    },
+    {
+      "id": "dml-2089",
+      "nameRu": "Хищник",
+      "nameEn": "Raptor Dragon"
+    },
+    {
+      "id": "dml-4554",
+      "nameRu": "Хо-Мала",
+      "nameEn": "Ho’mala Dragon"
+    },
+    {
+      "id": "dml-5186",
+      "nameRu": "Хогвин",
+      "nameEn": "Hogwin Dragon"
+    },
+    {
+      "id": "dml-2197",
+      "nameRu": "Хоу И",
+      "nameEn": "Hou Yi Dragon"
+    },
+    {
+      "id": "dml-2801",
+      "nameRu": "Хроно-Аид",
+      "nameEn": "Chrono Hades Dragon"
+    },
+    {
+      "id": "dml-3577",
+      "nameRu": "Хроно-Апофис",
+      "nameEn": "Chrono Apep Dragon"
+    },
+    {
+      "id": "dml-2798",
+      "nameRu": "Хроно-Афродита",
+      "nameEn": "Chrono Aphrodite Dragon"
+    },
+    {
+      "id": "dml-2804",
+      "nameRu": "Хроно-Зевс",
+      "nameEn": "Chrono Zeus Dragon"
+    },
+    {
+      "id": "dml-3147",
+      "nameRu": "Хроно-Исида",
+      "nameEn": "Chrono Isis Dragon"
+    },
+    {
+      "id": "dml-3992",
+      "nameRu": "Хроно-Локи",
+      "nameEn": "Chrono Loki Dragon"
+    },
+    {
+      "id": "dml-2933",
+      "nameRu": "Хроно-Нэчжа",
+      "nameEn": "Chrono Nezha Dragon"
+    },
+    {
+      "id": "dml-3996",
+      "nameRu": "Хроно-Один",
+      "nameEn": "Chrono Odin Dragon"
+    },
+    {
+      "id": "dml-3573",
+      "nameRu": "Хроно-Паньгу",
+      "nameEn": "Chrono Pangu Dragon"
+    },
+    {
+      "id": "dml-4630",
+      "nameRu": "Хроно-Посейдон",
+      "nameEn": "Chrono Poseidon Dragon"
+    },
+    {
+      "id": "dml-3144",
+      "nameRu": "Хроно-Сет",
+      "nameEn": "Chrono Seth Dragon"
+    },
+    {
+      "id": "dml-3965",
+      "nameRu": "Хроно-Фригг",
+      "nameEn": "Chrono Frigg Dragon"
+    },
+    {
+      "id": "dml-4651",
+      "nameRu": "Хроно-Чан Э",
+      "nameEn": "Chrono Chang’e Dragon"
+    },
+    {
+      "id": "dml-3079",
+      "nameRu": "Хроно-Эрлан-Шень",
+      "nameEn": "Chrono Erlang Shen Dragon"
+    },
+    {
+      "id": "dml-3202",
+      "nameRu": "Хронос",
+      "nameEn": null
+    },
+    {
+      "id": "dml-4527",
+      "nameRu": "Хрустик",
+      "nameEn": "Crunchy Dragon"
+    },
+    {
+      "id": "dml-2620",
+      "nameRu": "Хулиган",
+      "nameEn": "Hellion Dragon"
+    },
+    {
+      "id": "dml-3590",
+      "nameRu": "Царство",
+      "nameEn": "Realm Dragon"
+    },
+    {
+      "id": "dml-1089",
+      "nameRu": "Цветение",
+      "nameEn": "Blossom Dragon"
+    },
+    {
+      "id": "dml-1093",
+      "nameRu": "Цветок",
+      "nameEn": "Bloom Dragon"
+    },
+    {
+      "id": "dml-5330",
+      "nameRu": "Цветочная Дева",
+      "nameEn": "Flos Virgo Dragon"
+    },
+    {
+      "id": "dml-5610",
+      "nameRu": "Центурион",
+      "nameEn": "Centurion Dragon"
+    },
+    {
+      "id": "dml-1259",
+      "nameRu": "Церемонный",
+      "nameEn": "Ceremony Dragon"
+    },
+    {
+      "id": "dml-3503",
+      "nameRu": "Цзян",
+      "nameEn": "Jiang Dragon"
+    },
+    {
+      "id": "dml-1363",
+      "nameRu": "Цирковой",
+      "nameEn": "Circus Dragon"
+    },
+    {
+      "id": "dml-1727",
+      "nameRu": "Цифровой",
+      "nameEn": "Digital Dragon"
+    },
+    {
+      "id": "dml-1271",
+      "nameRu": "Чан Э",
+      "nameEn": "Chang’e Dragon"
+    },
+    {
+      "id": "dml-1517",
+      "nameRu": "Чаровница",
+      "nameEn": "Fairy Dragon"
+    },
+    {
+      "id": "dml-2527",
+      "nameRu": "Чарующий",
+      "nameEn": "Glamorous Dragon"
+    },
+    {
+      "id": "dml-3456",
+      "nameRu": "Часовой",
+      "nameEn": "Sentinel Dragon"
+    },
+    {
+      "id": "dml-1267",
+      "nameRu": "Чемпион",
+      "nameEn": "Champion Dragon"
+    },
+    {
+      "id": "dml-2934",
+      "nameRu": "Черешня",
+      "nameEn": "Cherry Dragon"
+    },
+    {
+      "id": "dml-997",
+      "nameRu": "Чёрная Дыра",
+      "nameEn": "Black Hole Dragon"
+    },
+    {
+      "id": "dml-3726",
+      "nameRu": "Черника",
+      "nameEn": "Blueberry Dragon"
+    },
+    {
+      "id": "dml-992",
+      "nameRu": "Чернобронный",
+      "nameEn": "Black Armor Dragon"
+    },
+    {
+      "id": "dml-5182",
+      "nameRu": "Черновикинг",
+      "nameEn": "Dunkelviking Dragon"
+    },
+    {
+      "id": "dml-2723",
+      "nameRu": "Четвертак",
+      "nameEn": "Quartern Dragon"
+    },
+    {
+      "id": "dml-5143",
+      "nameRu": "Чизкейк",
+      "nameEn": "Cheesecake Dragon"
+    },
+    {
+      "id": "dml-1286",
+      "nameRu": "Чирлидер",
+      "nameEn": "Cheerleader Dragon"
+    },
+    {
+      "id": "dml-747",
+      "nameRu": "Чужой",
+      "nameEn": "Alien Dragon"
+    },
+    {
+      "id": "dml-4788",
+      "nameRu": "Чулок",
+      "nameEn": "Stocking Dragon"
+    },
+    {
+      "id": "dml-5083",
+      "nameRu": "Шалун",
+      "nameEn": "Treater Dragon"
+    },
+    {
+      "id": "dml-4676",
+      "nameRu": "Шарф",
+      "nameEn": "Scarf Dragon"
+    },
+    {
+      "id": "dml-2469",
+      "nameRu": "Шевалье",
+      "nameEn": "Chevalier Dragon"
+    },
+    {
+      "id": "dml-4832",
+      "nameRu": "Шестой",
+      "nameEn": "Sixth Dragon"
+    },
+    {
+      "id": "dml-4826",
+      "nameRu": "Шик",
+      "nameEn": "Posh Dragon"
+    },
+    {
+      "id": "dml-1139",
+      "nameRu": "Шиповник",
+      "nameEn": "Briar Dragon"
+    },
+    {
+      "id": "dml-2334",
+      "nameRu": "Шипы",
+      "nameEn": "Razor Dragon"
+    },
+    {
+      "id": "dml-2735",
+      "nameRu": "Шишка",
+      "nameEn": "Pine Cone Dragon"
+    },
+    {
+      "id": "dml-5640",
+      "nameRu": "Школьный",
+      "nameEn": "Back to School Dragon"
+    },
+    {
+      "id": "dml-3355",
+      "nameRu": "Школьный Автобус",
+      "nameEn": "School Bus Dragon"
+    },
+    {
+      "id": "dml-3258",
+      "nameRu": "Шлем",
+      "nameEn": "Skully Dragon"
+    },
+    {
+      "id": "dml-4672",
+      "nameRu": "Шлем-Череп",
+      "nameEn": "Skullhelm Dragon"
+    },
+    {
+      "id": "dml-5628",
+      "nameRu": "Шоколад",
+      "nameEn": "Chocolate Dragon"
+    },
+    {
+      "id": "dml-1505",
+      "nameRu": "Шоколадный Кролик",
+      "nameEn": "Sweetie Bunny Dragon"
+    },
+    {
+      "id": "dml-4606",
+      "nameRu": "Штрих",
+      "nameEn": "Scribble Dragon"
+    },
+    {
+      "id": "dml-5629",
+      "nameRu": "Шутен-Доджи",
+      "nameEn": "Shuten-Doji Dragon"
+    },
+    {
+      "id": "dml-1351",
+      "nameRu": "Щепка",
+      "nameEn": "Chip"
+    },
+    {
+      "id": "dml-2478",
+      "nameRu": "Эйктюрнир",
+      "nameEn": "Eikthyrnir Dragon"
+    },
+    {
+      "id": "dml-5603",
+      "nameRu": "Элиза",
+      "nameEn": "Eliza Dragon"
+    },
+    {
+      "id": "dml-1592",
+      "nameRu": "Эликсир",
+      "nameEn": "Elixir Dragon"
+    },
+    {
+      "id": "dml-2479",
+      "nameRu": "Элкхунд",
+      "nameEn": "Elkhound Dragon"
+    },
+    {
+      "id": "dml-2672",
+      "nameRu": "Эльф",
+      "nameEn": "Helper Dragon"
+    },
+    {
+      "id": "dml-5645",
+      "nameRu": "Эмодзи Какашка",
+      "nameEn": "Poo Emoji Dragon"
+    },
+    {
+      "id": "dml-5292",
+      "nameRu": "Эмун",
+      "nameEn": "E'mun Dragon"
+    },
+    {
+      "id": "dml-568",
+      "nameRu": "Энергия",
+      "nameEn": "Energy Dragon"
+    },
+    {
+      "id": "dml-4973",
+      "nameRu": "Энроджа",
+      "nameEn": "Enroja Dragon"
+    },
+    {
+      "id": "dml-1794",
+      "nameRu": "Эрлан Шень",
+      "nameEn": "Erlang Shen Dragon"
+    },
+    {
+      "id": "dml-1509",
+      "nameRu": "Эхо",
+      "nameEn": "Echo Dragon"
+    },
+    {
+      "id": "dml-5658",
+      "nameRu": "Юм Каакс",
+      "nameEn": "Yum Kaax Dragon"
+    },
+    {
+      "id": "dml-984",
+      "nameRu": "Ягода",
+      "nameEn": "Berry Dragon"
+    },
+    {
+      "id": "dml-2325",
+      "nameRu": "Яд",
+      "nameEn": "Venom Dragon"
+    },
+    {
+      "id": "dml-2691",
+      "nameRu": "Ядовитка",
+      "nameEn": "Venomina"
+    },
+    {
+      "id": "dml-3444",
+      "nameRu": "Ядовитый",
+      "nameEn": "Poison Dragon"
+    },
+    {
+      "id": "dml-3286",
+      "nameRu": "Ямад",
+      "nameEn": "Yamad Dragon"
+    },
+    {
+      "id": "dml-763",
+      "nameRu": "Янтарь",
+      "nameEn": "Amber Dragon"
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+// @vitest-environment node
+import {test} from "vitest";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {game as Game} from "../src/entities/game";
+import {age as Age} from "../src/entities/game";
+
+test("every released species is a selectable opponent even before its egg is obtained", () => {
+  const state = Game.create(0);
+  const before = JSON.stringify(state);
+  for (const spec of Object.values(Game.SPECIES)) {
+    for (const level of [1, Game.MAX_LEVEL]) {
+      const result = Game.spar(state, spec.id, level, () => 0.5);
+      assert.equal(result.ok, true, spec.id);
+      assert.equal(result.enemies.length, 1);
+      assert.equal(result.enemies[0].species, spec.id);
+      assert.equal(result.enemies[0].level, level);
+      assert.equal(result.enemies[0].maxHp, Game.stats(spec.id, level).hp);
+      assert.ok(result.events.length > 0);
+      assert.equal(typeof result.win, "boolean");
+    }
+  }
+  assert.equal(JSON.stringify(state), before);
+});
+
+test("practice rejects missing opponents and out-of-range levels", () => {
+  const state = Game.create(0);
+  for (const id of ["absent", "toString", null]) assert.equal(Game.spar(state, id, 1).ok, false);
+  for (const level of [0, 1.5, Game.MAX_LEVEL + 1, undefined]) assert.equal(Game.spar(state, "ember", level).ok, false);
+});
+
+test("the fight distinguishes individuals of the same species", () => {
+  const state = Game.create(0);
+  state.dragons.push({id:"ember~2", species:"ember", level:3});
+  assert.equal(Game.setTeam(state, ["ember", "ember~2"]).ok, true);
+  const allies = Game.spar(state, "ember", 1, () => 0.5).allies;
+  assert.deepEqual(allies.map(d => d.name), ["Искрик", "Искрик №2"]);
+  assert.deepEqual(allies.map(d => d.level), [1, 3]);
+});
+
+test("every species progresses through three post-hatch forms by feeding", () => {
+  for (const spec of Object.values(Game.SPECIES)) {
+    const state = Game.create(0);
+    const dragon = state.dragons.find(d => d.species === spec.id) ?? {id:spec.id, species:spec.id, level:1};
+    if (!state.dragons.includes(dragon)) state.dragons.push(dragon);
+    const forms = new Set();
+    for (let level = 1; level < Game.MAX_LEVEL; level++) {
+      const expected = level <= 5 ? "baby" : level <= 10 ? "young" : "adult";
+      assert.equal(Age.stage(level).key, expected);
+      forms.add(Age.sprite(spec, level));
+      const food = Game.feedingOptions(state, dragon.id).find(option => option.element);
+      const portion = Game.feedCost(state, dragon.id);
+      assert.equal(Game.addFood(state, food.id, portion), portion);
+      const advance = level === 5 || level === 10 ? Game.evolve : Game.feed;
+      assert.equal(advance(state, dragon.id, 0, food.id).level, level + 1);
+    }
+    assert.equal(forms.size, 3);
+    assert.equal(Age.sprite(spec, Game.MAX_LEVEL), spec.sprite);
+  }
+});
+
+test("every released species has a sprite for each age", () => {
+  for (const spec of Object.values(Game.SPECIES)) {
+    for (const age of Age.stages) {
+      const sprite = Age.sprite(spec, age.minLevel);
+      assert.ok(fs.existsSync(path.resolve(import.meta.dirname, "../www", sprite)), `Missing released age sprite: ${sprite}`);
+    }
+  }
+});
