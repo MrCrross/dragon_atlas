@@ -4,6 +4,7 @@ import { facilities, game } from '../src/entities/game';
 import { IslandPage } from '../src/pages/island';
 import { placementGround } from '../src/pages/island/model';
 import { renderScreen } from './atlas-react-fixture';
+import { buildHabitat } from './established-island';
 
 const island = (prepare?: Parameters<typeof renderScreen>[1]) =>
   renderScreen((props) => <IslandPage {...props} />, prepare);
@@ -75,6 +76,37 @@ it('protects eggs in the hatchery and den from demolition', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
   }
+});
+
+it.each([
+  ['fire', 'Огненное жилище', 'Запас золота · 11 000'],
+  ['farm', 'Луговая ферма', 'Скорость роста ×3 · Урожай ×5'],
+  ['hatchery', 'Инкубатор', 'Время новой инкубации · −40%'],
+  ['den', 'Логово разведения', 'Время нового разведения · −70%'],
+])('shows every upgrade in a separate dialog for %s', (type, name, lastEffect) => {
+  const ui = island((state) => {
+    state.gold = 0;
+  });
+  const slot = ui.world().buildings.find((building) => building.type === type)!.slot;
+  fireEvent.click(
+    type === 'fire'
+      ? screen.getByRole('button', { name: 'Управление: Огненное жилище № 1' })
+      : el('[data-building="' + slot + '"] .structure'),
+  );
+  const building = within(screen.getByRole('dialog', { name }));
+  expect(building.queryByText(/Не хватает/)).toBeNull();
+  const levels = building.getByRole('button', { name: 'Уровни' });
+  levels.focus();
+  fireEvent.click(levels);
+  const guide = within(screen.getByRole('dialog', { name: 'Уровни улучшений' }));
+  const rows = guide.getAllByRole('listitem');
+  expect(rows).toHaveLength(10);
+  expect(within(rows[0]).getByText('Текущий уровень')).toBeTruthy();
+  expect(within(rows[9]).getByText(lastEffect)).toBeTruthy();
+  expect(guide.getByText(/Не хватает/)).toBeTruthy();
+  fireEvent.click(guide.getByRole('button', { name: 'Закрыть' }));
+  expect(screen.getByRole('dialog', { name })).toBeTruthy();
+  expect(document.activeElement).toBe(levels);
 });
 
 it('plants, grows each crop stage and harvests food by tapping its token', () => {
@@ -188,8 +220,8 @@ it('browses two food cards at a time and feeds the selected stock after changing
   const ui = island((state) => {
     state.food = 100;
     state.dragons.push({ id: 'mist', species: 'mist', level: 1 });
-    game.assignDragon(state, 'tide', null);
-    const assigned = game.assignDragon(state, 'mist', 1);
+    const home = buildHabitat(state, 'home-steam');
+    const assigned = game.assignDragon(state, 'mist', home.slot);
     if (!assigned.ok) throw new Error(assigned.message);
     game.addFood(state, 'steam-baby', 100);
   });

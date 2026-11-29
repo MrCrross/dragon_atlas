@@ -27,7 +27,12 @@ export function firstPair(state: GameState, parents: Dragon[]): Pair {
   for (let i = 0; i < native.length; i++) {
     for (let j = i + 1; j < native.length; j++) {
       const child = game.recipe(native[i], native[j]);
-      if (child && !first.has(child) && !pending.has(child)) {
+      if (
+        child &&
+        !first.has(child) &&
+        !pending.has(child) &&
+        game.eggUnlock(child) <= game.playerLevel(state)
+      ) {
         return [first.get(native[i])!, first.get(native[j])!];
       }
     }

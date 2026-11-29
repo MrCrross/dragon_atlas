@@ -1,5 +1,6 @@
 import { AWAKENING_STEPS, awakeningInfo, claimAwakening, startAwakening } from './awakening';
 import {
+  BREED_FOOD,
   BREED_TIME,
   HATCH_TIME,
   breed,
@@ -52,6 +53,7 @@ import {
   placementCheck,
   territoryAt,
 } from './construction';
+import { dragonSaleInfo, sellDragon } from './dragonSales';
 import {
   assignFarmWorker,
   farmWorkers,
@@ -96,16 +98,18 @@ import {
 } from './progression';
 import {
   HABITAT_AUTO_LEVEL,
-  MAX_BUILDING_LEVEL,
   MAX_HABITAT_LEVEL,
   assignDragon,
   buildingInfo,
+  buildingLevelInfo,
+  buildingMaxLevel,
   buildingUpgradeUnlock,
   collectAll,
   collectHabitat,
   demolishBuilding,
   demolitionInfo,
   dragonGoldPerHour,
+  freeHabitats,
   habitatCapacity,
   production,
   settleAutoGold,
@@ -120,6 +124,7 @@ import {
   activeAffinities,
   activeElements,
   collectionCount,
+  discoveredSpecies,
   dragonElementLabel,
   dragonLabel,
   hasAwakening,
@@ -144,6 +149,7 @@ export const game = {
   startAwakening,
   claimAwakening,
   collectionCount,
+  discoveredSpecies,
   SAVE_KEY,
   startNewGame,
   create,
@@ -173,7 +179,8 @@ export const game = {
   buildingFootprint,
   constructionCells,
   PLOT_COUNT,
-  MAX_BUILDING_LEVEL,
+  buildingMaxLevel,
+  buildingLevelInfo,
   MAX_HABITAT_LEVEL,
   HABITAT_AUTO_LEVEL,
   habitatCapacity,
@@ -192,6 +199,9 @@ export const game = {
   buildingInfo,
   upgradeBuilding,
   assignDragon,
+  freeHabitats,
+  dragonSaleInfo,
+  sellDragon,
   habitatMatches,
   habitatStyle,
   CROPS,
@@ -225,6 +235,7 @@ export const game = {
   strengthen,
   strengthMilestone,
   BREED_TIME,
+  BREED_FOOD,
   HATCH_TIME,
   breedingOptions,
   breedDuration,

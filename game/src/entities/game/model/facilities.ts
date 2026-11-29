@@ -12,8 +12,32 @@ export const legacyFacilitySites: Record<FacilityType, { x: number; y: number; r
   den: { x: 13, y: 65, radius: 6.2 },
 };
 
-const upgrades = { hatchery: [0, 80, 180], den: [0, 100, 220] };
-const reductions = [0, 0, 20, 40];
+const levels = {
+  hatchery: [
+    { cost: 0, reduction: 0, nests: 1 },
+    { cost: 80, reduction: 0, nests: 2 },
+    { cost: 180, reduction: 0, nests: 3 },
+    { cost: 350, reduction: 5, nests: 3 },
+    { cost: 650, reduction: 10, nests: 3 },
+    { cost: 1000, reduction: 15, nests: 4 },
+    { cost: 1600, reduction: 20, nests: 4 },
+    { cost: 2500, reduction: 25, nests: 4 },
+    { cost: 3800, reduction: 30, nests: 5 },
+    { cost: 5600, reduction: 40, nests: 5 },
+  ],
+  den: [
+    { cost: 0, reduction: 0 },
+    { cost: 100, reduction: 20 },
+    { cost: 220, reduction: 40 },
+    { cost: 420, reduction: 45 },
+    { cost: 750, reduction: 50 },
+    { cost: 1150, reduction: 55 },
+    { cost: 1800, reduction: 60 },
+    { cost: 2800, reduction: 63 },
+    { cost: 4200, reduction: 66 },
+    { cost: 6200, reduction: 70 },
+  ],
+} as const;
 const facilityRewardStages = { hatchery: LEGACY_EXPEDITIONS[2], den: LEGACY_EXPEDITIONS[4] };
 
 function list(state: Pick<GameState, 'buildings'>) {
@@ -28,7 +52,19 @@ function building<T extends FacilityType>(state: Pick<GameState, 'buildings'>, t
 }
 
 function upgradeCost(type: FacilityType, level: number) {
-  return upgrades[type][level] ?? 0;
+  return levels[type][level]?.cost ?? 0;
+}
+
+function maxLevel(type: FacilityType) {
+  return levels[type].length;
+}
+
+function nestCount(level: number) {
+  return levels.hatchery[level - 1]?.nests ?? 1;
+}
+
+function timeReduction(type: FacilityType, level: number) {
+  return levels[type][level - 1]?.reduction ?? 0;
 }
 
 function capacity(state: GameState, type: FacilityType) {
@@ -70,6 +106,16 @@ function jobs(state: GameState) {
     .filter((job) => job !== null);
 }
 
+export function releaseHatchedNest(state: GameState, id: string) {
+  for (const hatchery of list(state)) {
+    if (hatchery.type !== 'hatchery') continue;
+    const nest = hatchery.eggs.findIndex((egg) => egg?.hatchedDragonId === id);
+    if (nest < 0) continue;
+    hatchery.eggs[nest] = null;
+    return;
+  }
+}
+
 function target(type: FacilityType, slot: number, nest?: number) {
   return [type, slot, nest].filter((value) => value !== undefined).join(':');
 }
@@ -86,16 +132,14 @@ function allowedTarget(
   };
 }
 
-function breedingReduction(level: number) {
-  return reductions[level] ?? 0;
-}
-
 export const facilities = {
   list,
   building,
   upgradeCost,
   freeNest,
-  breedingReduction,
+  maxLevel,
+  nestCount,
+  timeReduction,
   capacity,
   available,
   reward,

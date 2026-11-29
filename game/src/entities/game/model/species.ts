@@ -5,15 +5,18 @@ export const MAX_LEVEL = 40;
 
 export const STARTERS = ['ember', 'tide', 'grove'];
 
-const rarityEggPrices = new Map<string, { minimum: number; hours: number; starter?: number }>([
-  ['Обычный', { minimum: 150, hours: 1, starter: 20 }],
-  ['Редкий', { minimum: 350, hours: 2 }],
-  ['Эпический', { minimum: 800, hours: 3 }],
-  ['Легендарный', { minimum: 1600, hours: 6 }],
-  ['Величайший', { minimum: 3200, hours: 12 }],
-  ['Босс', { minimum: 6400, hours: 16 }],
+const rarityPrices = new Map<
+  string,
+  { minimum: number; hours: number; parentFood: number; playerLevel: number; starter?: number }
+>([
+  ['Обычный', { minimum: 150, hours: 1, parentFood: 15, playerLevel: 1, starter: 20 }],
+  ['Редкий', { minimum: 350, hours: 2, parentFood: 35, playerLevel: 2 }],
+  ['Эпический', { minimum: 800, hours: 3, parentFood: 80, playerLevel: 5 }],
+  ['Легендарный', { minimum: 1600, hours: 6, parentFood: 160, playerLevel: 9 }],
+  ['Величайший', { minimum: 3200, hours: 12, parentFood: 320, playerLevel: 13 }],
+  ['Босс', { minimum: 6400, hours: 16, parentFood: 640, playerLevel: 17 }],
 ]);
-const rarityOrder = [...rarityEggPrices.keys()];
+const rarityOrder = [...rarityPrices.keys()];
 
 export function rarityRank(rarity: string) {
   const rank = rarityOrder.indexOf(rarity);
@@ -21,9 +24,17 @@ export function rarityRank(rarity: string) {
 }
 
 export function eggPriceForRarity(rarity: string, hourlyIncome?: number) {
-  const price = rarityEggPrices.get(rarity) ?? rarityEggPrices.get('Редкий')!;
+  const price = rarityPrices.get(rarity) ?? rarityPrices.get('Редкий')!;
   if (hourlyIncome === undefined) return price.starter ?? 0;
   return Math.ceil(Math.max(price.minimum, price.hours * hourlyIncome) / 50) * 50;
+}
+
+export function parentFoodForRarity(rarity: string) {
+  return (rarityPrices.get(rarity) ?? rarityPrices.get('Редкий')!).parentFood;
+}
+
+export function eggRarityUnlock(rarity: string) {
+  return (rarityPrices.get(rarity) ?? rarityPrices.get('Редкий')!).playerLevel;
 }
 
 function species(
@@ -37,6 +48,7 @@ function species(
   hp: number,
   attack: number,
   speed: number,
+  goldPerHour = [0, 240, 360, 540][affinities.length],
 ): Species {
   return {
     id,
@@ -49,6 +61,7 @@ function species(
     hp,
     attack,
     speed,
+    goldPerHour,
     sprite: 'assets/dragons/' + id + '.webp',
   };
 }
@@ -129,20 +142,20 @@ export const SPECIES: Record<string, Species> = {
   aurora: species(
     'aurora',
     'Сиянокрыл',
-    'Сияние',
-    'Выше облаков его крылья ловят свет сразу трёх стихий архипелага.',
+    'Свет',
+    'Выше облаков его крылья ловят звёздный свет и отражают его на архипелаг.',
     'Легендарный',
     '#bc92db',
-    ['fire', 'water', 'wood'],
+    ['fire'],
     106,
     22,
     19,
+    540,
   ),
 };
 
 export const NATIVE_SPECIES = Object.keys(SPECIES);
-// The archipelago has three kinds of homes. Keep the catalogue's own
-// elements and numbers intact, and map housing to the existing island rules.
+// Battle affinities also describe standard residences in older saves.
 export const elementHomes: Record<string, string> = {
   Огонь: 'fire',
   Энергия: 'fire',
@@ -174,6 +187,7 @@ for (const row of catalog) {
     row.stats.health ?? 79,
     row.stats.attack ?? 16,
     16,
+    row.stats.goldPerHour ?? (row.id === 'dml-2139' ? 540 : undefined),
   );
   s.catalog = row;
   SPECIES[row.id] = s;
@@ -185,7 +199,11 @@ const nativeElements: Record<string, string> = { fire: 'Огонь', water: 'В�
 export const inheritedElements = new Map(
   Object.values(SPECIES).map((s) => [
     s.id,
-    s.catalog ? s.catalog.elements : s.affinities.map((home) => nativeElements[home]),
+    s.catalog
+      ? s.catalog.elements
+      : s.id === 'aurora'
+        ? [s.element]
+        : s.affinities.map((home) => nativeElements[home]),
   ]),
 );
 
@@ -200,6 +218,8 @@ export function hasAwakening(speciesId: string) {
 }
 
 export function activeElements(dragon: IndividualElements) {
+  const spec = SPECIES[dragon.species];
+  if (spec && !spec.catalog) return [spec.element];
   const elements = inheritedElements.get(dragon.species) ?? [];
   if (!hasAwakening(dragon.species)) return elements.slice();
   const count = dragon.awakenedAt === 30 ? 3 : dragon.awakenedAt === 20 ? 2 : 1;
@@ -229,11 +249,15 @@ export function dragonLabel(dragon: Dragon) {
 }
 
 export function collectionCount(state: GameState) {
-  return new Set(state.dragons.map((dragon) => dragon.species)).size;
+  return discoveredSpecies(state).size;
 }
 
-export function newDragon(state: GameState, species: string) {
-  const ids = new Set(state.dragons.map((dragon) => dragon.id));
+export function discoveredSpecies({ discoveries, dragons }: Pick<GameState, 'discoveries' | 'dragons'>) {
+  return new Set([...discoveries, ...dragons.map((dragon) => dragon.species)]);
+}
+
+export function newDragon(state: GameState, species: string, reservedIds: readonly string[]) {
+  const ids = new Set([...reservedIds, ...state.dragons.map((dragon) => dragon.id)]);
   let id = species;
   for (let number = 2; ids.has(id); number++) id = species + '~' + number;
   return { id, species, level: 1 };

@@ -1,21 +1,26 @@
 import {
   SPECIES,
+  STARTERS,
+  discoveredSpecies,
   eggPriceForRarity,
   inheritedElements,
   known,
   owned,
   dragonLabel,
   newDragon,
+  parentFoodForRarity,
 } from './species';
 import { HOUR, recordTime, reject } from './world';
 import { facilities, type EggDestination } from './facilities';
 import { dragonGoldPerHour } from './production';
 import { addPlayerXp, DEN_DRAGON_LEVEL, eggUnlock, playerLevel } from './progression';
+import { foodAmount } from './food';
 import { tutorial } from './tutorial';
 import type { Egg, GameState } from './types';
 
 export const BREED_TIME = 30000;
 export const HATCH_TIME = 60000;
+export const BREED_FOOD = 'grain';
 
 const HYBRIDS = ['mist', 'bloom', 'amber'];
 const RECIPES: Record<string, string> = {
@@ -32,9 +37,10 @@ export function recipe(idA: string, idB: string) {
 
 export function breedingOptions(idA: string, idB: string, state?: GameState) {
   if (!known(idA) || !known(idB)) return [];
-  if (idA === idB) return [idA];
+  const unlocked = (id: string) => !state || playerLevel(state) >= eggUnlock(id);
+  if (idA === idB) return unlocked(idA) ? [idA] : [];
   const classic = recipe(idA, idB);
-  if (classic) return [classic];
+  if (classic) return unlocked(classic) ? [classic] : [];
   const elementsA = inheritedElements.get(idA)!,
     elementsB = inheritedElements.get(idB)!;
   const combined = new Set([...elementsA, ...elementsB]);
@@ -47,18 +53,22 @@ export function breedingOptions(idA: string, idB: string, state?: GameState) {
     )
       offspring.add(id);
   }
-  return [...offspring].filter((id) => !state || playerLevel(state) >= eggUnlock(id)).sort();
+  return [...offspring].filter(unlocked).sort();
 }
 
 export function breedCost(idA: string, idB: string) {
   if (!known(idA) || !known(idB)) return 0;
-  return recipe(idA, idB) === 'aurora' ? 75 : 30;
+  return parentFoodForRarity(SPECIES[idA].rarity) + parentFoodForRarity(SPECIES[idB].rarity);
 }
 
 export function breedDuration(id: string, level = 1) {
   const seconds = SPECIES[id]?.catalog?.timingSeconds.breeding;
   const base = seconds && seconds > 0 ? seconds * 1000 : BREED_TIME;
-  return Math.max(1, Math.round((base * (100 - facilities.breedingReduction(level))) / 100));
+  return reducedDuration(base, facilities.timeReduction('den', level));
+}
+
+function reducedDuration(base: number, reduction: number) {
+  return Math.max(1, Math.round((base * (100 - reduction)) / 100));
 }
 
 export function breed(
@@ -81,12 +91,12 @@ export function breed(
     return reject('Для разведения оба дракона должны достичь 6-го уровня.');
   if (parentBusy(state, idA) || parentBusy(state, idB)) return reject('Один из драконов уже занят в логове.');
   const cost = breedCost(a.species, b.species);
-  if (state.gold < cost) return reject('Недостаточно золота.');
+  if (foodAmount(state, BREED_FOOD) < cost) return reject('Недостаточно мягкой смеси.');
   const choices = breedingOptions(a.species, b.species, state);
-  if (!choices.length) return reject('Для возможного потомства пока закрыты стихийные постройки.');
+  if (!choices.length) return reject('Возможное потомство откроется на более высоком уровне игрока.');
   const id = choices[Math.floor(random() * choices.length)];
   now = recordTime(state, now);
-  state.gold -= cost;
+  state.food -= cost;
   den.breeding = {
     species: id,
     parents: [idA, idB],
@@ -108,13 +118,14 @@ export function hatchDuration(id: string) {
 }
 
 export function catalogEggCost(id: string) {
-  const species = known(id) ? SPECIES[id] : undefined;
-  return species?.catalog ? eggPriceForRarity(species.rarity, dragonGoldPerHour(id, 1)) : 0;
+  if (!known(id) || STARTERS.includes(id)) return 0;
+  return eggPriceForRarity(SPECIES[id].rarity, dragonGoldPerHour(id, 1));
 }
 
-function incubate(species: string, parents: string[], now: number, duration: number): Egg {
+function incubate(species: string, parents: string[], now: number, base: number, level: number): Egg {
+  const duration = reducedDuration(base, facilities.timeReduction('hatchery', level));
   const egg: Egg = { species, parents, startedAt: now, readyAt: now + duration };
-  if (duration >= 24 * HOUR) egg.earliestReadyAt = now + Math.min(24 * HOUR, Math.ceil(duration / 4));
+  if (base >= 24 * HOUR) egg.earliestReadyAt = now + Math.min(24 * HOUR, Math.ceil(base / 4));
   return egg;
 }
 
@@ -133,8 +144,8 @@ function deliverEgg(
   if (state.gold < cost) return reject('Недостаточно золота для доставки яйца.');
   now = recordTime(state, now);
   state.gold -= cost;
-  const egg = incubate(id, [], now, duration);
   const { hatchery, nest } = place;
+  const egg = incubate(id, [], now, duration, hatchery.level);
   hatchery.eggs[nest] = egg;
   return { ok: true as const, egg, nest, slot: hatchery.slot, message: 'Яйцо доставлено в инкубатор.' };
 }
@@ -180,8 +191,8 @@ export function transferEgg(state: GameState, now = Date.now(), slot?: number, d
   if (den.breeding.readyAt > now) return reject('Яйцо ещё не готово к переносу.');
   recordTime(state, now);
   const { species, parents } = den.breeding;
-  const egg = incubate(species, parents, now, hatchDuration(species));
   const { hatchery, nest } = place;
+  const egg = incubate(species, parents, now, hatchDuration(species), hatchery.level);
   hatchery.eggs[nest] = egg;
   den.breeding = null;
   return { ok: true as const, egg, nest, slot: hatchery.slot, message: 'Яйцо перенесено в инкубатор.' };
@@ -190,16 +201,19 @@ export function transferEgg(state: GameState, now = Date.now(), slot?: number, d
 export function hatch(state: GameState, now = Date.now(), nest = 0, slot?: number) {
   const hatchery = facilities.building(state, 'hatchery', slot);
   const egg = hatchery?.eggs[nest];
-  if (!hatchery || !egg) return reject('В этом гнезде нет яйца.');
+  if (!egg) return reject('В этом гнезде нет яйца.');
+  if (egg.hatchedDragonId) return reject('Дракон уже вылупился.');
   now = Math.max(state.clockAt, now);
   if (now < egg.readyAt) return reject('Дракон ещё не вылупился.');
+  const reservedIds = facilities.jobs(state).flatMap((job) => job.parents);
+  const dragon = newDragon(state, egg.species, reservedIds);
+  const first = !discoveredSpecies(state).has(dragon.species);
   recordTime(state, now);
-  const dragon = newDragon(state, egg.species);
-  hatchery.eggs[nest] = null;
-  const first = !state.dragons.some((item) => item.species === dragon.species);
+  egg.hatchedDragonId = dragon.id;
   state.dragons.push(dragon);
+  if (!state.discoveries.includes(dragon.species)) state.discoveries.push(dragon.species);
   if (first) addPlayerXp(state, 20);
   if (dragon.species === 'ember') tutorial.advance(state, 'hatch-ember');
   if (dragon.species === 'tide') tutorial.advance(state, 'hatch-tide');
-  return { ok: true as const, dragon, message: 'На острове появился ' + dragonLabel(dragon) + '!' };
+  return { ok: true as const, dragon, message: 'Вылупился ' + dragonLabel(dragon) + '!' };
 }

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 import { facilities, game, type GameState } from '../src/entities/game';
-import { breedingDen, establishedIsland } from './established-island';
+import { breedingDen, buildHabitat, establishedIsland } from './established-island';
 
 function memory() {
   const entries = new Map<string, string>();
@@ -18,6 +18,33 @@ function maxTeam(state: GameState) {
     dragon.strengthenedAt = 30;
   }
 }
+
+it('enforces rarity and the first available habitat for egg orders even with enough gold', () => {
+  const legendaryWithFire = 'dml-6058';
+  const cases = [
+    [legendaryWithFire, 9],
+    ['aurora', 9],
+    ['dml-1596', 5],
+    ['dml-5250', 13],
+  ] as const;
+  for (const [species, level] of cases) {
+    const state = establishedIsland(0);
+    const price = game.catalogEggCost(species);
+    state.gold = price;
+    state.xp = game.xpForLevel(level) - 1;
+    expect(game.eggUnlock(species)).toBe(level);
+    expect(game.buyCatalogEgg(state, species, 0)).toMatchObject({
+      ok: false,
+      message: 'Доставка откроется на уровне игрока ' + level + '.',
+    });
+    expect(state.gold).toBe(price);
+    const incubator = facilities.building(state, 'hatchery')!;
+    expect(incubator.eggs[0]).toBeNull();
+    state.xp++;
+    expect(game.buyCatalogEgg(state, species, 0).ok).toBe(true);
+    expect(incubator.eggs[0]?.species).toBe(species);
+  }
+});
 
 it('rewards growth by dragon level and first settlement once per individual across reloads', () => {
   const state = establishedIsland(0);
@@ -115,16 +142,19 @@ it('unlocks elemental plans and awards each crossed level once from gameplay', (
   if (!egg.ok) throw new Error(egg.message);
   const gold = state.gold;
   expect(game.hatch(state, egg.egg.readyAt).ok).toBe(true);
-  expect(game.playerProgress(state)).toEqual({ level: 2, xp: 30, from: 30, to: game.xpForLevel(3) });
+  expect(game.assignDragon(state, 'ember', 0, egg.egg.readyAt).ok).toBe(true);
+  expect(game.playerProgress(state)).toEqual({ level: 2, xp: 33, from: 30, to: game.xpForLevel(3) });
   expect(state.gold).toBe(gold + game.levelReward(2).gold);
   expect(game.foodAmount(state, 'water-baby')).toBe(game.levelReward(2).food);
   expect(game.build(state, 1, 'farm-water', egg.egg.readyAt).ok).toBe(true);
+  const secondHome = buildHabitat(state, 'fire');
   const second = game.buyStarterEgg(state, 'ember', egg.egg.readyAt);
   if (!second.ok) throw new Error(second.message);
   expect(game.hatch(state, second.egg.readyAt).ok).toBe(true);
-  expect(state.xp).toBe(35);
+  expect(game.assignDragon(state, 'ember~2', secondHome.slot, second.egg.readyAt).ok).toBe(true);
+  expect(state.xp).toBe(41);
   expect(game.build(state, 4, 'farm-water', second.egg.readyAt).ok).toBe(true);
-  expect(state.xp).toBe(35);
+  expect(state.xp).toBe(41);
   for (let level = 2; level <= game.MAX_PLAYER_LEVEL; level++) {
     const reward = game.levelReward(level);
     expect(reward.food).toBeGreaterThan(game.levelReward(level - 1).food);

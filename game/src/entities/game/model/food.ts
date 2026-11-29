@@ -7,10 +7,12 @@ import type { Dragon, GameState } from './types';
 export function foodElements(subject: string | Pick<Dragon, 'species' | 'awakenedAt'>) {
   const speciesId = typeof subject === 'string' ? subject : subject.species;
   if (!known(speciesId)) return [];
-  const elements = typeof subject === 'string' ? inheritedElements.get(speciesId)! : activeElements(subject);
   const spec = SPECIES[speciesId];
-  if (!spec.catalog && spec.affinities.length > 1) return [spec.element, ...elements];
-  // The four clan dragons have no recorded elements in the catalogue.
+  if (!spec.catalog) {
+    return spec.affinities.length > 1 ? [spec.element, ...inheritedElements.get(speciesId)!] : [spec.element];
+  }
+  const elements = typeof subject === 'string' ? spec.catalog.elements : activeElements(subject);
+  // Clan dragons without recorded elements use the clan diet.
   return elements.length ? elements.slice() : ['Клан'];
 }
 

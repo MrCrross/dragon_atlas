@@ -72,7 +72,7 @@ function quote(
       kind === 'egg'
         ? facilities.building(state, 'hatchery', slot ?? undefined)?.eggs[index]
         : facilities.building(state, 'den', slot ?? undefined)?.breeding;
-    if (!job) return null;
+    if (!job || job.hatchedDragonId) return null;
     name = (kind === 'egg' ? 'Вылупление' : 'Скрещивание') + ' · ' + game.SPECIES[job.species].name;
     remainingMs = job.readyAt - now;
     if (kind === 'egg') minimumMs = Math.max(0, (job.earliestReadyAt ?? 0) - now);

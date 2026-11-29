@@ -19,6 +19,12 @@ const seen = new Set();
 const records = [];
 const ready = [];
 const pending = [];
+const localElements = {
+  'dml-2139': { elements: ['Легенда', 'Металл'], elementCodes: ['Le', 'Me'] },
+  'dml-766': { elements: ['Клан'], elementCodes: ['Cl'] },
+  'dml-2136': { elements: ['Клан'], elementCodes: ['Cl'] },
+  'dml-1144': { elements: ['Клан'], elementCodes: ['Cl'] },
+};
 for (const { images, ...dragon } of dragons) {
   if (dragon.id !== `dml-${dragon.source.pageId}` || seen.has(dragon.id)) {
     throw new Error(`Invalid or duplicate catalog ID: ${dragon.id}`);
@@ -31,7 +37,9 @@ for (const { images, ...dragon } of dragons) {
   const file = dragon.id + '.webp';
   if (artFiles.delete(file) && ['baby', 'young'].every(age => ageFiles.has(dragon.id + '-' + age + '.webp'))) {
     ready.push({ ...identity, sprite: 'www/assets/dragons/' + file });
-    records.push(JSON.stringify(dragon));
+    const playable = { ...dragon, ...localElements[dragon.id] };
+    if (!playable.elements.length) throw new Error('Missing playable elements for ' + dragon.id);
+    records.push(JSON.stringify(playable));
   } else {
     pending.push(identity);
   }

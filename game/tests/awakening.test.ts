@@ -1,16 +1,17 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 import { game, type Dragon } from '../src/entities/game';
-import { establishedIsland } from './established-island';
+import { buildHabitat, establishedIsland } from './established-island';
 
 const adatz = 'dml-5296';
 const day = 24 * 60 * 60 * 1000;
 
 function collection(level: number) {
   const state = establishedIsland(0);
+  const home = buildHabitat(state, 'home-ancient', 0);
   const dragon: Dragon = { id: adatz, species: adatz, level };
   state.dragons.push(dragon, { ...dragon, id: adatz + '~2' });
-  return { state, dragon };
+  return { state, dragon, home };
 }
 
 function storage() {
@@ -26,6 +27,9 @@ it('hatches exactly 58 eligible species with the first catalogue element open', 
   for (const species of Object.values(game.SPECIES)) {
     if (!game.hasAwakening(species.id)) continue;
     const state = establishedIsland(0);
+    game.assignDragon(state, 'ember', null, 0);
+    game.assignDragon(state, 'tide', null, 0);
+    game.assignDragon(state, 'grove', null, 0);
     state.gold = game.catalogEggCost(species.id);
     expect(game.buyCatalogEgg(state, species.id, 0).ok).toBe(true);
     const hatch = game.hatch(state, game.hatchDuration(species.id));
@@ -41,7 +45,7 @@ it('hatches exactly 58 eligible species with the first catalogue element open', 
 });
 
 it('checks level, home and wallet, charges once, and opens elements in order for the selected copy', () => {
-  const { state, dragon } = collection(19);
+  const { state, dragon, home } = collection(19);
   const copy = game.owned(state, adatz + '~2')!;
   state.gold = 750;
   expect(game.startAwakening(state, 'missing', 0).ok).toBe(false);
@@ -50,8 +54,7 @@ it('checks level, home and wallet, charges once, and opens elements in order for
   expect(game.startAwakening(state, dragon.id, 0).ok).toBe(false);
   dragon.level = 20;
   expect(game.startAwakening(state, dragon.id, 0).ok).toBe(false);
-  expect(game.assignDragon(state, 'grove', null, 0).ok).toBe(true);
-  expect(game.assignDragon(state, dragon.id, 2, 0).ok).toBe(true);
+  expect(game.assignDragon(state, dragon.id, home.slot, 0).ok).toBe(true);
   state.gold--;
   expect(game.startAwakening(state, dragon.id, 0).ok).toBe(false);
   expect(state.gold).toBe(749);
@@ -87,11 +90,10 @@ it('checks level, home and wallet, charges once, and opens elements in order for
 });
 
 it('restores a pending paid awakening from the current save and backup, including after an offline wait', () => {
-  const { state, dragon } = collection(30);
+  const { state, dragon, home } = collection(30);
   dragon.awakenedAt = 20;
   dragon.strengthenedAt = 20;
-  game.assignDragon(state, 'grove', null, 0);
-  game.assignDragon(state, dragon.id, 2, 0);
+  expect(game.assignDragon(state, dragon.id, home.slot, 0).ok).toBe(true);
   state.timeCrystals = 1;
   expect(game.startAwakening(state, dragon.id, 0).ok).toBe(true);
   const store = storage();

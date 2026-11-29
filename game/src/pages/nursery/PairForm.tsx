@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { DragonChoice, DragonPortrait } from '../../entities/dragon';
+import { FoodIcon } from '../../entities/food';
 import { facilities, game, type Dragon, type GameState } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { Icon } from '../../shared/ui/Icon';
@@ -56,6 +57,7 @@ function ParentChoice({
 }
 
 function Offspring({ choices, state }: { choices: string[]; state: GameState }) {
+  const titleId = useId();
   if (choices.length === 1) {
     const child = game.SPECIES[choices[0]];
     const owned = state.dragons.some((dragon) => dragon.species === child.id);
@@ -74,13 +76,24 @@ function Offspring({ choices, state }: { choices: string[]; state: GameState }) 
       </div>
     );
   }
-  const names = choices.map((id) => game.SPECIES[id].name).sort((a, b) => a.localeCompare(b, 'ru'));
+  const species = choices.map((id) => game.SPECIES[id]).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
   return (
-    <details className="nursery-hint">
-      <summary>Возможные виды потомства ({names.length})</summary>
-      <p>Из яйца вылупится один из этих драконов. Каждый вид выпадает с одинаковым шансом.</p>
-      <p>{names.join(', ')}.</p>
-    </details>
+    <div className="nursery-offspring">
+      <div className="nursery-offspring-heading">
+        <h3 id={titleId}>Возможные виды потомства ({species.length})</h3>
+        <small>У всех видов одинаковый шанс</small>
+      </div>
+      <ul className="nursery-offspring-list" role="list" aria-labelledby={titleId} tabIndex={0}>
+        {species.map((child) => (
+          <li key={child.id} className="nursery-offspring-card">
+            <DragonPortrait species={child.id} level={1} loading="lazy" decoding="async" />
+            <strong>{child.name}</strong>
+            <small>{game.dragonElementLabel({ species: child.id })}</small>
+            <small>{child.rarity}</small>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -94,7 +107,10 @@ export function PairForm({ state, act, notice, slot, parents, pair, choose }: Pa
   const first = game.owned(state, pair[0])?.species ?? '';
   const second = game.owned(state, pair[1])?.species ?? '';
   const choices = useMemo(() => game.breedingOptions(first, second, state), [first, second, state]);
+  const lockedChild = !choices.length && (game.recipe(first, second) ?? (first === second ? first : ''));
   const cost = game.breedCost(first, second);
+  const food = game.FOODS[game.BREED_FOOD];
+  const available = game.foodAmount(state, food.id);
   const denLevel = facilities.building(state, 'den', slot)?.level;
   const times = choices.map((id) => game.breedDuration(id, denLevel));
   const min = Math.min(...times);
@@ -112,8 +128,8 @@ export function PairForm({ state, act, notice, slot, parents, pair, choose }: Pa
       </div>
       <div className="nursery-terms">
         <span>
-          <Icon name="coin" />
-          Золото <b>{cost}</b>
+          <FoodIcon id={food.id} />
+          {food.name} <b>{cost}</b>
         </span>
         <span>
           <Icon name="clock" />
@@ -124,18 +140,22 @@ export function PairForm({ state, act, notice, slot, parents, pair, choose }: Pa
           </b>
         </span>
       </div>
-      {state.gold < cost && <p className="nursery-shortage">Нужно ещё {cost - state.gold} золота.</p>}
+      {available < cost && <p className="nursery-shortage">Нужно ещё {cost - available} мягкой смеси.</p>}
       <button
         className="btn nursery-action"
         data-breed=""
-        disabled={state.gold < cost || !choices.length}
+        disabled={available < cost || !choices.length}
         onClick={breed}
       >
         <Icon name="egg" />
         Начать разведение
       </button>
       {choices.length ? (
-        <Offspring state={state} choices={choices} />
+        <Offspring key={first + ':' + second} state={state} choices={choices} />
+      ) : lockedChild ? (
+        <p>
+          {game.SPECIES[lockedChild].name} доступен с {game.eggUnlock(lockedChild)}-го уровня игрока.
+        </p>
       ) : (
         <p>Стихийные постройки для потомства пока закрыты.</p>
       )}

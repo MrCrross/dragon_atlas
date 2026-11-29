@@ -67,7 +67,7 @@ it('сохраняет выдачу атласа при переходах и в
   }
 });
 
-it('заселяет выбранную особь из списка без жилища и предлагает переселить её после строительства', () => {
+it('заселяет выбранную особь из коллекции и предлагает переселить её после строительства', () => {
   const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   try {
     const world = establishedIsland();
@@ -87,11 +87,9 @@ it('заселяет выбранную особь из списка без жи
     openAtlas();
     fireEvent.click(screen.getByRole('button', { name: /^Фильтры/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Мои драконы' }));
-    const filter = screen.getByRole('button', { name: 'Без жилища' });
-    fireEvent.click(filter);
-    expect(filter.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Без жилища' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
-    expect(screen.queryByRole('button', { name: /Приливник/ })).toBeNull();
+    expect(screen.getByRole('button', { name: /Приливник/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Искрик №2.*Без жилища/ }));
     const residence = within(screen.getByRole('region', { name: 'Жилище дракона' }));
     fireEvent.click(residence.getByRole('button', { name: 'Поселить' }));
@@ -109,11 +107,8 @@ it('заселяет выбранную особь из списка без жи
     fireEvent.click(home.getByRole('button', { name: 'Закрыть' }));
 
     openAtlas();
-    expect(screen.getByText('У всех драконов уже есть жилище.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^Фильтры/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Без жилища' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
     fireEvent.click(screen.getByRole('button', { name: /Искрик №2/ }));
+    fireEvent.click(screen.getByText('Подходящие жилища', { selector: 'summary' }));
     fireEvent.click(screen.getByRole('button', { name: 'Построить «Огненное жилище»' }));
     const catalog = within(screen.getByRole('dialog', { name: 'Строительство' }));
     fireEvent.click(catalog.getByRole('button', { name: /^Огненное жилище/ }));

@@ -25,7 +25,7 @@ import {
   playerLevel,
   STAR_STEPS,
 } from './progression';
-import { MAX_RESOURCE, bounded, reject } from './world';
+import { bounded, goldRoom, reject } from './world';
 import type { BattleEvent, Dragon, Fighter, GameState, Reward } from './types';
 
 function stage(
@@ -369,7 +369,10 @@ export function recommendBattleTeam(
     .map((dragon) => {
       const { attack, hp, speed } = stats(dragon.species, dragon.level, dragon.strengthenedAt, dragon.stars)!;
       const affinities = activeAffinities(dragon);
-      const damage = enemies.reduce((sum, target) => sum + attack * matchup(affinities, target.affinities), 0);
+      const damage = enemies.reduce(
+        (sum, target) => sum + attack * matchup(affinities, target.affinities),
+        0,
+      );
       return { id: dragon.id, damage, hp, speed };
     })
     .sort((a, b) => b.damage - a.damage || b.hp - a.hp || b.speed - a.speed)
@@ -401,7 +404,11 @@ export function spar(state: GameState, speciesId: string, level: number, random 
   return trainingBattle(state, [{ species: speciesId, level }], random);
 }
 
-export function trainingBattle(state: GameState, opponents: readonly TrainingOpponent[], random = Math.random) {
+export function trainingBattle(
+  state: GameState,
+  opponents: readonly TrainingOpponent[],
+  random = Math.random,
+) {
   if (!tutorial.shipDocked(state)) return reject('Дождитесь экспедиционного корабля.');
   if (!opponents.length || opponents.length > 3) return reject('Выберите от одного до трёх соперников.');
   if (opponents.some(({ species }) => !known(species))) return reject('Выберите соперника из атласа.');
@@ -430,7 +437,7 @@ function battleLoot(state: GameState, gold: number, food: number, random: () => 
   const diet = feedingOptions(state, member).filter((crop) => crop.element);
   const crop = diet[Math.floor(random() * diet.length)];
   const foodId = crop?.id ?? 'grain';
-  const awarded = Math.min(MAX_RESOURCE - state.gold, gold);
+  const awarded = Math.min(goldRoom(state), gold);
   state.gold += awarded;
   return { gold: awarded, foodId, food: addFood(state, foodId, food), boostHours: 0 };
 }

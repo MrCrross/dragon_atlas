@@ -6,6 +6,7 @@ import type { PageProps } from '../../features/game-session';
 import { ChoiceCard, ChoiceFilter } from '../../shared/ui/ChoiceCard';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
+import { BuildingUpgrades } from './BuildingUpgrades';
 import { ageText, duration, emblems, number, picture, sprite, type BuildingInfo } from './model';
 
 export type Panel =
@@ -709,6 +710,7 @@ function BuildingPanel({
   show,
   now,
 }: PanelProps & { slot: number; plot?: number }) {
+  const [showLevels, setShowLevels] = useState(false);
   const info = game.buildingInfo(page.state, slot, now);
   if (!info) return null;
   const plan = game.BUILDINGS[info.type],
@@ -736,34 +738,6 @@ function BuildingPanel({
   }
   const detail = { info, page, run, rush, close };
   const unlock = game.buildingUpgradeUnlock(info.kind, info.level + 1);
-  const nextLevel = info.level + 1;
-  const nextCapacity = game.habitatCapacity(nextLevel);
-  let benefit =
-    (nextCapacity > game.habitatCapacity(info.level) ? 'Мест для драконов: ' + nextCapacity + '. ' : '') +
-    (nextLevel === game.HABITAT_AUTO_LEVEL ? 'Откроется автосбор золота.' : 'Вырастут доход и запас золота.');
-  if (info.type === 'hatchery') benefit = 'Гнёзда · ' + info.level + ' → ' + (info.level + 1);
-  if (info.type === 'den')
-    benefit = 'Сокращение времени новых скрещиваний до ' + facilities.breedingReduction(info.level + 1) + '%';
-  if (farm && info.upgradeCost) {
-    const crops = game.farmCrops(info.type);
-    const newPlot = game.FARM_PLOT_LEVELS.findIndex((level) => level === nextLevel);
-    const increase = game.cropYield(crops[0], nextLevel) / game.cropYield(crops[0], info.level);
-    benefit =
-      'Срок нового посева «' +
-      crops[0].name +
-      '» · ' +
-      duration(game.cropDuration(crops[0], info.level)) +
-      ' → ' +
-      duration(game.cropDuration(crops[0], nextLevel)) +
-      '.' +
-      (increase > 1 ? ' Урожай ×' + game.cropYield(crops[0], nextLevel) / crops[0].food + '.' : '') +
-      (newPlot > 0 ? ' Откроется грядка ' + (newPlot + 1) + '.' : '') +
-      (nextLevel === game.FARM_WORKER_LEVEL ? ' Можно назначить дракона.' : '') +
-      crops
-        .filter((c) => c.minLevel === info.level + 1)
-        .map((c) => ' Откроется «' + c.name + '».')
-        .join('');
-  }
   const upgradeProblem =
     game.playerLevel(page.state) < unlock
       ? 'Для улучшения нужен уровень игрока ' + unlock + '.'
@@ -790,7 +764,17 @@ function BuildingPanel({
             </div>
             <div className="ip-title-line">
               <h2>{plan.name}</h2>
-              <span className="ip-level">Ур. {info.level}</span>
+              <div className="ip-level-tools">
+                <span className="ip-level">Ур. {info.level}</span>
+                <button
+                  type="button"
+                  className="ip-minor ip-level-guide"
+                  aria-haspopup="dialog"
+                  onClick={() => setShowLevels(true)}
+                >
+                  Уровни
+                </button>
+              </div>
             </div>
             <div className="ip-inline-actions">
               <button
@@ -819,7 +803,7 @@ function BuildingPanel({
                   className="ip-btn"
                   data-ip-action="upgrade"
                   aria-label={'Улучшить · ' + number(info.upgradeCost) + ' золота'}
-                  title={upgradeProblem || benefit}
+                  title={upgradeProblem || 'Улучшить постройку'}
                   disabled={Boolean(upgradeProblem)}
                   onClick={() => run((s) => game.upgradeBuilding(s, slot))}
                 >
@@ -854,12 +838,21 @@ function BuildingPanel({
         ) : (
           <Habitat {...detail} />
         )}
-        {!page.state.tutorial && !!info.upgradeCost && (
-          <p className="ip-upgrade-note">
-            <small>{upgradeProblem || benefit}</small>
-          </p>
-        )}
       </div>
+      {showLevels && (
+        <BuildingUpgrades
+          type={info.type}
+          current={info.level}
+          problem={
+            page.state.tutorial
+              ? 'Улучшения откроются после первых шагов.'
+              : info.upgradeCost
+                ? upgradeProblem
+                : ''
+          }
+          close={() => setShowLevels(false)}
+        />
+      )}
     </Modal>
   );
 }

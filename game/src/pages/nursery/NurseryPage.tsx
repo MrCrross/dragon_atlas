@@ -15,9 +15,8 @@ import { useClock } from '../../shared/lib/useClock';
 import { BackButton } from '../../shared/ui/BackButton';
 import { ChoiceCard } from '../../shared/ui/ChoiceCard';
 import { Icon } from '../../shared/ui/Icon';
-import { Modal } from '../../shared/ui/Modal';
 import { duration, facilities, facilityImage, firstPair, type Pair } from './model';
-import { Nest, NestActions } from './Nest';
+import { Hatchling, Nest, NestActions, NestDialog } from './Nest';
 import { PairForm } from './PairForm';
 
 function DragonRow({ dragon, open }: { dragon: Dragon; open: (id: string) => void }) {
@@ -98,6 +97,7 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
   const type = (section === 'den' && dens.length) || !currentHatchery ? 'den' : 'hatchery';
   const picked = house && sites.find((site) => site.slot === house.slot);
   const job = picked && house ? jobIn(picked, house.nest) : null;
+  const hatchling = job?.hatchedDragonId ? game.owned(state, job.hatchedDragonId) : undefined;
   const now = Math.max(
     state.clockAt,
     useClock(
@@ -133,11 +133,18 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
     setHatcherySlot(result.slot);
     setHouse({ slot: result.slot, nest: result.nest });
   }
+  function hatch(slot: number, nest: number) {
+    const result = act((draft) => game.hatch(draft, Date.now(), nest, slot));
+    notice(result.message);
+    if (!result.ok) return;
+    setHouse({ slot, nest });
+  }
   function actions(building: FacilityBuilding, nest: number) {
+    const job = jobIn(building, nest);
     return {
       building,
       nest,
-      job: jobIn(building, nest),
+      job,
       now,
       full,
       finish: () => {
@@ -145,11 +152,8 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
           transfer(building.slot);
           return;
         }
-        const result = act((draft) => game.hatch(draft, Date.now(), nest, building.slot));
-        notice(result.message);
-        if (!result.ok) return;
-        setHouse(null);
-        if (state.tutorial === 'hatch-ember' || state.tutorial === 'hatch-tide') go('home');
+        if (job?.hatchedDragonId) open(building.slot, nest);
+        else hatch(building.slot, nest);
       },
       rush: canManage
         ? () => {
@@ -173,6 +177,7 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
         ? facilityLabel(picked, dens)
         : 'Гнездо ' + (house.nest + 1)
       : '';
+  const hatchReady = picked?.type === 'hatchery' && job && job.readyAt <= now;
   return (
     <section className="nursery-page">
       <header className="nursery-heading">
@@ -184,9 +189,11 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
             className="btn secondary nursery-manage"
             onClick={() => manage(currentHatchery)}
           >
-            {facilityRules.upgradeCost('hatchery', currentHatchery.level)
-              ? 'Добавить гнездо'
-              : 'Управление постройкой'}
+            {currentHatchery.level >= facilityRules.maxLevel('hatchery')
+              ? 'Управление постройкой'
+              : facilityRules.nestCount(currentHatchery.level + 1) > currentHatchery.eggs.length
+                ? 'Добавить гнездо'
+                : 'Улучшить инкубатор'}
           </button>
         )}
       </header>
@@ -198,6 +205,7 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
                 <button key={id} type="button" aria-pressed={type === id} onClick={() => setSection(id)}>
                   <img src={facilityImage(id, false)} alt="" />
                   {facilities[id]}
+                  {type === id && <Icon name="check" size={16} />}
                 </button>
               ))}
             </div>
@@ -241,18 +249,48 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
                 state={state}
                 label={facilityLabel(site, dens)}
                 open={() => open(site.slot, 0)}
+                manage={canManage ? () => manage(site) : undefined}
               />
             ))}
       </div>
-      {picked && house && (
-        <Modal label={label} className="nursery-dialog" onClose={() => setHouse(null)}>
-          <div className="nursery-dialog-content">
+      {hatchling ? (
+        <Hatchling
+          key={hatchling.id}
+          state={state}
+          dragon={hatchling}
+          onClose={() => setHouse(null)}
+          onFindHome={() => openDragon(hatchling.id)}
+          onSettle={(slot) => {
+            const result = act((draft) => game.assignDragon(draft, hatchling.id, slot));
+            notice(result.message);
+            if (result.ok) {
+              setHouse(null);
+              if (state.tutorial) go('home');
+            }
+          }}
+          onSell={() => {
+            const result = act((draft) => game.sellDragon(draft, hatchling.id));
+            notice(result.message);
+            if (result.ok) setHouse(null);
+          }}
+        />
+      ) : (
+        picked &&
+        house && (
+          <NestDialog
+            key={picked.slot + ':' + house.nest}
+            label={label}
+            onClose={() => setHouse(null)}
+            footer={hatchReady ? <NestActions {...actions(picked, house.nest)} /> : undefined}
+          >
             {job ? (
               <>
                 <FamilyPanel state={state} job={job} open={openDragon} />
-                <div className="nursery-dialog-actions">
-                  <NestActions {...actions(picked, house.nest)} />
-                </div>
+                {!hatchReady && (
+                  <div className="nursery-dialog-actions">
+                    <NestActions {...actions(picked, house.nest)} />
+                  </div>
+                )}
                 {picked.type === 'den' && full && job.readyAt <= now && (
                   <p>Освободите гнездо в инкубаторе или постройте новый.</p>
                 )}
@@ -326,13 +364,8 @@ function Nursery({ state, target, go, onExit, act, notice, openShards, openDrago
                 )}
               </div>
             )}
-            {canManage && picked.type === 'den' && (
-              <button type="button" className="btn secondary" onClick={() => manage(picked)}>
-                Управление постройкой · ур. {picked.level}
-              </button>
-            )}
-          </div>
-        </Modal>
+          </NestDialog>
+        )
       )}
     </section>
   );

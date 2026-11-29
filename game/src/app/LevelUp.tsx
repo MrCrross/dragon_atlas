@@ -38,7 +38,7 @@ function unlocksAt(level: number, state: GameState): Unlock[] {
   if (eggs.length)
     unlocks.push({
       name: 'Новые яйца в Атласе',
-      description: 'Доставка доступна для новых видов · ' + eggs.length,
+      description: 'Можно заказать яйца этих видов · ' + eggs.length,
       art: islandPicture('egg'),
       destination: afterTutorial ? ['atlas', 'eggs:' + level] : undefined,
     });

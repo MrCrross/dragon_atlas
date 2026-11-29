@@ -74,7 +74,7 @@ export function Modal({
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return;
         const items = [...event.currentTarget.querySelectorAll<HTMLElement>(focusable)].filter(
-          (el) => !el.closest('[hidden]'),
+          (el) => !el.closest('[hidden], details:not([open]) > :not(summary)'),
         );
         const first = items[0],
           last = items[items.length - 1];

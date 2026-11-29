@@ -146,6 +146,8 @@
   padding: 2px 8px; background: #ede1be; border: 1px solid #cdb685;
   border-radius: 9px; color: #695626; font-size: 11px; font-weight: 700;
 }
+.ip-level-tools { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.ip-minor.ip-level-guide { min-height: 40px; padding-inline: 8px; font-size: .8rem; }
 .ip-hero-art { align-self: stretch; position: relative; }
 .ip-hero-art .ip-sprite { position: absolute; inset: 0; }
 .ip-body { padding: 14px 18px 0; }
@@ -196,7 +198,16 @@
 }
 .ip-minor:hover { background: #ece2c9; }
 .ip-hint { margin: 7px 0; color: var(--ip-muted); font-size: 13px; }
-.ip-upgrade-note { padding-block-start: 6px; }
+.ip-upgrades { display: grid; gap: 7px; padding: 12px clamp(10px, 4vw, 18px); }
+.ip-upgrades-problem { color: #813f34; font-size: .87rem; }
+.ip-upgrade-list { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.ip-upgrade-list > li {
+  display: grid; gap: 2px; padding: 6px 9px; border: 1px solid var(--ip-border);
+  border-radius: 7px; background: #fffbef; font-size: .87rem; overflow-wrap: anywhere;
+}
+.ip-upgrade-list > li[aria-current] { border-color: #ad873b; background: #f7ecd1; }
+.ip-upgrade-list small { color: var(--ip-muted); }
+.ip-upgrade-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
 .ip-minor.ip-demolish { color: #813f34; }
 .ip-fields { display: grid; gap: 6px; }
 .ip-field {

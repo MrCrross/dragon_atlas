@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FoodMark, FoodStockItem } from '../../entities/food';
-import { age, game, habitatPicture, tutorial, type Dragon, type Farm, type Plan } from '../../entities/game';
+import { game, habitatPicture, tutorial, type Dragon, type Farm, type Plan } from '../../entities/game';
 import type { PageProps } from '../../features/game-session';
 import { ChoiceCard } from '../../shared/ui/ChoiceCard';
 import { Icon } from '../../shared/ui/Icon';
@@ -56,12 +56,7 @@ export function DragonResidence({
   const [picking, setPicking] = useState(false);
   const homes = state.buildings.filter((site) => site.kind === 'habitat');
   const current = homes.find((home) => home.residents.includes(dragon.id));
-  const choices = homes.filter(
-    (home) =>
-      home !== current &&
-      home.residents.length < game.habitatCapacity(home.level) &&
-      game.habitatMatches(home.type, dragon),
-  );
+  const choices = game.freeHabitats(state, dragon).filter((home) => home !== current);
   function settle(slot: number) {
     const result = act((draft) => game.assignDragon(draft, dragon.id, slot));
     notice(result.message);
@@ -103,14 +98,13 @@ export function DragonResidence({
           <div className="choice-list">
             {choices.map((home) => {
               const plan = game.BUILDINGS[home.type];
-              const element = home.type === 'wood' ? 'Зелень' : plan.element;
               return (
                 <ChoiceCard
                   key={home.slot}
                   name={plan.name + ' · № ' + (home.slot + 1)}
                   image={<img src={habitatPicture(home.type, home.level)} alt="" loading="lazy" />}
                   detail={
-                    (element ?? '') +
+                    (plan.element ?? '') +
                     ' · Свободно ' +
                     (game.habitatCapacity(home.level) - home.residents.length)
                   }
@@ -131,7 +125,6 @@ export function DragonHabitats({ state, go, dragon }: SettlementProps & { dragon
   const id = dragon.id;
   return (
     <section className="detail-sources" aria-label="Подходящие жилища">
-      <h3>Подходящие жилища</h3>
       <ul>
         {plans.map((plan) => {
           const sites = homes.filter((site) => site.type === plan.id);
@@ -141,7 +134,7 @@ export function DragonHabitats({ state, go, dragon }: SettlementProps & { dragon
           const status = home ? 'Здесь живёт дракон' : vacancy ? 'Есть свободное место' : 'Все места заняты';
           return (
             <li key={plan.id}>
-              <FoodMark element={plan.id === 'wood' ? 'Зелень' : plan.element} />
+              <FoodMark element={plan.element} />
               <div className="detail-source-copy">
                 <strong>{plan.name}</strong>
                 {target && <small>{status}</small>}
@@ -170,9 +163,6 @@ export function DragonHabitats({ state, go, dragon }: SettlementProps & { dragon
 export function DragonDiet({ state, go, dragon }: SettlementProps & { dragon: Resident }) {
   return (
     <section className="detail-sources detail-diet" aria-label="Подходящий корм">
-      <h3>
-        Подходящий корм <small>{age.stage(dragon.level).name}</small>
-      </h3>
       <ul>
         {game.foodOptions(dragon).map((food) => {
           const crop = game.CROPS[food.id];

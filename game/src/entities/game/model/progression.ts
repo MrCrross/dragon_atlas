@@ -1,7 +1,8 @@
 import { age } from './age';
 import { crops, farms } from './farms';
-import { addFood, foodElements } from './food';
-import { grantBoost, MAX_RESOURCE, reject } from './world';
+import { addFood } from './food';
+import { activeElements, eggRarityUnlock, SPECIES } from './species';
+import { goldRoom, grantBoost, MAX_RESOURCE, reject } from './world';
 import type { Dragon, GameState } from './types';
 
 const previousThresholds = [
@@ -70,10 +71,15 @@ export function buildingUnlock(type: string) {
   return farmUnlocks[type.replace(/^(farm|home)-/, '')] ?? 1;
 }
 
-export function eggUnlock(species: string) {
-  const elements = foodElements({ species });
+export function elementalEggUnlock(species: string) {
+  const elements = activeElements({ species });
   const sources = Object.values(farms).filter((farm) => farm.element && elements.includes(farm.element));
   return sources.length ? Math.min(...sources.map((farm) => buildingUnlock(farm.id))) : 1;
+}
+
+export function eggUnlock(species: string) {
+  const spec = SPECIES[species];
+  return spec ? Math.max(elementalEggUnlock(species), eggRarityUnlock(spec.rarity)) : 1;
 }
 
 export function farmUpgradeUnlock(level: number) {
@@ -119,7 +125,7 @@ export function addPlayerXp(state: GameState, amount: number) {
   const after = playerLevel(state);
   for (let level = before + 1; level <= after; level++) {
     const reward = levelReward(level);
-    state.gold = Math.min(MAX_RESOURCE, state.gold + reward.gold);
+    state.gold += Math.min(goldRoom(state), reward.gold);
     reward.foods.forEach(({ id, amount }) => addFood(state, id, amount));
     if (reward.boostHours) grantBoost(state, reward.boostHours);
     if (reward.materials) addStarMaterials(state, reward.materials);

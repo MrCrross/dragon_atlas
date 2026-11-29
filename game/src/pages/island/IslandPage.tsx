@@ -375,6 +375,7 @@ export function IslandPage(page: PageProps) {
               {state.buildings.map((b) => {
                 if (b.kind === 'facility') {
                   const hatchery = b.type === 'hatchery';
+                  const hatchlingNest = hatchery ? b.eggs.findIndex((egg) => egg?.hatchedDragonId) : -1;
                   const deadline = hatchery
                     ? b.eggs.reduce<number | undefined>(
                         (earliest, egg) => (egg ? Math.min(earliest ?? egg.readyAt, egg.readyAt) : earliest),
@@ -389,12 +390,18 @@ export function IslandPage(page: PageProps) {
                       y={b.y}
                       title={game.BUILDINGS[b.type].name}
                       deadline={deadline}
+                      readyLabel={hatchlingNest >= 0 ? 'Детёныш' : undefined}
                       now={now}
                       slot={b.slot}
                       legacyPosition={b.legacyPosition}
                       origin={draft?.slot === b.slot}
                       onOpen={() => manage(b.slot)}
-                      onReady={() => go('nursery', facilities.target(b.type, b.slot))}
+                      onReady={() =>
+                        go(
+                          'nursery',
+                          facilities.target(b.type, b.slot, hatchlingNest >= 0 ? hatchlingNest : undefined),
+                        )
+                      }
                     />
                   );
                 }

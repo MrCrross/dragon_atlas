@@ -1,8 +1,7 @@
 import { farms } from './farms';
-import { foodElements } from './food';
 import { addPlayerXp, buildingUnlock, ISLAND_LEVELS, playerLevel } from './progression';
 import { facilities, facilityPlans, legacyFacilitySites } from './facilities';
-import { SPECIES, STARTERS, elementHomes } from './species';
+import { SPECIES, STARTERS, activeElements, elementHomes } from './species';
 import { tutorial } from './tutorial';
 import { lookup, recordTime, reject } from './world';
 import type { Building, GameState, Plan } from './types';
@@ -259,7 +258,7 @@ const TERRACE_SHORES = TERRITORIES.map(terraceShore);
 const habitats = [
   ['fire', 'Огонь', 'Огненное жилище'],
   ['water', 'Вода', 'Водное жилище'],
-  ['wood', 'Лес', 'Лесное жилище'],
+  ['wood', 'Зелень', 'Лесное жилище'],
   ['home-wind', 'Ветер', 'Ветренное жилище'],
   ['home-earth', 'Земля', 'Земляное жилище'],
   ['home-metal', 'Металл', 'Металлическое жилище'],
@@ -331,9 +330,8 @@ export function habitatMatches(
   type: string,
   dragon: Pick<GameState['dragons'][number], 'species' | 'awakenedAt'>,
 ) {
-  if (type.startsWith('home-'))
-    return foodElements(dragon).some((element) => element === BUILDINGS[type]?.element);
-  return SPECIES[dragon.species].affinities.includes(type);
+  const plan = lookup(BUILDINGS, type);
+  return plan?.kind === 'habitat' && activeElements(dragon).some((element) => element === plan.element);
 }
 
 export function habitatStyle(type: string) {

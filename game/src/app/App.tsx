@@ -74,8 +74,12 @@ export function App({ store }: { store: GameStore }) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [message, setMessage] = useState('');
   const [battleActive, setBattleActive] = useState(false);
+  const hatchlingWaiting =
+    route.page === 'nursery' && facilities.jobs(state).some((job) => job.hatchedDragonId);
   const pendingLevel =
-    !battleActive && state.seenPlayerLevel < game.playerLevel(state) ? state.seenPlayerLevel + 1 : null;
+    !battleActive && !hatchlingWaiting && state.seenPlayerLevel < game.playerLevel(state)
+      ? state.seenPlayerLevel + 1
+      : null;
   const toast = !saved ? 'Устройству не удалось сохранить прогресс.' : pendingLevel === null ? message : '';
   const timer = useRef<number | undefined>(undefined);
   const backHandler = useRef<(() => boolean) | null>(null);

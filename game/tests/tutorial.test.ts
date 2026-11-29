@@ -130,6 +130,21 @@ it('пропускает обучение с сохранением постро
   expect(hatchery(later).eggs[0]?.readyAt).toBe(delivery.egg.readyAt);
   expect(tutorial.shipDocked(later, later.clockAt)).toBe(true);
   expect(game.hatch(later, delivery.egg.readyAt).ok).toBe(true);
+  expect(hatchery(later).eggs[0]?.hatchedDragonId).toBe('ember');
+});
+
+it('позволяет продать первого детёныша и продолжить игру без обучения', () => {
+  const now = 1000;
+  const world = game.create(now);
+  expect(game.buildAt(world, 'hatchery', 73, 30, now).ok).toBe(true);
+  expect(game.buyStarterEgg(world, 'ember', now).ok).toBe(true);
+  const readyAt = now + tutorial.firstEggMs;
+  expect(game.hatch(world, readyAt).ok).toBe(true);
+  expect(game.dragonSaleInfo(world, 'ember')).toEqual({ price: 16, endsTutorial: true });
+  expect(game.sellDragon(world, 'ember', readyAt)).toMatchObject({ ok: true, gold: 16 });
+  expect(hatchery(world).eggs[0]).toBeNull();
+  expect(world.tutorial).toBeNull();
+  expect(game.buyStarterEgg(world, 'ember', readyAt).ok).toBe(true);
 });
 
 it('выдаёт постройки за первую победу и сохраняет отдельные гнёзда и логова', () => {
@@ -175,7 +190,9 @@ it('выдаёт постройки за первую победу и сохра
   expect(facilities.building(later, 'den', denSlot)?.breeding).toEqual(second.breeding);
   expect(breedingDen(later).breeding?.readyAt).toBe(now + 30000);
   const end = now + 60000;
-  expect(game.hatch(later, end, 1, first.slot).ok).toBe(true);
+  game.assignDragon(later, 'tide', null, end);
+  expect(game.hatch(later, end, 1, first.slot)).toMatchObject({ ok: true, dragon: { id: 'tide~2' } });
+  expect(game.assignDragon(later, 'tide~2', 1, end).ok).toBe(true);
   expect(hatchery(later).eggs[0]?.species).toBe('ember');
   expect(game.transferEgg(later, end, denSlot)).toMatchObject({ ok: true, slot: first.slot, nest: 1 });
   expect(shards.quote(game, later, 'egg', first.slot, end, 1)?.remainingMs).toBe(60000);

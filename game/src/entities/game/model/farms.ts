@@ -78,12 +78,20 @@ function farmCrops(type: string) {
   return Object.hasOwn(seedsByFarm, type) ? seedsByFarm[type] : [];
 }
 
+export function farmGrowthSpeed(level: number) {
+  return speeds[level - 1] ?? 1;
+}
+
+export function farmYieldMultiplier(level: number) {
+  return yields[level - 1] ?? 1;
+}
+
 function cropDuration(crop: Seed, level: number) {
-  return Math.ceil(crop.durationMs / (speeds[level - 1] ?? 1));
+  return Math.ceil(crop.durationMs / farmGrowthSpeed(level));
 }
 
 function cropYield(crop: Seed, level: number) {
-  return crop.food * (yields[level - 1] ?? 1);
+  return crop.food * farmYieldMultiplier(level);
 }
 
 export { farms, crops, foods, farmCrops, cropDuration, cropYield };

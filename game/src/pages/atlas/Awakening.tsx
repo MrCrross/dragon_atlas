@@ -84,7 +84,6 @@ export function Awakening({
   const active = dragon ? game.activeElements(dragon).length : 1;
   return (
     <section className="awakening" aria-label="Пробуждение стихий">
-      <h3>Пробуждение стихий</h3>
       <ul>
         {species.catalog.elements.map((element, index) => (
           <li key={element}>

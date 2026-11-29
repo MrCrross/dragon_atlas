@@ -18,6 +18,7 @@ export interface Egg {
   startedAt: number;
   readyAt: number;
   earliestReadyAt?: number;
+  hatchedDragonId?: string;
 }
 export interface Crop {
   id: string;
@@ -82,6 +83,7 @@ export interface GameState {
   tutorial: TutorialStep | null;
   shipArrivalAt: number;
   dragons: Dragon[];
+  discoveries: string[];
   team: string[];
   buildings: Building[];
 }
@@ -115,6 +117,7 @@ export interface Species {
   hp: number;
   attack: number;
   speed: number;
+  goldPerHour: number;
   sprite: string;
   catalog?: CatalogEntry;
 }

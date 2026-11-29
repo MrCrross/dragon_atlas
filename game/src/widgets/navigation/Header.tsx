@@ -25,6 +25,11 @@ export function IslandNavigation({ state, go }: Pick<PageProps, 'state' | 'go'>)
   const jobs = facilities.jobs(state);
   const now = useClock(jobs.length > 0 || state.shipArrivalAt > Math.max(Date.now(), state.clockAt));
   const ready = jobs.some((job) => job.readyAt <= Math.max(now, state.clockAt));
+  const nurseryStatus = jobs.some((job) => job.hatchedDragonId)
+    ? 'Детёныш ждёт заселения'
+    : ready
+      ? 'Есть готовое яйцо'
+      : undefined;
   return (
     <nav className="island-navigation" aria-label="Разделы игры">
       {sections
@@ -36,7 +41,7 @@ export function IslandNavigation({ state, go }: Pick<PageProps, 'state' | 'go'>)
             className="island-section"
             data-go={id}
             aria-current={id === 'home' ? 'page' : undefined}
-            aria-description={id === 'nursery' && ready ? 'Есть готовое яйцо' : undefined}
+            aria-description={id === 'nursery' ? nurseryStatus : undefined}
             onClick={() => go(id)}
           >
             <img src={'assets/settlement/nav-' + id + '.webp'} alt="" />

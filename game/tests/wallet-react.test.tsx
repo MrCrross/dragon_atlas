@@ -90,7 +90,9 @@ it('переводит золото из жилища VI уровня в каз�
 it('ускоряет действующее разведение из питомника и возвращается к готовому яйцу', () => {
   const progress = establishedIsland();
   breedingAge(progress, 'ember', 'tide');
-  game.breed(progress, 'ember', 'tide');
+  progress.xp = game.xpForLevel(game.eggUnlock('mist'));
+  progress.seenPlayerLevel = game.playerLevel(progress);
+  expect(game.breed(progress, 'ember', 'tide').ok).toBe(true);
   progress.boosts[1] = 1;
   storage.setItem(game.SAVE_KEY, JSON.stringify(progress));
   const store = launch();
@@ -136,7 +138,9 @@ it('показывает пустые запасы по уровням пост�
   expect(wallet.queryByText('Приливная слива')).toBeNull();
   expect(wallet.getByText('Жемчужный лотос')).toBeTruthy();
   fireEvent.click(age.getByRole('button', { name: 'Все возрасты' }));
-  fireEvent.click(within(wallet.getByRole('group', { name: 'Стихия' })).getByRole('button', { name: 'Вода' }));
+  fireEvent.click(
+    within(wallet.getByRole('group', { name: 'Стихия' })).getByRole('button', { name: 'Вода' }),
+  );
   expect(wallet.queryByText('Мягкая смесь')).toBeNull();
   expect(wallet.getAllByRole('listitem')).toHaveLength(3);
 });
@@ -168,7 +172,9 @@ it('показывает весь сохранённый корм, включа�
     ['Капельная ряска', '41'],
   ]);
 
-  fireEvent.click(within(wallet.getByRole('group', { name: 'Стихия' })).getByRole('button', { name: 'Вода' }));
+  fireEvent.click(
+    within(wallet.getByRole('group', { name: 'Стихия' })).getByRole('button', { name: 'Вода' }),
+  );
   expect(wallet.getAllByRole('listitem')).toHaveLength(1);
   const waterFood = wallet.getByText('Капельная ряска').closest('li')!;
   expect(waterFood.querySelector('img')?.getAttribute('src')).toBe('assets/food/water-baby.webp');

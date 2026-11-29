@@ -32,6 +32,14 @@ export function breedingAge(state: GameState, ...ids: string[]) {
     if (!ids.length || ids.includes(dragon.id)) dragon.level = Math.max(dragon.level, game.DEN_DRAGON_LEVEL);
 }
 
+export function buildHabitat(state: GameState, type: string, now = state.clockAt) {
+  const cell = game.constructionCells(state, type)[0];
+  if (!cell) throw new Error('No placement for ' + type);
+  const result = game.buildAt(state, type, cell.x, cell.y, now);
+  if (!result.ok || result.building.kind !== 'habitat') throw new Error(result.message);
+  return result.building;
+}
+
 export function legacyFarmFields(state: GameState) {
   return {
     ...state,

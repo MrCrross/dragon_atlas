@@ -23,18 +23,22 @@ const pageSize = 24;
 const DragonCard = memo(function DragonCard({
   id,
   dragon,
+  knownSpecies,
   hasHome,
+  eggRequired,
   open,
 }: {
   id: string;
   dragon?: Dragon;
+  knownSpecies: boolean;
   hasHome?: boolean;
+  eggRequired?: number;
   open: (id: string) => void;
 }) {
   const name = hasHome !== undefined && dragon ? game.dragonLabel(dragon) : game.SPECIES[id].name;
   return (
     <button
-      className={'dragon-card' + (dragon ? '' : ' undiscovered')}
+      className={'dragon-card' + (knownSpecies ? '' : ' undiscovered')}
       data-dragon={id}
       onClick={() => open(dragon?.id ?? id)}
     >
@@ -46,13 +50,7 @@ const DragonCard = memo(function DragonCard({
           decoding="async"
         />
         <span className="level">
-          {dragon ? (
-            'Ур. ' + dragon.level
-          ) : (
-            <>
-              <Icon name="lock" size={13} /> Не открыт
-            </>
-          )}
+          {dragon ? 'Ур. ' + dragon.level : knownSpecies ? 'Нет в коллекции' : 'Вид не открыт'}
         </span>
       </span>
       <span className="dragon-caption">
@@ -60,6 +58,11 @@ const DragonCard = memo(function DragonCard({
           <ElementBadge id={id} dragon={dragon} />
           <strong>{name}</strong>
           <small className="card-rarity">{game.SPECIES[id].rarity}</small>
+          {eggRequired !== undefined && (
+            <small className="card-egg-unlock">
+              <Icon name="lock" size={13} /> Заказ с ур. {eggRequired}
+            </small>
+          )}
           {hasHome !== undefined && !hasHome && <small className="card-rarity">Без жилища</small>}
         </span>
         <span className="card-arrow">
@@ -80,7 +83,6 @@ export function AtlasPage({
 }: PageProps & { onExit?: () => void }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const [onlyUnhoused, setOnlyUnhoused] = useState(false);
   const [element, setElement] = useState('');
   const [rarity, setRarity] = useState('');
   const [eggLevel, setEggLevel] = useState<number | null>(null);
@@ -97,7 +99,6 @@ export function AtlasPage({
       setElement('');
       setRarity('');
       setFilter(target === 'collection' ? 'owned' : 'all');
-      setOnlyUnhoused(false);
       setEggLevel(target?.startsWith('eggs:') ? Number(target.slice('eggs:'.length)) : null);
       setPage(0);
     }
@@ -111,6 +112,10 @@ export function AtlasPage({
     () =>
       new Set(state.buildings.flatMap((building) => (building.kind === 'habitat' ? building.residents : []))),
     [state.buildings],
+  );
+  const knownSpecies = useMemo(
+    () => game.discoveredSpecies({ discoveries: state.discoveries, dragons: state.dragons }),
+    [state.discoveries, state.dragons],
   );
   const discovered = useMemo(() => {
     const firstOfSpecies = new Map<string, Dragon>();
@@ -126,46 +131,24 @@ export function AtlasPage({
       ((game.catalogEggCost(id) > 0 || tutorial.starterEggCost(id) > 0) && game.eggUnlock(id) <= playerLevel);
     if (filter === 'owned')
       return collection
-        .filter(
-          (dragon) =>
-            canOrder(dragon.species) &&
-            (!onlyUnhoused || !housed.has(dragon.id)) &&
-            matches(dragon.species, dragon),
-        )
+        .filter((dragon) => canOrder(dragon.species) && matches(dragon.species, dragon))
         .map((dragon) => ({ id: dragon.id, species: dragon.species, dragon }));
     return speciesIds
       .filter(
         (id) =>
-          (filter !== 'missing' || !discovered.has(id)) &&
+          (filter !== 'missing' || !knownSpecies.has(id)) &&
           canOrder(id) &&
           (eggLevel === null || (game.catalogEggCost(id) > 0 && game.eggUnlock(id) === eggLevel)) &&
           matches(id),
       )
       .map((id) => ({ id, species: id, dragon: discovered.get(id) }));
-  }, [
-    query,
-    element,
-    rarity,
-    filter,
-    collection,
-    discovered,
-    eggLevel,
-    onlyUnhoused,
-    housed,
-    ordering,
-    playerLevel,
-  ]);
+  }, [query, element, rarity, filter, collection, discovered, knownSpecies, eggLevel, ordering, playerLevel]);
   const pages = Math.ceil(results.length / pageSize);
   const current = Math.max(0, Math.min(page, pages - 1));
   const start = current * pageSize;
-  const filterCount = [
-    query.trim(),
-    filter !== 'all',
-    element,
-    rarity,
-    filter === 'owned' && onlyUnhoused,
-    eggLevel !== null,
-  ].filter(Boolean).length;
+  const filterCount = [query.trim(), filter !== 'all', element, rarity, eggLevel !== null].filter(
+    Boolean,
+  ).length;
 
   useLayoutEffect(() => {
     if (!filtersOpen) return;
@@ -178,7 +161,7 @@ export function AtlasPage({
 
   useLayoutEffect(() => {
     if (catalog.current) catalog.current.scrollTop = 0;
-  }, [query, filter, onlyUnhoused, element, rarity, eggLevel, current]);
+  }, [query, filter, element, rarity, eggLevel, current]);
 
   useLayoutEffect(() => {
     if (refocus.current) {
@@ -197,14 +180,18 @@ export function AtlasPage({
         <BackButton onClick={onExit ?? (() => go('home'))} />
         <div className="page-heading">
           <h1>{ordering ? 'Яйца из Атласа' : 'Атлас драконов'}</h1>
-          <p className="muted">
-            Открыто видов{' '}
-            <b>
-              {discovered.size} из {speciesIds.length}
-            </b>
-            {' · В коллекции '}
-            <b>{collection.length}</b>
-          </p>
+          {eggLevel === null ? (
+            <p className="muted">
+              Открыто видов{' '}
+              <b>
+                {knownSpecies.size} из {speciesIds.length}
+              </b>
+              {' · В коллекции '}
+              <b>{collection.length}</b>
+            </p>
+          ) : (
+            <p className="muted">Яйца, доступные для заказа с {eggLevel}-го уровня</p>
+          )}
         </div>
         <button
           type="button"
@@ -291,19 +278,6 @@ export function AtlasPage({
                 }}
               />
             </div>
-            {filter === 'owned' && (
-              <button
-                className={'btn atlas-unhoused' + (onlyUnhoused ? '' : ' secondary')}
-                type="button"
-                aria-pressed={onlyUnhoused}
-                onClick={() => {
-                  setOnlyUnhoused(!onlyUnhoused);
-                  setPage(0);
-                }}
-              >
-                Без жилища
-              </button>
-            )}
             {eggLevel !== null && (
               <button
                 className="btn secondary"
@@ -356,15 +330,20 @@ export function AtlasPage({
             </div>
             <div className="atlas-catalog" ref={catalog}>
               <div className="atlas-grid">
-                {results.slice(start, start + pageSize).map(({ id, species, dragon }) => (
-                  <DragonCard
-                    key={id}
-                    id={species}
-                    dragon={dragon}
-                    hasHome={filter === 'owned' ? housed.has(id) : undefined}
-                    open={openDragon}
-                  />
-                ))}
+                {results.slice(start, start + pageSize).map(({ id, species, dragon }) => {
+                  const required = game.eggUnlock(species);
+                  return (
+                    <DragonCard
+                      key={id}
+                      id={species}
+                      dragon={dragon}
+                      knownSpecies={knownSpecies.has(species)}
+                      hasHome={filter === 'owned' ? housed.has(id) : undefined}
+                      eggRequired={required > playerLevel ? required : undefined}
+                      open={openDragon}
+                    />
+                  );
+                })}
               </div>
             </div>
           </>
@@ -375,9 +354,7 @@ export function AtlasPage({
               : ordering
                 ? 'Подходящих яиц пока нет.'
                 : filter === 'owned'
-                  ? collection.length
-                    ? 'У всех драконов уже есть жилище.'
-                    : 'В коллекции пока нет драконов.'
+                  ? 'В коллекции пока нет драконов.'
                   : 'Все виды уже открыты.'}
           </p>
         )}

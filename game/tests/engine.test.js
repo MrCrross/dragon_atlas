@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import artStatus from "../art-status.json";
 import {game as Game} from "../src/entities/game";
 import catalog from "../src/entities/game/model/catalog.json";
-import { breedingAge, breedingDen, establishedIsland, hatchery, legacyFarmFields } from './established-island';
+import { breedingAge, breedingDen, buildHabitat, establishedIsland, hatchery, legacyFarmFields } from './established-island';
 
 function memoryStorage() {
   const values = new Map();
@@ -42,51 +42,63 @@ test("each inhabited home accrues its own capped gold while an unplanted farm st
   assert.equal(away.food, 54);
 });
 
-test("an egg survives relaunch, hatches once and produces gold only after compatible housing", () => {
+test("a hatchling waits through relaunch and can move to a suitable home when one is built", () => {
   const state = establishedIsland(0);
   breedingAge(state, "ember", "tide");
   assert.equal(Game.recipe("tide", "ember"), "mist");
   assert.equal(Game.breed(state, "ember", "ember", 0).ok, false);
   assert.equal(Game.breed(state, "ember", "tide", 0).ok, true);
-  assert.equal(state.gold, 90);
+  assert.equal(state.gold, 120);
+  assert.equal(state.food, 24);
   assert.equal(Game.breed(state, "tide", "grove", 0).ok, false);
   assert.equal(Game.hatch(state, Game.BREED_TIME - 1).ok, false);
   const store = memoryStorage();
   Game.save(state, store);
-  const restored = Game.load(store, Game.BREED_TIME);
+  let restored = Game.load(store, Game.BREED_TIME);
   assert.equal(Game.hatch(restored, Game.BREED_TIME).ok, false);
   assert.equal(Game.transferEgg(restored, Game.BREED_TIME).ok, true);
   const now = Game.BREED_TIME + Game.HATCH_TIME;
   assert.equal(Game.hatch(restored, now - 1).ok, false);
   assert.equal(Game.hatch(restored, now).dragon.species, "mist");
+  assert.equal(hatchery(restored).eggs[0].hatchedDragonId, "mist");
+  assert.equal(Game.freeHabitats(restored, Game.owned(restored, "mist")).length, 0);
+  assert.ok(Game.save(restored, store).ok);
+  assert.equal(hatchery(Game.load(store, now)).eggs[0].hatchedDragonId, "mist");
+  Game.tick(restored, now + 1);
+  assert.ok(Game.save(restored, store).ok);
+  store.setItem(Game.SAVE_KEY, "[");
+  restored = Game.load(store, now);
+  assert.equal(hatchery(restored).eggs[0].hatchedDragonId, "mist");
   assert.equal(Game.hatch(restored, now).ok, false);
-  assert.equal(Game.breed(restored, "ember", "tide", now).ok, true);
-  assert.deepEqual(Game.production(restored, now), { gold: 50, food: 0 });
-  assert.deepEqual(Game.production(restored, now + 15000), { gold: 55, food: 0 });
-  for (const slot of [0, 1, 2, 3, 4]) assert.equal(Game.assignDragon(restored, "mist", slot, now).ok, false);
-  restored.gold = 250;
-  assert.equal(Game.upgradeBuilding(restored, 1, now).ok, true);
+  assert.equal(Game.buyStarterEgg(restored, "grove", now).ok, false);
+  const home = buildHabitat(restored, "home-steam", now);
   assert.equal(Game.assignDragon(restored, "mist", 1, now).ok, false);
-  assert.equal(Game.upgradeBuilding(restored, 1, now).ok, true);
-  assert.equal(Game.assignDragon(restored, "mist", 1, now).ok, true);
-  assert.deepEqual(Game.buildingInfo(restored, 1, now).residents, ["tide", "mist"]);
-  assert.equal(Game.buildingInfo(restored, 1, now).goldPerMinute, 19);
-  assert.deepEqual(Game.production(restored, now + 60000), { gold: 82, food: 0 });
+  assert.equal(hatchery(restored).eggs[0].hatchedDragonId, "mist");
+  assert.equal(Game.assignDragon(restored, "mist", home.slot, now).ok, true);
+  assert.equal(hatchery(restored).eggs[0], null);
+  assert.equal(Game.breed(restored, "ember", "tide", now).ok, false);
+  assert.deepEqual(home.residents, ["mist"]);
+  assert.equal(Game.buildingInfo(restored, home.slot, now + 60000).storedGold, 6);
 });
 
 test("all seven native species can be bred using island resources and local time", () => {
   const state = establishedIsland(0);
+  state.food = 200;
+  state.gold = 300;
   breedingAge(state);
   let now = 86400000;
   for (const slot of [0, 1, 2]) Game.collectHabitat(state, slot, now);
-  for (const [a, b, id] of [
-    ["tide", "ember", "mist"], ["tide", "grove", "bloom"], ["ember", "grove", "amber"], ["bloom", "amber", "aurora"]
+  for (const [a, b, id, home] of [
+    ["tide", "ember", "mist", "home-steam"], ["tide", "grove", "bloom", "home-bloom"],
+    ["ember", "grove", "amber", "home-amber"], ["bloom", "amber", "aurora", "home-light"]
   ]) {
+    const habitat = buildHabitat(state, home, now);
     assert.equal(Game.breed(state, a, b, now).ok, true);
     now += Game.BREED_TIME;
     assert.equal(Game.transferEgg(state, now).ok, true);
     now += Game.HATCH_TIME;
     assert.equal(Game.hatch(state, now).dragon.id, id);
+    assert.ok(Game.assignDragon(state, id, habitat.slot, now).ok);
     breedingAge(state, id);
   }
   assert.deepEqual(new Set(state.dragons.map(d => d.id)), new Set(Game.NATIVE_SPECIES));
@@ -105,6 +117,7 @@ test("finished catalog species are playable and pending species stay unavailable
   const state = establishedIsland(0);
   const store = memoryStorage();
   let now = 0;
+  for (const id of Game.STARTERS) Game.assignDragon(state, id, null, now);
   for (const id of pending) {
     assert.equal(Game.buyCatalogEgg(state, id, now).ok, false);
   }
@@ -129,6 +142,14 @@ test("finished catalog species are playable and pending species stay unavailable
     assert.equal(hatchery(state).eggs[0].readyAt, now);
     assert.equal(Game.hatch(state, now - 1).ok, false);
     assert.equal(Game.hatch(state, now).dragon.id, s.id);
+    const existingHome = Game.freeHabitats(state, { species: s.id })[0];
+    const plan = Object.values(Game.BUILDINGS).find(plan => Game.habitatMatches(plan.id, { species: s.id }));
+    assert.ok(plan, s.name);
+    state.gold = plan.cost;
+    const home = existingHome ?? buildHabitat(state, plan.id, now);
+    assert.ok(Game.assignDragon(state, s.id, home.slot, now).ok);
+    assert.ok(Game.assignDragon(state, s.id, null, now).ok);
+    if (!existingHome) assert.ok(Game.demolishBuilding(state, home.slot, now).ok);
     assert.ok(s.affinities.length && s.affinities.every(a => Game.BUILDINGS[a]?.kind === "habitat"));
     assert.equal(s.hp, row.stats.health ?? 79);
     assert.equal(s.attack, row.stats.attack ?? 16);
@@ -139,6 +160,22 @@ test("finished catalog species are playable and pending species stay unavailable
   assert.ok(Game.save(state, store).ok);
   assert.deepEqual(Game.load(store, now).dragons, state.dragons);
   assert.deepEqual(Game.load(store, now).team, state.team);
+});
+
+test("every Atlas species has a home for each active element across awakening stages", () => {
+  const homes = Object.values(Game.BUILDINGS).filter(plan => plan.kind === "habitat");
+  for (const species of Object.values(Game.SPECIES)) {
+    const elements = species.catalog?.elements ?? [species.element];
+    assert.ok(elements.length, species.name);
+    for (const [awakenedAt, count] of [[undefined, 1], [20, 2], [30, 3]]) {
+      const expected = Game.hasAwakening(species.id) ? elements.slice(0, count) : elements;
+      const dragon = { species: species.id, awakenedAt };
+      const available = homes.filter(plan => Game.habitatMatches(plan.id, dragon));
+      assert.deepEqual(new Set(available.map(plan => plan.element)), new Set(expected), species.name);
+    }
+  }
+  for (const species of ["dml-766", "dml-2136", "dml-1144"])
+    assert.deepEqual(Game.activeElements({ species }), ["Клан"]);
 });
 
 test("the ten single-element Fandom species retain their reference rarity and base stats", () => {
@@ -172,6 +209,8 @@ test("an imported egg keeps its full deadline after reloading and fractional inc
   const id = "dml-1596", state = establishedIsland(0), store = memoryStorage();
   assert.equal(Game.buyCatalogEgg(state, "__proto__", 0).ok, false);
   assert.equal(Game.buyCatalogEgg(state, "ember", 0).ok, false);
+  const temp = buildHabitat(state, "home-wind", 0);
+  const destination = buildHabitat(state, "home-void", 0);
   state.gold = Game.catalogEggCost(id) + 40;
   assert.ok(Game.buyCatalogEgg(state, id, 1000).ok);
   const readyAt = hatchery(state).eggs[0].readyAt;
@@ -182,17 +221,31 @@ test("an imported egg keeps its full deadline after reloading and fractional inc
   const reloaded = Game.load(store, 4000);
   assert.deepEqual(hatchery(reloaded).eggs[0], hatchery(state).eggs[0]);
   assert.equal(Game.hatch(reloaded, readyAt).dragon.id, id);
+  assert.ok(Game.assignDragon(reloaded, id, temp.slot, readyAt).ok);
   assert.equal(Game.assignDragon(reloaded, "tide", null, readyAt).ok, true);
-  assert.equal(Game.assignDragon(reloaded, id, 1, readyAt).ok, true);
-  assert.equal(Game.buildingInfo(reloaded, 1, readyAt).goldPerHour, 640);
-  Game.collectHabitat(reloaded, 1, readyAt);
+  assert.equal(Game.assignDragon(reloaded, id, 1, readyAt).ok, false);
+  assert.equal(Game.assignDragon(reloaded, id, destination.slot, readyAt).ok, true);
+  assert.equal(Game.buildingInfo(reloaded, destination.slot, readyAt).goldPerHour, 640);
+  Game.collectHabitat(reloaded, destination.slot, readyAt);
   Game.tick(reloaded, readyAt + 1234);
   Game.save(reloaded, store);
   const later = Game.load(store, readyAt + 1500);
-  assert.equal(Game.collectHabitat(later, 1, readyAt + 5624).ok, false);
-  assert.equal(Game.collectHabitat(later, 1, readyAt + 5625).gold, 1);
+  assert.equal(Game.collectHabitat(later, destination.slot, readyAt + 5624).ok, false);
+  assert.equal(Game.collectHabitat(later, destination.slot, readyAt + 5625).gold, 1);
 });
 
+test("an old resident keeps its home after reload and cannot be reassigned to a mismatched home", () => {
+  const state = establishedIsland(0), store = memoryStorage();
+  const id = "dml-1596";
+  assert.ok(Game.assignDragon(state, "tide", null, 0).ok);
+  state.dragons.push({ id, species: id, level: 1 });
+  state.buildings.find(b => b.slot === 1).residents.push(id);
+  assert.ok(Game.save(state, store).ok);
+  const loaded = Game.load(store, 0);
+  assert.deepEqual(Game.buildingInfo(loaded, 1, 0).residents, [id]);
+  assert.ok(Game.assignDragon(loaded, id, null, 0).ok);
+  assert.equal(Game.assignDragon(loaded, id, 1, 0).ok, false);
+});
 test("construction and moves enforce plot limits, capacity, element and a single residence", () => {
   const state = establishedIsland(0);
   for (const [slot, type] of [[0, "wood"], [10, "water"], [2.1, "farm"], [4, "__proto__"]]) {
@@ -616,6 +669,7 @@ test("clock rollback across process restart never repeats gold or shortens farmi
   assert.equal(Game.collectHabitat(back, 4, 90000).ok, false);
   assert.equal(Game.collectHabitat(back, 4, 105000).gold, 2);
   assert.equal(Game.harvest(back, 3, 120000).food, 15);
+  buildHabitat(back, "home-steam", 120000);
   assert.equal(Game.hatch(back, 149999).ok, false);
   assert.equal(Game.hatch(back, 150000).ok, true);
 });
@@ -787,6 +841,11 @@ test("a legacy incubating egg retains its deadline while the den can prepare a s
   storage.setItem(Game.SAVE_KEY, JSON.stringify(old));
   const state = Game.load(storage, 10001);
   assert.deepEqual(hatchery(state).eggs[0], old.egg);
+  state.xp = Game.xpForLevel(6);
+  state.gold = 300;
+  state.food = 60;
+  const home = buildHabitat(state, "home-steam", 10001);
+  const secondHome = buildHabitat(state, "home-steam", 10001);
   breedingAge(state, "ember", "tide");
   assert.equal(Game.breed(state, "tide", "ember", 10001).ok, true);
   assert.equal(Game.breed(state, "tide", "grove", 10001).ok, false);
@@ -796,11 +855,15 @@ test("a legacy incubating egg retains its deadline while the den can prepare a s
   assert.deepEqual(breedingDen(later).breeding, breedingDen(state).breeding);
   assert.deepEqual(hatchery(later).eggs[0], old.egg);
   assert.equal(Game.hatch(later, 62000).dragon.species, "mist");
+  assert.ok(Game.assignDragon(later, "mist", home.slot, 62000).ok);
   assert.equal(Game.transferEgg(later, 62000).ok, true);
   assert.equal(Game.transferEgg(later, 62000).ok, false);
-  assert.equal(later.gold, 90);
+  assert.equal(later.food, 30);
   assert.equal(Game.hatch(later, 121999).ok, false);
   assert.deepEqual(Game.hatch(later, 122000).dragon, { id: "mist~2", species: "mist", level: 1 });
+  assert.ok(Game.assignDragon(later, "mist~2", secondHome.slot, 122000).ok);
+  assert.deepEqual(Game.buildingInfo(later, home.slot).residents, ["mist"]);
+  assert.deepEqual(Game.buildingInfo(later, secondHome.slot).residents, ["mist~2"]);
 });
 
 test("backup recovery with a rolled-back clock preserves the snapshot's settled gold and crop deadline", () => {

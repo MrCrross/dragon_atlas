@@ -3,7 +3,7 @@ import {test} from "vitest";
 import assert from "node:assert/strict";
 import {game as game} from "../src/entities/game";
 import {shards} from "../src/entities/game";
-import { breedingAge, breedingDen, establishedIsland, hatchery } from './established-island';
+import { breedingAge, breedingDen, buildHabitat, establishedIsland, hatchery } from './established-island';
 
 const start = 1700000000000;
 const hour = 3600000;
@@ -112,7 +112,10 @@ test("one rare crystal skips available time for the selected process and preserv
   assert.equal(game.hatch(loaded, earliest - 1).ok, false);
   assert.ok(game.harvest(loaded, 3, start).ok);
   assert.ok(game.collectHabitat(loaded, 0, start).ok);
+  game.assignDragon(loaded, "tide", null, start);
+  game.assignDragon(loaded, "grove", null, start);
   assert.ok(game.hatch(loaded, earliest).ok);
+  assert.ok(game.sellDragon(loaded, longEgg, earliest).ok);
   assert.ok(game.transferEgg(loaded, earliest).ok);
   assert.equal(loaded.boosts[4], 2);
 });
@@ -123,11 +126,11 @@ test("timed boosts and crystals shorten only the selected dragon's awakening and
   const dragons = [species, species + "~2"].map(id => ({ id, species, level: 20 }));
   state.dragons.push(...dragons);
   state.gold = 3000;
-  assert.ok(game.upgradeBuilding(state, 2, start).ok);
-  assert.ok(game.upgradeBuilding(state, 2, start).ok);
-  assert.ok(game.assignDragon(state, "grove", null, start).ok);
+  const home = buildHabitat(state, "home-legend", start);
+  assert.ok(game.upgradeBuilding(state, home.slot, start).ok);
+  assert.ok(game.upgradeBuilding(state, home.slot, start).ok);
   for (const dragon of dragons) {
-    assert.ok(game.assignDragon(state, dragon.id, 2, start).ok);
+    assert.ok(game.assignDragon(state, dragon.id, home.slot, start).ok);
     assert.ok(game.startAwakening(state, dragon.id, start).ok);
   }
   const [first, second] = dragons;
@@ -230,6 +233,8 @@ test("a crystal shortens only its selected timer and saved eggs keep the shorter
   shards.grant(restored, 1, needed);
   assert.deepEqual(shards.accelerate(game, restored, "egg", null, "all", start).used, {1: needed});
   assert.equal(game.hatch(restored, start).ok, false);
+  game.assignDragon(restored, "tide", null, start);
+  game.assignDragon(restored, "grove", null, start);
   assert.equal(game.hatch(restored, hatchery(restored).eggs[0].earliestReadyAt).ok, true);
   assert.equal(restored.boosts[1], 0);
 });
@@ -245,6 +250,7 @@ test("bulk completion uses the least stored time and prefers fewer items on ties
 
 test("rushing a short job finishes only its current step and never charges a ready job", () => {
   const state = establishedIsland(start);
+  buildHabitat(state, "home-amber", start);
   state.boosts[1] = 3;
   breedingAge(state, "ember", "grove");
   assert.equal(game.breed(state, "ember", "grove", start).ok, true);

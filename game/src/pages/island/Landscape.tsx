@@ -247,6 +247,7 @@ type SiteProps = {
   y: number;
   onOpen: () => void;
   deadline?: number;
+  readyLabel?: string;
   now: number;
   slot?: number;
   legacyPosition?: boolean;
@@ -260,6 +261,7 @@ export function Landmark({
   y,
   onOpen,
   deadline,
+  readyLabel,
   now,
   slot,
   legacyPosition,
@@ -268,7 +270,9 @@ export function Landmark({
 }: SiteProps) {
   const facility = id === 'hatchery' ? 'hatchery' : id === 'breeding-den' ? 'den' : undefined;
   const ready = deadline !== undefined && now >= deadline;
-  const note = ready ? (id === 'hatchery' ? 'Вылупить' : 'Перенести') : duration((deadline ?? now) - now);
+  const note = ready
+    ? (readyLabel ?? (id === 'hatchery' ? 'Вылупить' : 'Перенести'))
+    : duration((deadline ?? now) - now);
   return (
     <div
       className={
